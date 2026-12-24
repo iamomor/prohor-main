@@ -112,8 +112,21 @@ export async function POST(request: Request) {
   if (result.error?.code === "23505") {
     const prior = await auth.db.from("wellness_habits").select("id,label,icon").eq("retry_key", parsed.data.retryKey).maybeSingle();
     if (!prior.error && prior.data?.label === parsed.data.label && prior.data.icon === parsed.data.icon) return jsonNoStore({ saved: true, id: prior.data.id }, 201);
+    // The database duplicate guard (migration 20261224140000) fired: a
+    // simultaneous create on another device won. Return that habit as the
+    // duplicate, exactly as the pre-check above would have.
+    for (let offset = 0; ; offset += 1000) {
+      const active = await auth.db.from("wellness_habits_active").select("id,label,icon").order("id", { ascending: true }).range(offset, offset + 999);
+      if (active.error) break;
+      const rows = active.data ?? [];
+      const winner = rows.find(habit => normalizeHabitLabel(habit.label) === wanted);
+      if (winner) return jsonNoStore({ saved: true, id: winner.id, duplicate: true, ...(winner.icon !== parsed.data.icon ? { iconMismatch: true } : {}) }, 200);
+      if (rows.length < 1000) break;
+    }
     return jsonNoStore({ message: "This habit could not be confirmed. Refresh the list before retrying." }, 409);
   }
+  // 23514 = the database cap guard fired in a cross-device race.
+  if (result.error?.code === "23514") return jsonNoStore({ message: HABIT_CAP_MESSAGE.bn }, 409);
   if (result.error) return jsonNoStore({ message: "The habit could not be created." }, result.error.code === "42501" ? 403 : 503);
   return jsonNoStore({ saved: true, id: result.data.id }, 201);
 }

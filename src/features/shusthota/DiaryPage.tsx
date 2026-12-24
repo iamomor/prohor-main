@@ -7,7 +7,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { deleteDiaryEntry, ShusthotaApiError, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
 import { insertPastedText } from "./diary-text";
 import { StatusLabel } from "./V6Ui";
-import { characterCount } from "./format";
+import { characterCount, graphemePreview } from "./format";
 import { MicButton } from "./voice/MicButton";
 import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 import { SpeakButton } from "./voice/SpeakButton";
@@ -23,7 +23,7 @@ const FIRST_SHOWN = 4;
 // exact text is saved (or she empties the page herself).
 const DRAFT_KEY = "prohor-shusthota-diary-draft-v1";
 // Checked on the device only, nothing is sent. Needs clinical sign-off before it is more than a gentle cue.
-const RISK = /hurt myself|end my life|can't go on|can’t go on|kill myself|আত্মহত্যা|মরে যেতে/i;
+const RISK = /hurt myself|end my life|can't go on|can’t go on|kill myself|আত্মহত্যা|মরে যেতে|বাঁচতে চাই না|morte chai|mor te chai|bachte chai na|bachte chai na|suicide|attohotta/i;
 const phrases = [
   { en: "Today was good.", bn: "আজকের দিনটা ভালো ছিল।" }, { en: "I felt tired.", bn: "আমি ক্লান্ত ছিলাম।" },
   { en: "The baby moved.", bn: "বাচ্চা নড়েছে।" }, { en: "I am worried.", bn: "আমি চিন্তিত।" },
@@ -103,6 +103,9 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
   // Pages deleted in this visit: a load that started before the delete
   // must not resurrect them.
   const removedIds = useRef(new Set<string>());
+  // Pagination sequence: a load-more that started before a refresh, save or
+  // delete must never append its stale page or move the offset afterwards.
+  const pageSeq = useRef(0);
   // How many rows the server has handed us, independent of local deletes or
   // an optimistically shown new page, so load-more offsets stay aligned.
   const serverOffset = useRef(0);
@@ -111,7 +114,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
   // duplicate. Editing the page changes the fingerprint and starts a new
   // submission with a fresh key. (Same pattern as CheckIn.)
   const pendingSave = useRef<{ key: string; fingerprint: string; occurredAt: string } | null>(null);
-  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const num = (value: number) => value.toLocaleString(locale);
   const today = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(renderedAt);
 
@@ -130,7 +133,19 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
       if (cancelled) return;
       const key = deviceKey(DRAFT_KEY);
       try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
-      if (!key || key === draftOwnerRef.current) return;
+      if (!key) {
+        // Confirmed sign-out after an owner was known: her draft stays under
+        // her own key, but the editor must not keep showing it to whoever
+        // uses this device next.
+        if (draftOwnerRef.current !== null) {
+          draftOwnerRef.current = null;
+          setDraftOwner(null);
+          setText("");
+          setDraftRestored(false);
+        }
+        return;
+      }
+      if (key === draftOwnerRef.current) return;
       const firstOwner = draftOwnerRef.current === null;
       draftOwnerRef.current = key;
       setDraftOwner(key);
@@ -164,6 +179,8 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
   }, [text, draftOwner]);
 
   const load = useCallback(async (): Promise<boolean> => {
+    pageSeq.current += 1;
+    setLoadingMore(false);
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -196,11 +213,13 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
 
   async function loadMore() {
     if (loadingMore || loading || !hasMore) return;
+    const seq = ++pageSeq.current;
     setLoadingMore(true);
     setLoadError(null);
     setDeleteError(null);
     try {
       const page = await fetchDiaryPage(serverOffset.current);
+      if (seq !== pageSeq.current) return;
       serverOffset.current += page.length;
       setHasMore(page.length === PAGE_SIZE);
       setEntries(current => {
@@ -210,9 +229,9 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
       });
       setVisible(current => current + PAGE_SIZE);
     } catch (error) {
-      setLoadError(shusthotaErrorCopy(error, "load"));
+      if (seq === pageSeq.current) setLoadError(shusthotaErrorCopy(error, "load"));
     } finally {
-      setLoadingMore(false);
+      if (seq === pageSeq.current) setLoadingMore(false);
     }
   }
 
@@ -272,6 +291,8 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
     setStatus(null);
     try {
       await deleteDiaryEntry(entryId);
+      pageSeq.current += 1;
+      setLoadingMore(false);
       removedIds.current.add(entryId);
       // The server list shrank by one within the loaded range: the next
       // load-older offset must shrink too, or it skips a page.
@@ -342,7 +363,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
           <div aria-live="polite" className="sm" role={status?.kind === "error" ? "alert" : "status"} style={{ marginTop: 8, color: status?.kind === "error" ? "var(--warn)" : undefined }}>{status ? t(status.copy) : null}</div>
           {RISK.test(text) && (
             <p className="note w" style={{ marginTop: 12 }}>
-              {t({ en: "You deserve support right now. ", bn: "এখন আপনার সাহায্য পাওয়া উচিত। " })}<a href="tel:16263">{t({ en: "Call 16263", bn: "১৬২৬৩-এ ফোন করুন" })}</a>, <a href="tel:999">{t({ en: "999", bn: "৯৯৯" })}</a>, {t({ en: "or ", bn: "অথবা " })}<a href="#help">{t({ en: "ask a person to contact you", bn: "একজন মানুষকে যোগাযোগ করতে বলুন" })}</a>. {t({ en: "This check ran on your device; nothing was sent.", bn: "এই যাচাই আপনার ডিভাইসেই হয়েছে; কিছু পাঠানো হয়নি।" })}
+              {t({ en: "You deserve support right now. ", bn: "এখন আপনার সাহায্য পাওয়া উচিত। " })}<a href="tel:16263">{t({ en: "Call 16263", bn: "১৬২৬৩-এ ফোন করুন" })}</a>, <a href="tel:999">{t({ en: "999", bn: "৯৯৯" })}</a>, {t({ en: "or ", bn: "অথবা " })}<a href="#help">{t({ en: "ask a person to contact you", bn: "একজন মানুষকে যোগাযোগ করতে বলুন" })}</a>. {t({ en: "Nothing you wrote here has been sent anywhere.", bn: "এখানে আপনার লেখা কোথাও পাঠানো হয়নি।" })}
             </p>
           )}
           <details className="more" style={{ marginTop: 8 }}>
@@ -373,7 +394,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
               const confirming = confirmDeleteId === entry.id;
               // Her line breaks and blank lines are part of the page: render
               // them exactly (pre-wrap), in the open page and the preview.
-              const pageText = open || body.length <= 70 ? body : `${body.slice(0, 70)}…`;
+              const pageText = open ? body : graphemePreview(body, 70);
               return <div key={entry.id} className="pg">
                 <button type="button" aria-expanded={open} onClick={() => { setOpenId(open ? null : entry.id); setDeleteError(null); if (confirmDeleteId !== entry.id) setConfirmDeleteId(null); }}
                   style={{ display: "block", width: "100%", textAlign: "start", background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", cursor: "pointer" }}>

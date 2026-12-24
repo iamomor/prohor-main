@@ -128,3 +128,22 @@ export const RECORD_DATE_MESSAGE = {
   bn: "তারিখটি ঠিক মনে হচ্ছে না। ভবিষ্যতের তারিখ বা দুই বছরের বেশি পুরোনো তারিখ রাখা যায় না।",
   en: "That date does not look right. Future dates and dates more than two years old cannot be saved.",
 } as const;
+
+/**
+ * Singleflight for identical model picks: concurrent callers with the same
+ * cache key share one in-flight Gemini call instead of stampeding the
+ * shared free quota with duplicates. Per-instance (like the buckets
+ * above); the validated result is cached by callers, so the window is
+ * only until the first call settles. Consent is re-checked by each caller
+ * after awaiting, so sharing the call never shares consent.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+export function singleFlight<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const existing = inFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const promise = run().finally(() => {
+    if (inFlight.get(key) === promise) inFlight.delete(key);
+  });
+  inFlight.set(key, promise);
+  return promise;
+}

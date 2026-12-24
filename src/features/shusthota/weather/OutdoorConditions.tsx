@@ -248,7 +248,7 @@ export function OutdoorConditions() {
         <p className="pro-muted max-w-prose">{t(copy.context)}</p>
         <p className="flex flex-wrap gap-x-5 gap-y-1">
           <a className="font-semibold text-pro-primary underline" href="#water">{t(copy.hydration)}</a>
-          <a className="font-semibold text-pro-primary underline" href="/safety">{t(copy.safety)}</a>
+          <a className="font-semibold text-pro-primary underline" href="/app/safety">{t(copy.safety)}</a>
         </p>
       </div>}
 

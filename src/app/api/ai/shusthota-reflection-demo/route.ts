@@ -1,8 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { reflectionArrangement, reflectionDemoRequest } from "@/lib/contracts/shusthota-reflection";
-import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry } from "@/features/shusthota/server-limits";
+import { aiConsentStillOn, aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry, singleFlight } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
 import { reflectionTemplates, syntheticReflectionFacts } from "@/features/shusthota/wellness-reflection";
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     return response;
   }
 
-  const text = await generate(
+  const text = await singleFlight("reflection-demo", () => generate(
     "Select up to three distinct facts for a concise reflection on this synthetic dataset. Favor coverage across metrics. Return only fact IDs and their exact template IDs. Do not provide prose, advice, or resource links.",
     syntheticReflectionFacts,
     {
@@ -61,7 +61,9 @@ export async function POST(request: Request) {
       } },
     },
     request.signal,
-  );
+  ));
+  if (!(await aiConsentStillOn(access, ["reflection"])))
+    return jsonNoStore({ mode: "forbidden", reason: "consent_off" }, 403);
   if (text && !request.signal.aborted) {
     try {
       const result = reflectionArrangement.safeParse(JSON.parse(text));

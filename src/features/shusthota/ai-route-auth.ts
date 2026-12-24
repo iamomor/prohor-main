@@ -94,16 +94,20 @@ export async function readAiConsent(db: SupabaseClient, userId: string): Promise
  * @param demoPayload explicit synthetic demo payload (demo: true, or the
  *   reflection demo which only ever sends fixed synthetic facts)
  * @param features consent features that authorise this route; any one ON
- *   allows it. The education route is shared by the calm finder and the
- *   food/movement stage pick, and its request contract carries no purpose
- *   field, so it passes both until the contract gains one.
+ *   allows it. The education route passes exactly the one purpose its
+ *   required request field names, so finder consent cannot run a stage
+ *   pick or the reverse.
  */
 export async function aiRouteAccess(demoPayload: boolean, features: readonly AiConsentFeature[]): Promise<AiRouteAccess> {
   const db = await createServerSupabase();
   const identity = await readIdentity(db);
   const signedInMother = identity.status === 200 && hasMotherRole(identity.profile);
 
-  if (demoPayload && !signedInMother) {
+  // Demo payloads are for signed-out callers only. A signed-in non-mother
+  // (doctor/CHW/supporter) has no AI consent on file and must not be
+  // admitted through the demo door; an identity read failure is not
+  // "signed out" either.
+  if (demoPayload && identity.status === 401) {
     return { allowed: true, bucket: "demo", userId: null };
   }
   if (identity.status !== 200) return { allowed: false, status: identity.status, reason: "forbidden" };
@@ -119,6 +123,24 @@ export async function aiRouteAccess(demoPayload: boolean, features: readonly AiC
     bucket: isDemoAccount(identity.profile.user_id) ? "demo" : "mother",
     userId: identity.profile.user_id,
   };
+}
+
+/**
+ * Re-check consent after the model call, before returning or caching its
+ * result: turning a feature OFF mid-flight must not still deliver (or
+ * cache for the next caller) a result produced under the old consent.
+ * Signed-out demo access has no consent row and passes.
+ */
+export async function aiConsentStillOn(
+  access: Extract<AiRouteAccess, { allowed: true }>,
+  features: readonly AiConsentFeature[],
+): Promise<boolean> {
+  if (!access.userId) return true;
+  const db = await createServerSupabase();
+  if (!db) return false;
+  const consent = await readAiConsent(db, access.userId);
+  if (!consent) return false;
+  return features.some(feature => consent[feature]);
 }
 
 /** Rate-limit key: her user id when signed in; anonymous demo keyed by address. */

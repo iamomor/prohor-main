@@ -11,6 +11,7 @@ const grant = "e3000000-0000-4000-8000-000000000011";
 const record = "e3000000-0000-4000-8000-000000000012";
 const retryKey = "e3000000-0000-4000-8000-000000000013";
 const stamp = "2026-11-18T00:00:00Z";
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const origin = "http://localhost:3000";
 const row = { id: resource, ownerUserId: actor, createdAt: stamp, updatedAt: stamp, revision: 2, dataMode: "synthetic" };
 const ownerRequest = { ...row, recipientUserId: provider, message: "Synthetic reviewed message", method: "text", purpose: "Synthetic support",
@@ -18,8 +19,8 @@ const ownerRequest = { ...row, recipientUserId: provider, message: "Synthetic re
 const providerRequest = { id: resource, createdAt: stamp, updatedAt: stamp, revision: 2, status: "delivered", providerMode: "simulated",
   method: "text", message: "Synthetic reviewed message", consentedRecords: [] };
 const consentInput = { granteeUserId: provider, record: { type: "maternal_observation", id: record, fields: ["provenance"] },
-  purpose: "Synthetic support", startsAt: stamp, expiresAt: "2026-11-19T00:00:00Z", reviewConfirmed: true };
-const coordination = { termsVersion: "bondhon-demo-2026-11-19", expiresAt: "2026-11-20T00:00:00Z", allowReplies: true, language: "en", accommodations: [], records: [{ type: "maternal_observation", id: record, fields: ["provenance"] }] };
+  purpose: "Synthetic support", startsAt: inDays(0), expiresAt: inDays(1), reviewConfirmed: true };
+const coordination = { termsVersion: "bondhon-demo-2026-11-19", expiresAt: inDays(2), allowReplies: true, language: "en", accommodations: [], records: [{ type: "maternal_observation", id: record, fields: ["provenance"] }] };
 const requestInput = { recipientUserId: provider, message: "Synthetic reviewed message", method: "text", purpose: "Synthetic support",
   consentGrantIds: [], reviewConfirmed: true, coordination };
 

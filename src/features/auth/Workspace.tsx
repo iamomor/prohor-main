@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useLanguage } from "@/i18n/use-language";
 import type { OwnProfile } from "@/lib/auth/access";
 import { providerKindLabel } from "./shell-nav";
@@ -28,17 +27,8 @@ export function Workspace({ profile, children }: { profile: OwnProfile; children
             <p className="text-pro-muted">{t({ en: "Signed in as", bn: "সাইন ইন করেছেন" })} {profile.display_name}</p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/account/poth" className="pro-btn pro-btn-secondary">
-            <span>{t({ en: "Find care (Poth)", bn: "সেবা খুঁজুন (পথ)" })}</span>
-          </Link>
-          <Link href="/account/poth" className="pro-btn pro-btn-secondary">
-            <span>{t({ en: "Find care (Poth)", bn: "সেবা খুঁজুন (পথ)" })}</span>
-          </Link>
-          {profile.role === "provider" && <Link href="/provider/bondhon" className="pro-btn pro-btn-secondary">
-            {t({ en: "Bondhon requests and sharing", bn: "বন্ধনের অনুরোধ ও শেয়ার" })}
-          </Link>}
-        </div>
+        {/* Poth + Bondhon live once in the role sidebar / mobile bottom nav;
+            repeating them as header buttons was the duplicate-nav fault. */}
       </header>
       {children}
     </div>

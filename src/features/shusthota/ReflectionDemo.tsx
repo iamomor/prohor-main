@@ -22,7 +22,7 @@ const example = reflectionMetrics.flatMap(metric => syntheticReflectionFacts.fil
 export function ReflectionDemo() {
   const { language, t } = useLanguage();
   const ai = useAiDemo();
-  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const [status, setStatus] = useState<"idle" | "loading" | "cancelled" | "off" | "consent_off" | "busy" | "unavailable" | "demo">("idle");
   const [selected, setSelected] = useState<ReflectionFact[]>([]);
   const pending = useRef<AbortController | null>(null);

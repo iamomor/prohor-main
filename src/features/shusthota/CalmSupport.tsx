@@ -13,7 +13,7 @@ import type { EducationFocus } from "@/lib/contracts/shusthota-education";
 import { choices } from "./FiveMinutes";
 import { getPublishedReviewedResources, resourceCategories, type ResourceCategory } from "./reviewed-content";
 import { AiBadge, bdDigits } from "./V6Ui";
-import { busyWaitWords } from "./format";
+import { busyWaitWords, graphemePreview } from "./format";
 import { subscribeDeviceOwner } from "./device-prefs";
 import { CALM_COUNT_CHANGED, calmSessionsThisWeek, noteCalmSession } from "./weekly-recap";
 
@@ -128,7 +128,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     finderSeq.current += 1;
     pending.current?.abort();
     pending.current = null;
-    queueMicrotask(() => setResult(current => (current?.kind === "loading" ? null : current)));
+    queueMicrotask(() => setResult(null));
   }, [language]);
   useEffect(() => {
     if (ai.consentLoaded && !ai.enabled.finder) {
@@ -141,7 +141,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const [browseOpen, setBrowseOpen] = useState(false);
   // Completed guide kept as structured words, so switching language
   // re-renders its name instead of leaving the old language behind.
-  const [completed, setCompleted] = useState<{ words: Words } | { title: string } | null>(null);
+  const [completed, setCompleted] = useState<{ words: Words } | { title: string; id?: string } | null>(null);
   // A switch she has asked for while a guide is in progress, held until
   // she confirms: a built-in guide to begin/select, or a published guide
   // to open and start. Cancelling keeps her place exactly as it was.
@@ -151,6 +151,11 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     | { kind: "published"; id: string }
     | null>(null);
   const [openPublished, setOpenPublished] = useState<string | null>(null);
+  // A session counts only after real time with the guide, so
+  // Start -> Finish tapping cannot farm the weekly count.
+  const guideStartedAt = useRef<number | null>(null);
+  const [tooSoon, setTooSoon] = useState(false);
+  const MIN_SESSION_MS = 60_000;
   const [startedPublished, setStartedPublished] = useState<string | null>(null);
   const [category, setCategory] = useState<ResourceCategory | "all">("all");
   useEffect(() => {
@@ -165,7 +170,11 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   // Bring the switch warning into view wherever she tapped from (guide
   // list, finder result or browse list far below the player).
   useEffect(() => {
-    if (pendingGuide) document.getElementById("calm-switch-warning")?.scrollIntoView({ behavior: "auto", block: "center" });
+    if (pendingGuide) {
+      const warning = document.getElementById("calm-switch-warning");
+      warning?.scrollIntoView({ behavior: "auto", block: "center" });
+      warning?.focus({ preventScroll: true });
+    }
   }, [pendingGuide]);
   // Breathing rhythm shown in words too (5 s in, 5 s out, matching the circle), so it works with reduced motion.
   const [inhale, setInhale] = useState(true);
@@ -193,7 +202,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const shownPublished = category === "all" ? published : published.filter(item => item.category === category);
   const fmtDate = (iso: string) => {
     const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(language === "bn" ? "bn-BD-u-nu-beng" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(date);
+    return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(date);
   };
   const shownSamples = category === "all" ? samples : samples.filter(item => item.category === category);
 
@@ -214,6 +223,8 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     setPendingGuide(null);
     setStartedPublished(null);
     setCompleted(null);
+    setTooSoon(false);
+    guideStartedAt.current = Date.now();
     setGi(index);
     setStep(0);
     document.getElementById("calm")?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -240,6 +251,8 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     setPendingGuide(null);
     setStep(-1);
     setCompleted(null);
+    setTooSoon(false);
+    guideStartedAt.current = Date.now();
     setOpenPublished(guideId);
     setStartedPublished(guideId);
   }
@@ -250,8 +263,11 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     else startPublished(pendingGuide.id, true);
   }
   function next() {
-    if (step < 0) { setCompleted(null); setPendingGuide(null); setStep(0); return; }
+    if (step < 0) { setCompleted(null); setPendingGuide(null); setTooSoon(false); guideStartedAt.current = Date.now(); setStep(0); return; }
     if (step < guide.steps.length - 1) { setStep(step + 1); return; }
+    if (guideStartedAt.current !== null && Date.now() - guideStartedAt.current < MIN_SESSION_MS) { setTooSoon(true); return; }
+    setTooSoon(false);
+    guideStartedAt.current = null;
     setCount(noteCalmSession());
     onCount?.();
     setStep(-1);
@@ -264,11 +280,15 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     setPendingGuide(null);
     setCompleted(null);
   }
-  function finishPublished(title: string) {
+  function finishPublished(title: string, id?: string) {
+    // eslint-disable-next-line react-hooks/purity -- event handler, not render: dwell check needs the clock
+    if (guideStartedAt.current !== null && Date.now() - guideStartedAt.current < MIN_SESSION_MS) { setTooSoon(true); return; }
+    setTooSoon(false);
+    guideStartedAt.current = null;
     setCount(noteCalmSession());
     onCount?.();
     setStartedPublished(null);
-    setCompleted({ title });
+    setCompleted({ title, id });
   }
   async function runFinder(text: string, fromTopic: string | null, demo = false, enableFirst = false) {
     const seq = ++finderSeq.current;
@@ -384,8 +404,9 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           {step >= 0 && <p className="xs mu">{t({ en: "Stopping does not count this time. Only pressing Finish counts it, on this device.", bn: "থামলে এইবার হিসাব হবে না। শুধু ‘শেষ করুন’ চাপলেই হিসাব হয়, এই ডিভাইসে।" })}</p>}
         </div>
       </div>
-      {completed && <p className="note" role="status" style={{ marginTop: 10 }}>{t({ en: `Well done — you finished “${"words" in completed ? completed.words.en : completed.title}”. This is counted only on this device (this week's count above); it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${"words" in completed ? completed.words.bn : completed.title}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে (উপরে এই সপ্তাহের সংখ্যা); ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
-      {pendingGuide && <p className="note w" role="alertdialog" aria-label={t({ en: "Switch guide?", bn: "গাইড বদলাবেন?" })} id="calm-switch-warning" style={{ marginTop: 10 }}>{t({ en: "You are part-way through this guide. Switching now loses your place. ", bn: "আপনি এই গাইডের মাঝপথে আছেন। এখন বদলালে এই জায়গাটা হারিয়ে যাবে। " })}
+      {tooSoon && <p className="note" role="status" style={{ marginTop: 10 }}>{t({ en: "Take a little time with the guide first — it counts after about a minute, so the weekly count stays honest. Press Finish when you are done.", bn: "আগে গাইডটির সঙ্গে একটু সময় নিন — প্রায় এক মিনিট পর এটি হিসাব হয়, যাতে সাপ্তাহিক হিসাব সৎ থাকে। শেষ হলে ‘শেষ করুন’ চাপুন।" })}</p>}
+      {completed && <p className="note" role="status" style={{ marginTop: 10 }}>{t({ en: `Well done — you finished “${"words" in completed ? completed.words.en : published.find(item => item.id === completed.id)?.title ?? completed.title}”. This is counted only on this device (this week's count above); it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${"words" in completed ? completed.words.bn : published.find(item => item.id === completed.id)?.title ?? completed.title}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে (উপরে এই সপ্তাহের সংখ্যা); ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
+      {pendingGuide && <p className="note w" role="alertdialog" tabIndex={-1} aria-label={t({ en: "Switch guide?", bn: "গাইড বদলাবেন?" })} id="calm-switch-warning" style={{ marginTop: 10 }}>{t({ en: "You are part-way through this guide. Switching now loses your place. ", bn: "আপনি এই গাইডের মাঝপথে আছেন। এখন বদলালে এই জায়গাটা হারিয়ে যাবে। " })}
         <button type="button" className="link plain sm" style={{ minHeight: 44, paddingInline: 8 }} onClick={confirmPendingGuide}>{t({ en: "Switch anyway", bn: "তবু বদলান" })}</button>{" "}
         <button type="button" className="link plain sm" style={{ minHeight: 44, paddingInline: 8 }} onClick={() => setPendingGuide(null)}>{t({ en: "Stay with this guide", bn: "এই গাইডেই থাকুন" })}</button></p>}
       <div className="guides" role="group" aria-label={t({ en: "Choose a guide", bn: "একটি গাইড বেছে নিন" })}>
@@ -405,7 +426,11 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
             ? <span className="xs mu" role="status" id="finder-loading">{t({ en: "Loading your AI choice…", bn: "আপনার এআই বাছাই আনা হচ্ছে…" })}</span>
             : <button type="button" className="btn" aria-pressed={finderOn} style={{ minHeight: 44, marginTop: 6 }} onClick={() => { finderSeq.current += 1; pending.current?.abort(); pending.current = null; setResult(null); void setAiFeature("finder", !finderOn); }}>{finderOn ? t({ en: "AI search: On — turn off", bn: "এআই খোঁজা: চালু — বন্ধ করুন" }) : t({ en: "AI search: Off — turn on", bn: "এআই খোঁজা: বন্ধ — চালু করুন" })}</button>}</p>
         <form className="row" style={{ marginTop: 8 }} onSubmit={event => { event.preventDefault(); setTopic(null); void runFinder(query, null); }}>
-          <input maxLength={160} value={query} aria-busy={searching || undefined} aria-label={t({ en: "What would help right now?", bn: "এখন কী কাজে লাগবে?" })} placeholder="e.g. ঘুম আসছে না, mon kharap, restless" style={{ flex: 1 }} onChange={event => { setQuery(event.target.value); setTopic(null); if (result?.kind === "empty" || result?.kind === "stop" || result?.kind === "none") setResult(null); }} />
+          <input maxLength={160} value={query} aria-busy={searching || undefined} aria-label={t({ en: "What would help right now?", bn: "এখন কী কাজে লাগবে?" })} placeholder="e.g. ঘুম আসছে না, mon kharap, restless" style={{ flex: 1 }} onChange={event => { setQuery(event.target.value); setTopic(null);
+            // Editing the words cancels a search for the old words: its
+            // result must never land next to the new query.
+            finderSeq.current += 1; pending.current?.abort(); pending.current = null;
+            setResult(current => (current?.kind === "loading" || current?.kind === "empty" || current?.kind === "stop" || current?.kind === "none" ? null : current)); }} />
           <button type="submit" className="btn p" disabled={searching || !ai.consentLoaded} aria-busy={searching || undefined} aria-describedby={!ai.consentLoaded ? "finder-loading" : undefined}>{searching ? t({ en: "Looking…", bn: "খোঁজা হচ্ছে…" }) : t({ en: "Find", bn: "খুঁজুন" })}</button>
         </form>
         <div className="opts" role="group" aria-label={t({ en: "Topic", bn: "বিষয়" })} style={{ marginTop: 4 }}>
@@ -414,7 +439,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
         {ai.consentLoaded && !ai.enabled.finder && <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "AI search is off, so Find will ask before turning it on. Only a guide category and language are sent, never your words. All guides below work without AI.", bn: "এআই খোঁজা বন্ধ আছে, তাই ‘খুঁজুন’ চাপলে চালু করার আগে জিজ্ঞাসা করা হবে। শুধু গাইডের বিভাগ ও ভাষা পাঠানো হয়, আপনার লেখা কখনো নয়। নিচের সব গাইড এআই ছাড়াই চলে।" })}</p>}
         <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Or try: ", bn: "অথবা চেষ্টা করুন: " })}{tryWords.map((word, index) => <span key={word}>{index > 0 && " · "}<button type="button" className="link plain xs" style={{ minHeight: 44 }} disabled={searching || !ai.consentLoaded} aria-describedby={!ai.consentLoaded ? "finder-loading" : undefined} onClick={() => { setQuery(word); setTopic(null); void runFinder(word, null); }}>{word}</button></span>)}</p>
         <div aria-live="polite">
-          {result?.kind === "stop" && <p className="note w" style={{ marginTop: 12 }}>{t({ en: "This search only finds guides. For a health question, see ", bn: "এই অনুসন্ধান শুধু গাইড খুঁজে দেয়। স্বাস্থ্যসংক্রান্ত প্রশ্নে দেখুন " })}<a href="/safety">{t({ en: "Safety and support", bn: "নিরাপত্তা ও সহায়তা" })}</a>.</p>}
+          {result?.kind === "stop" && <p className="note w" style={{ marginTop: 12 }}>{t({ en: "This search only finds guides. For a health question, see ", bn: "এই অনুসন্ধান শুধু গাইড খুঁজে দেয়। স্বাস্থ্যসংক্রান্ত প্রশ্নে দেখুন " })}<a href="/app/safety">{t({ en: "Safety and support", bn: "নিরাপত্তা ও সহায়তা" })}</a>.</p>}
           {result?.kind === "off" && !finderOn && <p className="note" style={{ marginTop: 12 }}>{t({ en: "The finder is turned off. ", bn: "খোঁজা বন্ধ আছে। " })}<button type="button" className="btn" aria-pressed={false} onClick={() => void runFinder(result.query ?? query, result.topic ?? null, false, true)}>{t({ en: "Turn it on and search", bn: "চালু করে খুঁজুন" })}</button> {published.length > 0
             ? t({ en: "All reviewed guides are open below.", bn: "সব যাচাই করা গাইড নিচে খোলা আছে।" })
             : t({ en: "All guides are open below; the sample guides are still awaiting review.", bn: "সব গাইড নিচে খোলা আছে; নমুনা গাইডগুলোর যাচাই এখনও বাকি।" })}</p>}
@@ -466,13 +491,15 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
                   <span className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }}>
                     {item.audio ? <CalmRecording recording={item.audio} /> : <SpeakButton text={item.body} allowHosted label={t({ en: "Listen to the full guide", bn: "পুরো গাইড শুনুন" })} />}
                     {startedPublished === item.id
-                      ? <button type="button" className="btn p" onClick={() => finishPublished(item.title)}>{t({ en: "Finish", bn: "শেষ করুন" })}</button>
+                      ? <button type="button" className="btn p" onClick={() => finishPublished(item.title, item.id)}>{t({ en: "Finish", bn: "শেষ করুন" })}</button>
                       : <button type="button" className="btn p" onClick={() => startPublished(item.id)}>{t({ en: "Start this guide", bn: "এই গাইড শুরু করুন" })}</button>}
                     <button type="button" className="btn" onClick={() => { setOpenPublished(null); if (startedPublished === item.id) stopGuide(); }}>{t({ en: "Close guide", bn: "গাইড বন্ধ করুন" })}</button>
                   </span>
-                  {startedPublished === item.id && <span className="sm mu" role="status" style={{ display: "block", marginTop: 6 }}>{t({ en: "Take your time. Press Finish when you are done — it is counted only on this device.", bn: "সময় নিন। শেষ হলে ‘শেষ করুন’ চাপুন — হিসাব শুধু এই ডিভাইসেই থাকে।" })}</span>}
+                  {startedPublished === item.id && <span className="sm mu" role="status" style={{ display: "block", marginTop: 6 }}>{tooSoon
+                      ? t({ en: "Take a little time with the guide first — it counts after about a minute. Press Finish when you are done.", bn: "আগে গাইডটির সঙ্গে একটু সময় নিন — প্রায় এক মিনিট পর এটি হিসাব হয়। শেষ হলে ‘শেষ করুন’ চাপুন।" })
+                      : t({ en: "Take your time. Press Finish when you are done — it is counted only on this device.", bn: "সময় নিন। শেষ হলে ‘শেষ করুন’ চাপুন — হিসাব শুধু এই ডিভাইসেই থাকে।" })}</span>}
                 </> : <>
-                  <span className="sm">{item.body.length > 160 ? `${item.body.slice(0, 160)}…` : item.body}</span>
+                  <span className="sm">{graphemePreview(item.body, 160)}</span>
                   <span className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }}>
                     <button type="button" className="btn" aria-expanded={false} onClick={() => { setCompleted(null); setOpenPublished(item.id); }}>{t({ en: "Read the full guide", bn: "পুরো গাইড পড়ুন" })}</button>
                     <button type="button" className="btn p" onClick={() => startPublished(item.id)}>{t({ en: "Start", bn: "শুরু করুন" })}</button>
