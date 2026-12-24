@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
-import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
+import { boundedJson, sameOriginPost, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
 import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, measurementSchema, newbornKinds } from "@/lib/contracts/health";
@@ -144,7 +144,7 @@ const deleteNoteSchema = z.strictObject({ id: z.uuid() });
 /** Delete one own symptom note. RLS (owner + mother policy) enforces
  * ownership in the database; a non-owner gets 404, never another row. */
 export async function DELETE(request: Request) {
-  if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
+  if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
   const auth = await motherDb();
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to delete a note." }, auth.status);
   let raw: unknown;
@@ -153,7 +153,10 @@ export async function DELETE(request: Request) {
   if (!parsed.success) return jsonNoStore({ message: "Check the note and try again." }, 400);
   const result = await auth.db.from("maternal_symptom_notes").delete()
     .eq("id", parsed.data.id).select("id");
-  if (result.error) return jsonNoStore({ message: "The note could not be deleted. Try again." }, 503);
+  if (result.error) {
+    console.error("note delete failed", result.error.code ?? "unknown");
+    return jsonNoStore({ code: result.error.code, message: "The note could not be deleted. Try again." }, 503);
+  }
   if (!result.data?.length) return jsonNoStore({ message: "That note is not available in your account." }, 404);
   return jsonNoStore({ deleted: true }, 200);
 }
