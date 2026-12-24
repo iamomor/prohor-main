@@ -4,7 +4,7 @@ const id = z.string().min(1);
 const date = z.iso.date();
 const timestamp = z.iso.datetime({ offset: true });
 export const accountRecordsSchema = z.object({
-  pregnancies: z.array(z.object({ id, label: z.string(), estimated_due_date: date.nullable(), last_menstrual_period_date: date.nullable() })),
+  pregnancies: z.array(z.object({ id, label: z.string(), estimated_due_date: date.nullable(), last_menstrual_period_date: date.nullable(), source_note: z.string().nullable().optional(), created_at: timestamp.optional() })),
   babies: z.array(z.object({ id, pregnancy_id: id.nullable(), label: z.string(), birth_date: date.nullable() })),
   observations: z.array(z.object({ id, subject: z.enum(["mother", "baby"]), pregnancy_id: id.nullable().optional(), baby_id: id.optional(), kind: z.string(), value: z.string(), unit: z.string().nullable(), observed_at: timestamp, source: z.string(), verification: z.string(), source_note: z.string().nullable().optional() })),
   conditions: z.array(z.object({ id, pregnancy_id: id.nullable(), label: z.string(), documented_at: timestamp, source_note: z.string().nullable() })),

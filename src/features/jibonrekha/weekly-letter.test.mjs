@@ -40,3 +40,18 @@ test("visit-ready shows only on the day before or the day of the visit", () => {
   assert.equal(m.visitReadyDue("2026-12-07", "2026-12-04"), false);
   assert.equal(m.visitReadyDue(undefined, "2026-12-04"), false);
 });
+
+test("English letter mirrors the Bangla template with no Bangla script and identical numbers/dates", () => {
+  const l = m.weeklyLetter({ week: 28, nextVisit: { date: "2026-12-10", title: "ANC" }, savedQuestion: null, asOf: "2026-12-04", hideSize: false, language: "en" });
+  assert.match(l.lines[0], /28 weeks/);
+  assert.match(l.lines.join(" "), /aubergine/);
+  assert.match(l.lines.join(" "), /10\/12\/2026/);
+  assert.doesNotMatch(l.lines.join(" "), /[\u0980-\u09FF]/u);
+  assert.equal(l.nextContactSource, "her_plan");
+  const who = m.weeklyLetter({ week: 21, nextVisit: null, savedQuestion: null, asOf: "2026-12-04", hideSize: true, language: "en" });
+  assert.match(who.lines.join(" "), /26 weeks/);
+  assert.doesNotMatch(who.lines.join(" "), /[\u0980-\u09FF]/u);
+  // Default (no language) stays Bangla, unchanged.
+  const bn = m.weeklyLetter({ week: 28, nextVisit: null, savedQuestion: null, asOf: "2026-12-04", hideSize: false });
+  assert.match(bn.lines[0], /২৮ সপ্তাহ/);
+});

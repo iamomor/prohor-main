@@ -8,6 +8,7 @@ export type { MeasureReading };
 export const series = (readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose", bangla = true) =>
   measureSeries(readings, kind, reading => accountSourceLabel(reading, bangla));
 import { useL } from "./use-l";
+import { glucoseContextLabel } from "./glucose-context";
 
 
 /** Plain comparison with the previous reading: arrow plus words, never colour alone, never a judgement. */
@@ -52,7 +53,7 @@ export function RecentMeasures({ readings, onHistory, onAdd, onPressure, onWeigh
             window.dispatchEvent(new CustomEvent("prohor:manual-trend", { detail: { metric, date: localDateIn(Date.parse(latest.at)), source: "all" } }));
           } else onHistory();
         }}>
-          <small>{t(en, bn)}</small>
+          <small>{t(en, bn)}{latest?.glucoseContext ? ` · ${glucoseContextLabel(latest.glucoseContext, t.bn)}` : ""}</small>
           <b className="tabular-nums">{latest ? latest.values.map(value => number.format(value)).join("/") : "—"} {latest && <em>{latest.unit}</em>}</b>
           <small>{diff ? <>{diff.Icon && <diff.Icon size={14} aria-hidden="true" />}{diff.text}</> : <><Plus size={14} aria-hidden="true" />{t("Write", "লিখুন")}</>}</small>
           {latest && <span className="sr-only">{latest.source}</span>}

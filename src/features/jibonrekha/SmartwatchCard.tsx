@@ -251,9 +251,9 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
       </header>
       {pulse ? <div className="jr-watch-trace">
         <div><small>{L("Latest live pulse", "শেষ চলতি নাড়ির মাপ")}</small><strong data-watch-pulse>{number(pulse.bpm)} <em>bpm</em></strong></div>
-        <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
-          <path pathLength="100" d="M0 32H40l8-6 8 6h16l7-24 9 44 8-20h30l10-8 10 8h38l7-24 9 44 8-20h30l10-8 10 8h44" />
-        </svg>
+        {/* No ECG trace is measured by a consumer watch pulse, so none is drawn:
+            the same 64px slot carries an honest label instead of a fabricated waveform. */}
+        <p className="jr-watch-trace-note">{L("Live number from your watch. No ECG trace is measured.", "ঘড়ি থেকে চলতি সংখ্যা। কোনো ECG রেখা মাপা হয় না।")}</p>
       </div> : <div className="jr-watch-message">
         <p role="status">{announcement}</p>
       </div>}

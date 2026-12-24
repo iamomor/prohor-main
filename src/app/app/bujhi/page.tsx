@@ -12,13 +12,19 @@ import { isDemoAccount } from "@/lib/demo-accounts";
 
 async function createPregnancy(form: FormData) {
   "use server";
-  const profile = await requireWorkspace("mother");
+  await requireWorkspace("mother");
   const label = form.get("label");
   if (typeof label !== "string" || !label.trim() || label.length > 100) redirect("/app/bujhi?recordError=1");
   const db = await createServerSupabase();
   if (!db) redirect("/app/bujhi?recordError=1");
-  const result = await db.from("pregnancy_records").insert({ label: label.trim() }).select("id, owner_user_id").single();
-  if (result.error || result.data?.owner_user_id !== profile.user_id) redirect("/app/bujhi?recordError=1");
+  // Via jr_save, not a direct table insert, so the direct PostgREST write
+  // grant on pregnancy_records can stay revoked (Jibonrekha M30 lockdown).
+  const result = await db.rpc("jr_save", {
+    p_action: "pregnancy",
+    p_data: { label: label.trim(), due: null, period: null },
+    p_key: crypto.randomUUID(),
+  });
+  if (result.error || !result.data) redirect("/app/bujhi?recordError=1");
   // The client router keeps this page cached; without this the new record stays hidden until a reload.
   revalidatePath("/app/bujhi");
   redirect("/app/bujhi#report-review");

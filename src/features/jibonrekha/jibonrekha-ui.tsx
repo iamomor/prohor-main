@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode, RefObject } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useL } from "./use-l";
 
 // One control grammar for every Jibonrekha view:
 // filled pill = main action, outlined pill = other action, underlined text = link, flat tag = status (never clickable).
@@ -27,10 +30,11 @@ export function SubviewHeader({ title, eyebrow, description, onBack, headingRef 
   onBack: () => void;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
+  const L = useL();
   return <header className="grid gap-1">
-    <nav aria-label="জীবনরেখার পথ">
+    <nav aria-label={L("Jibonrekha path", "জীবনরেখার পথ")}>
       <button type="button" onClick={onBack} className={`${ui.link} -ml-1 pl-1`}>
-        <ChevronLeft className="size-5" aria-hidden="true" />জীবনরেখা
+        <ChevronLeft className="size-5" aria-hidden="true" />{L("Jibonrekha", "জীবনরেখা")}
       </button>
     </nav>
     {eyebrow && <p className="font-semibold text-pro-primary">{eyebrow}</p>}

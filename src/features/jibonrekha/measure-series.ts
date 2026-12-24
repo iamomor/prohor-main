@@ -1,7 +1,9 @@
+import { glucoseContextOf, type GlucoseContext } from "./glucose-context.ts";
+
 type Provenance = { source: string; verification: string; source_note?: string | null };
 export type MeasureReading = Provenance & { kind: string; value: string; unit: string | null; observed_at: string; bp_pair_id?: string | null };
 
-export type Point = { at: string; values: number[]; unit: string | null; source: string };
+export type Point = { at: string; values: number[]; unit: string | null; source: string; glucoseContext?: GlucoseContext | null };
 
 /** Latest readings by time, newest first. Blood pressure pairs systolic and diastolic taken at the same moment. */
 export function measureSeries(readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose", sourceLabel: (item: Provenance) => string): Point[] {
@@ -20,7 +22,7 @@ export function measureSeries(readings: MeasureReading[], kind: "weight" | "bp" 
   // with which diastolic would fabricate a blood-pressure reading.
   const unambiguous = (item: MeasureReading) => { const entry = count.get(pressureKey(item)); return entry?.systolic === 1 && entry.diastolic === 1; };
   const diastolic = new Map(readings.filter(item => item.kind === "diastolic_blood_pressure" && unambiguous(item) && Number.isFinite(num(item.value))).map(item => [pressureKey(item), num(item.value)]));
-  return readings.flatMap(item => {
+  return readings.flatMap((item): Point[] => {
     const value = num(item.value);
     if (!Number.isFinite(value)) return [];
     if (kind === "bp") {
@@ -30,6 +32,6 @@ export function measureSeries(readings: MeasureReading[], kind: "weight" | "bp" 
     }
     if (item.kind !== kind) return [];
     const grams = kind === "weight" && item.unit === "g";
-    return [{ at: item.observed_at, values: [grams ? value / 1000 : value], unit: grams ? "kg" : item.unit, source: sourceLabel(item) }];
+    return [{ at: item.observed_at, values: [grams ? value / 1000 : value], unit: grams ? "kg" : item.unit, source: sourceLabel(item), glucoseContext: glucoseContextOf(item) }];
   }).sort((a, b) => b.at.localeCompare(a.at));
 }

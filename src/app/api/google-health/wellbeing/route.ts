@@ -4,6 +4,7 @@ import { googleHealthDaysSchema } from "@/lib/contracts/jibonrekha-current";
 import { readGoogleWellbeing } from "@/features/jibonrekha/google-health/read-wellbeing";
 import { googleHealthConfig, googleHealthSession } from "@/features/jibonrekha/google-health/server";
 import { syncGoogleHealthSleep } from "@/features/jibonrekha/google-health/sync";
+import { checkRateLimitFor, recordConsentFor } from "@/features/jibonrekha/server-guards";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
     const ctx = await context(request);
     if (ctx.response) return ctx.response;
+    const limited = await checkRateLimitFor(ctx.config.db, ctx.session.ownerId, "jr-google-sync");
+    if (limited === "limited") return jsonNoStore({ status: "rate-limited" }, 429);
+    if (limited === "error") return jsonNoStore({ status: "unavailable" }, 503);
     const status = await syncGoogleHealthSleep(ctx.config, ctx.session.ownerId,
         new URL(request.url).searchParams.get("history") === "true" ? "history" : "manual");
     return jsonNoStore({ status }, status === "synced" || status === "empty" || status === "partial" || status === "permission-required" || status === "authorization-required" ? 200 : status === "not-ready" ? 409 : status === "rate-limited" ? 429 : 503);
@@ -46,6 +50,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
     const ctx = await context(request);
     if (ctx.response) return ctx.response;
+    await recordConsentFor(ctx.config.db, ctx.session.ownerId, "google_health_delete_imports", false, {});
     const { error } = await ctx.config.db.rpc("jibonrekha_delete_google_health_sleep", { p_owner: ctx.session.ownerId });
     return error ? jsonNoStore({ code: "unavailable" }, 503) : jsonNoStore({ deleted: true }, 200);
 }
