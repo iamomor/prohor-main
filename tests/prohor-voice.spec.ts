@@ -70,7 +70,7 @@ async function run(page: Page, command: string) {
   // The text box shows only when she chooses to type (or speech failed): the panel is the orb first.
   if (!(await panel(page).getByRole("textbox").isVisible())) await panel(page).getByRole("button", { name: "Type instead" }).click();
   await panel(page).getByRole("textbox").fill(command);
-  await panel(page).getByRole("button", { name: /^(Run|Use these words)$/ }).click();
+  await panel(page).getByRole("button", { name: /^(Send|Use these words)$/ }).click();
 }
 
 test.beforeEach(async ({ page }) => { await setup(page); });
@@ -228,11 +228,27 @@ test("bigger text shows current and proposed size; Cancel restores; Confirm save
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "{}").textScale)).toBe("large");
 });
 
+for (const [said, scale] of [["yes please", "large"], ["না থাক", null]] as const) {
+  test(`after the normal microphone button, a spoken “${said}” answers PROHOR's question and never goes to Barta`, async ({ page }) => {
+    const asked = bartaQuestions(page);
+    await page.goto("/safety");
+    await script(page, { final: "make the font bigger", late: true });
+    await fab(page).click();
+    await expect(panel(page).getByText("Now: Standard → Preview: Large")).toBeVisible();
+    await script(page, { final: said, delay: 300, late: true });
+    await expect(panel(page).getByText("Now: Standard → Preview: Large")).toHaveCount(0, { timeout: 15_000 });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "{}").textScale ?? null);
+    expect(saved === "large" ? "large" : null).toBe(scale);
+    expect(asked).toEqual([]);
+    await expect(page).toHaveURL(/\/safety$/u);
+  });
+}
+
 test("a diary draft is refused before sign-in and the words are not kept", async ({ page }) => {
   await page.goto("/");
   await openTyped(page);
   await run(page, "write in my diary I feel low today");
-  await expect(panel(page).getByText(/Your diary is private/)).toBeVisible();
+  await expect(panel(page).getByText(/Sign in to open your private diary/)).toBeVisible();
   await expect(panel(page).locator("blockquote")).toHaveCount(0);
 });
 
@@ -271,6 +287,21 @@ test("any question, even one PROHOR cannot help with, is carried to Barta; a non
   await fab(page).click();
   await run(page, "Who won the cricket match yesterday?");
   await expect.poll(() => asked).toEqual(["find a good restaurant in Dhaka", "Who won the cricket match yesterday"]);
+});
+
+test("a question asked by voice while Barta is still answering is sent right after, not lost", async ({ page }) => {
+  const asked = bartaQuestions(page);
+  await page.route("**/api/ai/chat", async (route) => {
+    await new Promise((done) => setTimeout(done, 2500));
+    await route.fulfill({ json: { status: "conversation", answer: null, citations: [], message: "Synthetic reply." } });
+  });
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "banana purple");
+  await expect.poll(() => asked).toEqual(["banana purple"]);
+  await fab(page).click();
+  await run(page, "green elephant");
+  await expect.poll(() => asked).toEqual(["banana purple", "green elephant"]);
 });
 
 test("a request addressed to a module runs its feature; a question to it is asked of Barta without the routing words", async ({ page }) => {
@@ -416,10 +447,19 @@ test.describe("Whisper writes every spoken turn, without a question", () => {
   test("when Whisper fails, the browser's own words are used", async ({ page }) => {
     const posts = whisperOnServer(page, null);
     await page.goto("/ask");
-    await script(page, { final: "open Poth", delay: 1500 });
+    await script(page, { final: "find a hospital in Sylhet", delay: 1500 }); // not an instant command: Whisper is asked
     await fab(page).click();
     await expect.poll(() => posts.length, { timeout: 20_000 }).toBe(1);
     await expect(page).toHaveURL(/poth/u);
+  });
+
+  test("a command PROHOR already understood runs at once: Whisper is not asked", async ({ page }) => {
+    const posts = whisperOnServer(page, "বার তা খুলে দাও");
+    await page.goto("/safety");
+    await script(page, { final: "বার্তা খুলে দাও", delay: 1500 });
+    await fab(page).click();
+    await expect(page).toHaveURL(/\/ask$/u, { timeout: 20_000 });
+    expect(posts).toEqual([]);
   });
 
   test("the Voice settings switch turns Whisper off on this device: nothing is sent", async ({ page }) => {

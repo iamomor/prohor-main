@@ -33,7 +33,7 @@ const server = new McpServer({ name: "prohor", version: "1.0.0" });
 
 server.registerTool("ask_barta", {
   title: "Ask Barta",
-  description: "Ask PROHOR's Barta a pregnancy or newborn-care question in Bangla or English. Returns Barta's educational answer with its reviewed sources, a clarification, or urgent-help guidance. Barta checks for danger signs first. Nothing is saved.",
+  description: "Ask PROHOR's Barta a pregnancy or newborn-care question in Bangla or English. Returns Barta's educational answer with its sources (its limits say when an answer came from the internet and is not doctor-checked), a clarification, or urgent-help guidance. Barta checks for danger signs first. Nothing is saved.",
   inputSchema: z.object({
     question: z.string().trim().min(1).max(1200),
     language: z.enum(["bn", "en"]).default("bn"),
