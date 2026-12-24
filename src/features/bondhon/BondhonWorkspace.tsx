@@ -299,7 +299,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     {/* Mothers get the demo chip and emergency link in the strip above (prototype); the provider queue keeps this note. */}
     {provider && <aside className={styles.simulationNote}>
       <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
-      <Link className="underline inline-flex min-h-12 items-center" href="/poth#poth-sos" target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
+      <Link className="underline inline-flex min-h-12 items-center" href="/account/poth#poth-sos" target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
     </aside>}
     {view === "new" && !provider && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-new-title"
       onClose={() => { if (submissionState === "idle") setCloseSignal(value => value + 1); }}>

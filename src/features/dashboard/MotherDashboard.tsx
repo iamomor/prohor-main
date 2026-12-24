@@ -369,7 +369,7 @@ export function MotherDashboard({
             detail={{ en: "Find care and prepare your questions", bn: "সেবা খুঁজুন ও প্রশ্ন গুছিয়ে নিন" }}
           />
           <Row
-            href="/safety"
+            href="/app/safety"
             icon={ShieldCheck}
             title={{ en: "Know the warning signs", bn: "সতর্কতার লক্ষণ জানুন" }}
             detail={{ en: "Reviewed information, no chat needed", bn: "যাচাইকৃত তথ্য, চ্যাট লাগবে না" }}
@@ -850,7 +850,7 @@ const modules: { href: string; name: string; icon: LucideIcon; text: Text }[] = 
   { href: "/app/wellbeing", name: "Shusthota", icon: Smile, text: { en: "Rest, mood, diary", bn: "বিশ্রাম, মন, ডায়েরি" } },
   { href: "/app/poth", name: "Poth", icon: MapPin, text: { en: "Find care", bn: "সেবা খুঁজুন" } },
   { href: "/app/bondhon", name: "Bondhon", icon: HandHeart, text: { en: "Share with consent", bn: "সম্মতিতে শেয়ার" } },
-  { href: "/safety", name: "Shonket", icon: ShieldCheck, text: { en: "Warning signs", bn: "সতর্কতার লক্ষণ" } },
+  { href: "/app/safety", name: "Shonket", icon: ShieldCheck, text: { en: "Warning signs", bn: "সতর্কতার লক্ষণ" } },
   { href: "/app/accessibility", name: "Adapt", icon: Accessibility, text: { en: "Your preferences", bn: "আপনার পছন্দ" } },
 ];
 

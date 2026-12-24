@@ -47,6 +47,10 @@ export const consentGrantSchema = z.strictObject({
   // before the migration runs.
   standalone: z.boolean().optional(),
   requestId: idSchema.nullable().optional(),
+  // Grantee's display name from the list RPC (migration 20261224140000), so
+  // a share to a supporter/CHW who is not in the care-recipients DTO still
+  // shows a name and is never bulk-grouped as "no named recipient".
+  granteeDisplayName: z.string().max(120).nullable().optional(),
 }).refine(value => Date.parse(value.expiresAt) > Date.parse(value.startsAt), {
   path: ["expiresAt"], message: "Consent must expire after it starts.",
 }).refine(value => value.ownerUserId !== value.granteeUserId, {

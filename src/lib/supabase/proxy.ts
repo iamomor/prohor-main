@@ -69,10 +69,10 @@ export async function updateSession(request: NextRequest) {
         const role = (await client.from("profiles").select("role").eq("user_id", data.user!.id).maybeSingle()).data?.role;
         // Warning signs live in every role's shell: mothers keep /app/safety,
         // other signed-in roles land on the same content at /account/safety
-        // (calm has no account twin, so it lands on the safety home).
+        // (calm has an account twin too).
         const safety = pathname === "/safety" || pathname.startsWith("/safety/");
         const destination = role === "mother" ? target
-          : safety && role ? (pathname === "/safety/calm" ? "/account/safety" : "/account" + pathname)
+          : safety && role ? ("/account" + pathname)
           : null;
         if (destination) {
           const url = request.nextUrl.clone();

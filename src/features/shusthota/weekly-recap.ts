@@ -1,4 +1,4 @@
-import { deviceKey, ensureDeviceOwner } from "./device-prefs";
+import { deviceKey, deviceOwnerId, ensureDeviceOwner } from "./device-prefs";
 
 // Shusthota V3: a gentle weekly recap from counts only. No model, no judgement, no comparison.
 const toBnDigits = (n: number) => String(n).replace(/\d/gu, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
@@ -25,9 +25,12 @@ const CALM_KEY = "prohor-calm-sessions-v1";
 /** Fired after a session is counted, so every count on the page updates at once. */
 export const CALM_COUNT_CHANGED = "prohor-shusthota-calm-count-changed";
 const unverifiedSessions: string[] = [];
-// Sessions counted this visit, always included (deduped against storage)
-// so the visible count can never stay unchanged after a completion.
-const visitSessions: string[] = [];
+// Sessions counted this visit, tagged with the owner they belong to and
+// included (deduped against storage) only for that same owner, so the
+// visible count updates at once but never leaks across an account switch
+// on a shared device. Unverified sessions (owner null) count only while
+// still unverified, never for whoever signs in afterwards.
+const visitSessions: { stamp: string; owner: string | null }[] = [];
 const recentOnly = (list: unknown, now: Date) =>
   (Array.isArray(list) ? list : []).filter((d): d is string => typeof d === "string" && Date.parse(d) > now.getTime() - 7 * 86_400_000);
 /**
@@ -50,7 +53,7 @@ export function noteCalmSession(now = new Date()): number {
       persisted = Array.isArray(readBack) && readBack.includes(stamp);
     } catch { persisted = false; }
   }
-  visitSessions.push(stamp);
+  visitSessions.push({ stamp, owner: deviceOwnerId() });
   if (!persisted) unverifiedSessions.push(stamp);
   const count = calmSessionsThisWeek(now);
   try { window.dispatchEvent(new CustomEvent(CALM_COUNT_CHANGED, { detail: { count } })); } catch { /* no window */ }
@@ -65,5 +68,6 @@ export function calmSessionsThisWeek(now = new Date()) {
       stored = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now);
     } catch { stored = []; }
   }
-  return new Set([...stored, ...recentOnly(visitSessions, now)]).size;
+  const mine = visitSessions.filter(session => session.owner === deviceOwnerId()).map(session => session.stamp);
+  return new Set([...stored, ...recentOnly(mine, now)]).size;
 }

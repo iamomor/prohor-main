@@ -36,7 +36,7 @@ test("F1/F2 ShareSupport uses the real recipient DTO and shares via a coordinate
   // Client schema tied to the server contract, filtered to record receivers.
   assert.match(share, /careRecipientsSchema/);
   assert.match(share, /apiSuccessSchema\(careRecipientsSchema\)/);
-  assert.match(share, /canReceiveRecords === true/);
+  assert.match(share, /canReceiveRecords !== false/);
   assert.match(share, /names\.set\(item\.id, item\.displayName\)/);
   assert.doesNotMatch(share, /relationshipStatus|item\.userId/);
   // The share reaches the doctor: coordinated request with the wellness

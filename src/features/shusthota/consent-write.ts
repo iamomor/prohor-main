@@ -76,6 +76,19 @@ async function writeColumns(
     return { result: toResult(result.data as ConsentRow, userId), error: false };
   };
 
+  if (expectedUpdatedAt === null) {
+    // Precondition "no row existed when I read": insert only. If a row
+    // appeared since (another device's first save), that is a conflict to
+    // re-pull, never a silent full-set overwrite of their choices.
+    const insertedOnly = await db
+      .from("shusthota_ai_consent")
+      .insert({ user_id: userId, ...insertConsent })
+      .select(COLUMNS)
+      .single();
+    if (!insertedOnly.error && insertedOnly.data) return toResult(insertedOnly.data as ConsentRow, userId);
+    if (insertedOnly.error?.code === "23505") return { ok: false, conflict: true };
+    return { ok: false, conflict: false };
+  }
   const first = await update(expectedUpdatedAt);
   if (first.result) return first.result;
   if (first.error) return { ok: false, conflict: false };

@@ -70,12 +70,13 @@ test("duplicate account entries cleaned up, destinations preserved", () => {
   assert.match(shell, /className="account-chip lg:!hidden"/);
   // Footer privacy panel no longer repeats Account for non-mother roles;
   // the mother's distinct sharing link stays.
-  assert.match(shell, /\{mother && <Link\s+href="\/app\/care"/);
+  assert.match(shell, /\{mother && <Link\s+href="\/app\/bondhon"/); // sharing lives in Bondhon, not duplicate care
   assert.doesNotMatch(shell, /: t\(\{ en: "Account and roles"/);
   // Original provider nav restored exactly (UI restore 2026-12-24).
   assert.match(workspace, /href="\/provider">\{t\(words\("Dashboard"/);
   assert.match(workspace, /href="\/account">\{t\(words\("Account and roles"/);
   assert.match(workspace, /href="\/poth"/); // original Find care link restored
+  assert.match(workspace, /href="\/account\/poth#poth-sos"/); // emergency link stays in-shell
 });
 
 test("request cards: no list inside a button, progress still announced", () => {
@@ -143,8 +144,8 @@ test("standalone grants are never presented as active sharing, stop stays", () =
   const share = read("src/features/shusthota/ShareSupport.tsx");
   assert.match(share, /standalone: grant\.standalone/);
   assert.match(share, /Permission saved, but not sent to anyone yet/);
-  assert.match(share, /activeShareCount = grants\.filter\(grant => grant\.standalone !== true\)\.length/);
-  assert.match(share, /onShares\?\.\(loading \|\| loadError \? null : activeShareCount\)/);
+  assert.match(share, /activeShareCount = visibleGrants\.filter\(grant => grant\.standalone !== true\)\.length/); // revoked/expired excluded too
+  assert.match(share, /onShares\?\.\(loading \|\| consentsFailed \? null : activeShareCount\)/);
   assert.match(share, /Permission saved for a named person — not sent yet/);
   // Stop ability is untouched for standalone rows.
   assert.match(share, /confirmStopId/); assert.match(share, /void stop\(grant\)/);

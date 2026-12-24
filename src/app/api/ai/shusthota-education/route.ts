@@ -1,8 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { educationSelection, shusthotaEducationRequest } from "@/lib/contracts/shusthota-education";
-import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS, STAGE_PICK_RATE_LIMIT } from "@/features/shusthota/server-limits";
+import { aiConsentStillOn, aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS, singleFlight, STAGE_PICK_RATE_LIMIT } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
 import { publicEducationOptions } from "@/features/shusthota/public-education";
@@ -50,13 +50,18 @@ export async function POST(request: Request) {
     response.headers.set("Retry-After", String(retry));
     return response;
   }
-  const text = await generate(
+  // One in-flight model call per focus+language; concurrent identical
+  // picks share it instead of stampeding the shared quota.
+  const text = await singleFlight(`education:${cacheKey}`, () => generate(
     "Select one public educational topic whose tags directly match the named focus, or no_match if none directly matches. Options are ordered best fit first. Never substitute a generic wellbeing or mental-health topic for a specific focus such as breathing, sleep or back pain. These are educational links, not personal recommendations, guided routines, or care instructions. Return only the topic ID.",
     { focus, options },
     { type: "object", additionalProperties: false, required: ["topic"],
       properties: { topic: { type: "string", enum: ["no_match", ...options.map(option => option.topic)] } } },
     request.signal,
-  );
+  ));
+  // Consent turned off mid-flight: do not deliver or cache the result.
+  if (!(await aiConsentStillOn(access, [purpose])))
+    return jsonNoStore({ mode: "forbidden", reason: "consent_off" }, 403);
   if (text && !request.signal.aborted) {
     try {
       const selection = educationSelection.safeParse(JSON.parse(text));
