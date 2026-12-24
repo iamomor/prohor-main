@@ -51,7 +51,7 @@ function useFirstName() {
  * for food/share data she has not reached yet. A timeout fallback mounts
  * them anyway, so nothing can stay hidden if observation never fires.
  */
-function DeferredSection({ children }: { children: ReactNode }) {
+function DeferredSection({ children, anchorId }: { children: ReactNode; anchorId?: string }) {
   const [show, setShow] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -67,7 +67,10 @@ function DeferredSection({ children }: { children: ReactNode }) {
     observer.observe(node);
     return () => { observer.disconnect(); window.clearTimeout(timer); };
   }, [show]);
-  return <div ref={ref}>{show ? children : null}</div>;
+  // Eager anchor target: #share exists before the deferred section mounts,
+  // so the anchor link lands here instead of doing nothing; the id moves
+  // to the real section once it mounts (never duplicated).
+  return <div ref={ref} id={show ? undefined : anchorId} style={anchorId ? { scrollMarginTop: 96 } : undefined}>{show ? children : null}</div>;
 }
 
 export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: {
@@ -130,7 +133,16 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
     bump();
   }, [bump]);
   const name = useFirstName();
-  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const [nowMs, setNowMs] = useState(renderedAt);
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 60_000);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); document.removeEventListener("visibilitychange", tick); };
+  }, []);
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   useEffect(() => {
     const request = new AbortController();
     const epoch = checkInEpoch.current;
@@ -166,7 +178,7 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
           the last content on this long page. */}
       <div className="page">
       <div className="ph">
-        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
+        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি" })}</p><h1>{t(greeting(nowMs))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
       </div>
       <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
         <Link href="/app/jibonrekha">{stage.loaded
@@ -178,6 +190,8 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
       <nav className="shusthota-anchors" aria-label={t({ en: "On this page", bn: "এই পাতায়" })} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
         {[
           { href: "#checkin", label: { en: "Today's check-in", bn: "আজকের খোঁজখবর" } },
+          { href: "#water", label: { en: "Water and habits", bn: "পানি ও অভ্যাস" } },
+          { href: "#diary", label: { en: "My diary", bn: "আমার ডায়েরি" } },
           { href: "#history", label: { en: "Looking back", bn: "পেছনে ফিরে দেখা" } },
           { href: "#calm", label: { en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" } },
           { href: "#help", label: { en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" } },
@@ -211,7 +225,7 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
           <CalmSupport onCount={bump} />
           <DeferredSection><FoodMovement stage={stage.stage} stageLoaded={stage.loaded} fromRecords={stage.fromRecords} refreshVersion={seedRevision} onSaved={bump} /></DeferredSection>
           <GroupHeading title={t({ en: "Preferences and privacy", bn: "পছন্দ ও গোপনীয়তা" })} hint={t({ en: "sharing and reminders", bn: "শেয়ার ও রিমাইন্ডার" })} />
-          <DeferredSection><ShareSupport onShares={setShares} /></DeferredSection>
+          <DeferredSection anchorId="share"><ShareSupport onShares={setShares} /></DeferredSection>
           <p className="xs mu" style={{ marginTop: 28 }}>{t({ en: "Your diary is never sent to AI, Barta or providers. Control every AI feature in ", bn: "আপনার ডায়েরি কখনো এআই, বার্তা বা সেবাদাতার কাছে যায় না। সব এআই সুবিধা নিয়ন্ত্রণ করুন " })}<Link href="/app/account#ai">{t({ en: "Settings › AI and privacy", bn: "সেটিংস › এআই ও গোপনীয়তা" })}</Link>.</p>
         </div>
         {/* The rail uses the same loaded/null state as the main column:

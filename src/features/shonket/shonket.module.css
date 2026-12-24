@@ -1768,11 +1768,11 @@
    children never swallow the tap, no double-tap zoom delay, clear pointer. */
 .sotCall999, .sotCall16263, .sotCallBtn, .sotSvcNum { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
 .sotCall999 > *, .sotCall16263 > *, .sotCallBtn > *, .sotChip > * { pointer-events: none; }
-.sotCall999 { display: flex; align-items: center; gap: 1.6rem; width: 100%; background: var(--sot-burgundy); color: var(--sot-cream); border: 1px solid var(--sot-burgundy-deep); border-radius: 22px; padding: 1.6rem 2rem; text-decoration: none; animation: sotRing 3.2s ease-out infinite; transition: transform .18s, background .18s; }
+.sotCall999 { display: flex; flex-wrap: wrap; align-items: center; gap: 1.6rem; width: 100%; background: var(--sot-burgundy); color: var(--sot-cream); border: 1px solid var(--sot-burgundy-deep); border-radius: 22px; padding: 1.6rem 2rem; text-decoration: none; animation: sotRing 3.2s ease-out infinite; transition: transform .18s, background .18s; }
 .sotCall999:hover { background: var(--sot-burgundy-hover); transform: translateY(-2px); }
 .sotCall999:focus-visible, .sotCall16263:focus-visible, .sotRailBtn:focus-visible, .sotChip:focus-visible, .sotPath:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
 .sotBig999 { font-family: var(--pro-font-display); font-weight: 500; font-size: clamp(3.2rem, 8vw, 4.7rem); line-height: 1; letter-spacing: .015em; }
-.sotCall999Text { font-family: var(--pro-font-display); font-size: clamp(1.25rem, 3vw, 1.6rem); text-align: start; }
+.sotCall999Text { font-family: var(--pro-font-display); font-size: clamp(1.25rem, 3vw, 1.6rem); text-align: start; min-width: 0; overflow-wrap: anywhere; }
 .sotCall999Text small { display: block; font-family: var(--pro-font-body); font-size: .95rem; opacity: .9; margin-top: .3rem; line-height: 1.55; }
 .sotDisc { color: var(--pro-muted); font-size: .95rem; margin: .75rem .15rem 0; line-height: 1.65; }
 .sotCall16263 { display: flex; align-items: center; justify-content: center; gap: .7rem; flex-wrap: wrap; width: 100%; margin-top: 1rem; border: 1.5px solid var(--pro-control-border); background: var(--pro-elevated); border-radius: 16px; padding: 1rem; font-size: 1.1rem; font-weight: 700; text-decoration: none; color: var(--pro-text); transition: transform .18s, border-color .18s; text-align: center; }

@@ -6,7 +6,7 @@ import { useLanguage } from "@/i18n/use-language";
 import type { FoodStage } from "./nutrition";
 import { deleteWellnessToday, saveWellnessEntry, shusthotaErrorCopy } from "./api";
 import { bdDigits } from "./V6Ui";
-import { characterCount } from "./format";
+import { characterCount, deviceDateWords } from "./format";
 
 /** v6 check-in: four drawn faces, a sentence reply, and an optional "+ Energy, activity and rest" reveal. Keeps the existing save contract. */
 type Mood = "comfortable" | "mixed" | "difficult" | "prefer_not_to_say";
@@ -298,8 +298,8 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
           <div>
             <h3>{t({ en: "Rest", bn: "বিশ্রাম" })}</h3>
             {stage === "after_birth" && <p className="device"><span className="src"><b>{t({ en: "Recovery", bn: "সুস্থ হয়ে ওঠা" })}</b> · {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span><br />{t({ en: "Body symptoms after birth go in your ", bn: "প্রসবের পরের শারীরিক লক্ষণ লিখুন আপনার " })}<a href="/app/jibonrekha">{t({ en: "recovery notes", bn: "রিকভারি নোটে" })}</a>{t({ en: ", not here.", bn: ", এখানে নয়।" })}</p>}
-            {sleep && <p className="device"><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Sleep last night ", bn: "গত রাতের ঘুম " })}<b>{bdDigits(hours, language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></p>}
-            <textarea className="restnote" value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => { setRest(event.target.value); touch(); }}
+            {sleep && <p className="device"><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Sleep ", bn: "ঘুম " })}{t(deviceDateWords(sleep.date, language))}{" "}<b>{bdDigits(hours, language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></p>}
+            <textarea className="restnote" data-private value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => { setRest(event.target.value); touch(); }}
               aria-label={t({ en: "A note about rest", bn: "বিশ্রাম নিয়ে একটি নোট" })} placeholder={t({ en: "A note about rest, in your words", bn: "নিজের কথায় বিশ্রাম নিয়ে একটি নোট" })} data-voice-target="shusthota" />
             <p className="xs mu"><span className="num">{characterCount(rest.length, 1000, t({ en: "characters", bn: "অক্ষর" }), language)}</span> · {t({ en: "a note, not sleep tracking", bn: "এটি নোট, ঘুমের ট্র্যাকিং নয়" })}</p>
             <MicButton onText={words => { setRest(current => (current && !/\s$/.test(current) ? current + " " + words : current + words).slice(0, 1000)); touch(); }} />
@@ -307,8 +307,10 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
         </div>
       )}
       <div className="row" style={{ marginTop: 18 }}>
-        <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading}
+        <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading} aria-describedby={saveBlocked ? `${id}-save-blocked` : recordedLoading ? `${id}-save-loading` : undefined}
           style={saving || clearing || saveBlocked || recordedLoading ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save how I feel", bn: "আমার অনুভূতি সংরক্ষণ করুন" })}</button>
+        {saveBlocked && <span className="xs mu" id={`${id}-save-blocked`}>{t({ en: "Already saved as shown. Change something to save again.", bn: "দেখানো অবস্থাতেই সংরক্ষিত আছে। আবার সংরক্ষণ করতে কিছু বদলান।" })}</span>}
+        {recordedLoading && <span className="xs mu" id={`${id}-save-loading`}>{t({ en: "Loading today's check-in first…", bn: "আগে আজকের খোঁজখবর আনা হচ্ছে…" })}</span>}
         <button type="button" className="link plain" aria-expanded={open} aria-controls="ext" onClick={() => setOpen(value => !value)}>{open ? t({ en: "− Fewer questions", bn: "− কম প্রশ্ন" }) : t({ en: "+ Energy, activity and rest", bn: "+ শক্তি, কাজকর্ম ও বিশ্রাম" })}</button>
         <button type="button" className="link plain" style={{ color: "var(--mu)" }}
           disabled={clearing || saving || recordedLoading || nothingToClear}
@@ -319,7 +321,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       {confirmingClear && (
         <div className="row" style={{ marginTop: 10 }} role="group" aria-label={t({ en: "Confirm clearing all of today's check-ins", bn: "আজকের সব খোঁজখবর মোছা নিশ্চিত করুন" })}>
           <span className="sm">{t({ en: "This deletes all of today's saved check-ins. It cannot be undone.", bn: "এতে আজকের সংরক্ষিত সব খোঁজখবর মুছে যাবে। এটি ফেরানো যাবে না।" })}</span>
-          <button type="button" className="btn p" disabled={clearing || saving} onClick={() => void clear()}
+          <button type="button" autoFocus className="btn p" disabled={clearing || saving} onClick={() => void clear()}
             style={clearing || saving ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Yes, clear it", bn: "হ্যাঁ, মুছে দিন" })}</button>
           <button type="button" className="link plain" disabled={clearing || saving} onClick={() => { setConfirmingClear(false); touch(); }}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
         </div>
