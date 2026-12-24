@@ -1710,7 +1710,7 @@ async function answerBartaQuestionTurn(
       // as a cold abstention or lose her original topic.
       return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
         opener: original
-          ? language === "bn" ? "আগের মূল প্রশ্নে ফিরে এলাম আপা।" : "Returning to your original question."
+          ? language === "bn" ? "আগের মূল প্রশ্নে ফিরে এলাম।" : "Returning to your original question."
           : planning
             ? language === "bn" ? "জন্মনিয়ন্ত্রণের কথাই বলছি আপা।" : "About contraception while breastfeeding."
             : language === "bn" ? "টিকার কথাই বলছি আপা।"
