@@ -139,13 +139,21 @@ async function requestJson<TSchema extends z.ZodType>(
 ): Promise<z.infer<TSchema>> {
   let response: Response;
   try {
+    // Bounded: a hung request used to leave sections on their loading
+    // line for 10-30s with no error and no retry. Reads give up sooner;
+    // writes get longer, and their error copy already says to check
+    // history before retrying, so a timeout never claims "not saved".
+    const timeout = AbortSignal.timeout(init.method && init.method !== "GET" ? 30_000 : 15_000);
     response = await fetch(path, {
       ...init,
       credentials: "same-origin",
       cache: "no-store",
+      signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch (error) {
-    if (isAbortError(error)) throw error;
+    // A caller abort stays an abort; our own timeout is a network failure
+    // with honest retry copy, never a silent stuck loading state.
+    if (isAbortError(error) && init.signal?.aborted) throw error;
     throw new ShusthotaApiError("network");
   }
 

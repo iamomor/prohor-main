@@ -72,6 +72,7 @@ export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }
           ? <a className="btn" href={`tel:${dialable(contact.phone)}`}>{t({ en: "Call ", bn: "ফোন করুন " })}{contact.name || contact.relation} · {t({ en: "your saved contact", bn: "আপনার সংরক্ষিত পরিচিত" })}</a>
           : contact.kind === "loading" ? <span className="sm mu" role="status">{t({ en: "Loading your saved contact…", bn: "আপনার সংরক্ষিত যোগাযোগ আনা হচ্ছে…" })}</span>
           : contact.kind === "failed" ? <span className="sm mu" role="status">{t({ en: "Your saved contact could not be loaded — it may still be saved. ", bn: "আপনার সংরক্ষিত যোগাযোগ আনা যায়নি — এটি সংরক্ষিত থাকতে পারে। " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => { setContact({ kind: "loading" }); setContactAttempt(value => value + 1); }}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></span>
+          : contact.kind === "invalid" ? <Link className="btn" href="/app/account">{t({ en: "Fix your saved emergency number", bn: "সংরক্ষিত জরুরি নম্বর ঠিক করুন" })}</Link>
           : <Link className="btn" href="/app/account">{t({ en: "Save an emergency contact", bn: "জরুরি যোগাযোগ সংরক্ষণ করুন" })}</Link>}
         <div className="row"><a className="btn" href="tel:16263">{t({ en: "16263", bn: "১৬২৬৩" })}</a><a className="btn p" href="tel:999">{t({ en: "Emergency 999", bn: "জরুরি ৯৯৯" })}</a></div>
         <Link className="sm" href="/app/safety">{t({ en: "Body warning signs (Shonket) →", bn: "শরীরের সতর্ক লক্ষণ (সংকেত) →" })}</Link>

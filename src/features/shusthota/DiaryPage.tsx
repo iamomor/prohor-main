@@ -398,7 +398,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
               return <div key={entry.id} className="pg">
                 <button type="button" aria-expanded={open} onClick={() => { setOpenId(open ? null : entry.id); setDeleteError(null); if (confirmDeleteId !== entry.id) setConfirmDeleteId(null); }}
                   style={{ display: "block", width: "100%", textAlign: "start", background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", cursor: "pointer" }}>
-                  <b>{stamp(entry.occurred_at)}</b>
+                  <b>{stamp(entry.occurred_at)}</b>{" "}
                   <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{pageText}</span>
                 </button>
                 {open && (

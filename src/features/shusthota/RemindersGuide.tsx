@@ -83,9 +83,25 @@ export function RemindersGuide() {
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
-    ].join("\r\n");
+    ];
+    // RFC 5545: fold content lines at 75 octets (Bangla DESCRIPTION
+    // exceeds it unfolded) and end the file with a final CRLF.
+    const fold = (line: string) => {
+      if (new TextEncoder().encode(line).length <= 75) return line;
+      const parts: string[] = [];
+      let current = "";
+      let currentBytes = 0;
+      for (const char of line) {
+        const size = new TextEncoder().encode(char).length;
+        if (currentBytes + size > (parts.length === 0 ? 75 : 74)) { parts.push(current); current = char; currentBytes = size; }
+        else { current += char; currentBytes += size; }
+      }
+      parts.push(current);
+      return parts.join("\r\n ");
+    };
+    const icsText = icsContent.map(fold).join("\r\n") + "\r\n";
 
-    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([icsText], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

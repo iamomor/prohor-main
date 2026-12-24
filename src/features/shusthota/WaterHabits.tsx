@@ -151,8 +151,22 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         const known = new Set(merged.map(habit => habit.id));
         // Stable position: oldest first, newly added habits append at the
         // end and never jump to the top after the background reload.
-        const ordered = [...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]
+        const sorted = [...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]
           .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+        // One habit, one row, in either language: a Bangla-labelled and an
+        // English-labelled copy of the same known habit (created before
+        // the duplicate guard, or seeded in one language after being added
+        // in the other) rendered as two rows and doubled the rail count
+        // (live: BN 8/8 vs EN 4/4 for the same data). Keep the oldest row;
+        // done is true when either copy was completed today.
+        const byLabel = new Map<string, Habit>();
+        for (const habit of sorted) {
+          const key = normalizeHabitLabel(habit.label);
+          const prior = byLabel.get(key);
+          if (!prior) byLabel.set(key, habit);
+          else byLabel.set(key, { ...prior, done: prior.done === null || habit.done === null ? (prior.done ?? habit.done) : prior.done || habit.done, events: [...prior.events, ...habit.events.filter(event => !prior.events.some(item => item.id === event.id))] });
+        }
+        const ordered = [...byLabel.values()];
         setHabits(ordered);
       }
       setLoadError(water.status === "rejected" || active.status === "rejected" || withEvents.some(item => item.done === null));

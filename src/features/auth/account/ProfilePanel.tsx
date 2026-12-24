@@ -292,7 +292,7 @@ function ProfileForm({ account, derivedStage, busy, isMother, isSupporter, onSav
           </label>
           <label className="acct-field">
             <span>{t({ en: "Mobile number", bn: "মোবাইল নম্বর" })}</span>
-            <input className="acct-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} pattern="[0-9+() \-]*" placeholder="01XXXXXXXXX" lang="en" dir="ltr" value={details.phone} onChange={(e) => set("phone")(e.target.value)} />
+            <input className="acct-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} pattern="[0-9০-৯+() \-]*" placeholder="01XXXXXXXXX" lang="en" dir="ltr" value={details.phone} onChange={(e) => set("phone")(e.target.value)} />
             <small>{t({ en: "Digits, +, spaces or dashes only.", bn: "শুধু সংখ্যা, +, ফাঁকা বা ড্যাশ।" })}</small>
           </label>
           <label className="acct-field">
