@@ -1,6 +1,7 @@
 // Role sidebar fix (2026-12-24): provider/supporter/member account pages had
 // no sidebar and no visible logout; only mother got the app shell. Every
 // signed-in role now gets the same sidebar with role-filtered destinations.
+// Round 3: Poth is in every role's sidebar (/account/poth for non-mothers).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,19 +23,19 @@ test("mother sidebar keeps her modules", () => {
 });
 
 test("provider (doctor + CHW) sidebar: own destinations only, no mother modules", () => {
-  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account", "/safety"]);
+  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account/poth", "/account", "/safety"]);
   for (const href of MOTHER_ONLY) assert.ok(!hrefs("provider").includes(href), href);
   assert.equal(SHELL_NAV.provider.urgentHref, "/safety");
 });
 
 test("supporter sidebar: own destinations only, no mother/provider modules", () => {
-  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account", "/safety"]);
+  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account/poth", "/account", "/safety"]);
   for (const href of [...MOTHER_ONLY, "/provider", "/provider/bondhon"])
     assert.ok(!hrefs("supporter").includes(href), href);
 });
 
-test("member sidebar: account + warning signs only", () => {
-  assert.deepEqual(hrefs("member"), ["/account", "/safety"]);
+test("member sidebar: account + Poth + warning signs", () => {
+  assert.deepEqual(hrefs("member"), ["/account", "/account/poth", "/safety"]);
 });
 
 test("every role has mobile bottom nav within its own destinations", () => {

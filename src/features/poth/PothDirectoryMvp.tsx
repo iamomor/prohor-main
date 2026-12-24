@@ -17,7 +17,7 @@ import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { adoptLegacyPothDeviceData } from "./poth-device-storage";
 import { readVisitQuestions } from "@/features/shared/visit-questions";
-import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planHasUnconfirmedDemoSample, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
 import styles from "./poth.module.css";
 
@@ -42,14 +42,20 @@ function urlFor(path: string, params: URLSearchParams, changes: Record<string, s
   return path + (next.size ? "?" + next : "") + hash;
 }
 
-export function PothDirectoryMvp({ embedded = false, mapKey = "", previousVisit = null, account, initialPlan = null }: {
+/** Who is looking at Poth. Mother first: her flow is unchanged; other roles
+ * see clearly whose preparation this is and where their own work lives. */
+export type PothViewerRole = "mother" | "supporter" | "provider" | "chw" | "member" | "public";
+
+export function PothDirectoryMvp({ embedded = false, mapKey = "", previousVisit = null, account, initialPlan = null, viewerRole = "public" }: {
   embedded?: boolean; mapKey?: string; previousVisit?: PothPreviousVisit | null; account?: string; initialPlan?: PothPlanData | null;
+  viewerRole?: PothViewerRole;
 }) {
-  return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule key={account ?? "public"} embedded={embedded} mapKey={mapKey} previousVisit={previousVisit} account={account} initialPlan={initialPlan} /></Suspense>;
+  return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule key={account ?? "public"} embedded={embedded} mapKey={mapKey} previousVisit={previousVisit} account={account} initialPlan={initialPlan} viewerRole={viewerRole} /></Suspense>;
 }
 
-function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
+function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, viewerRole }: {
   embedded: boolean; mapKey: string; previousVisit: PothPreviousVisit | null; account?: string; initialPlan: PothPlanData | null;
+  viewerRole: PothViewerRole;
 }) {
   const path = usePathname();
   const params = useSearchParams();
@@ -82,7 +88,9 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
   const [status, setStatus] = useState<Status | null>(null);
   // Checklist count comes straight from the plan, so the first render is
   // already correct instead of flashing 0/8 until a child effect reports.
-  const count = plan.checklist.filter(Boolean).length;
+  const demoSample = planHasUnconfirmedDemoSample(plan);
+  // Sample checklist ticks are not her progress.
+  const count = demoSample ? 0 : plan.checklist.filter(Boolean).length;
   const [choice, setChoice] = useState<string[]>([]);
   const [compare, setCompare] = useState(false);
   const [combined, setCombined] = useState(false);
@@ -751,6 +759,19 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
       <p className={status ? styles.statusNote : styles.srStatus} role="status">{status && <>{status.kind === "error"
         ? <AlertTriangle size={15} aria-hidden="true" />
         : status.kind === "info" ? <Info size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}{t(status.en, status.bn)}</>}</p>
+      {viewerRole !== "mother" && viewerRole !== "public" && <div role="note" className={styles.notice}>
+        <p>{viewerRole === "supporter"
+          ? t("You are signed in as a supporter. This is your own preparation space for helping a mother plan — a mother's private plan appears here only if she shares it with you through Bondhon.", "আপনি সহায়তাকারী হিসেবে সাইন ইন করেছেন। মাকে পরিকল্পনায় সাহায্য করার জন্য এটা আপনার নিজের প্রস্তুতির জায়গা — মায়ের ব্যক্তিগত পরিকল্পনা এখানে শুধু তখনই আসবে, যখন তিনি বন্ধনের মাধ্যমে আপনার সঙ্গে শেয়ার করবেন।")
+          : viewerRole === "provider" || viewerRole === "chw"
+            ? t(viewerRole === "chw" ? "You are signed in as a community health worker. Use Poth to find and compare care places for the mothers you support, and to review or claim facility information." : "You are signed in as a doctor/provider. Use Poth to find and compare care places, and to review or claim your facility's information.", viewerRole === "chw" ? "আপনি স্বাস্থ্যকর্মী হিসেবে সাইন ইন করেছেন। যে মায়েদের সহায়তা করেন তাঁদের জন্য সেবার জায়গা খুঁজতে ও মিলিয়ে দেখতে, আর সেবাকেন্দ্রের তথ্য পর্যালোচনা বা দাবি করতে পথ ব্যবহার করুন।" : "আপনি ডাক্তার/সেবাদাতা হিসেবে সাইন ইন করেছেন। সেবার জায়গা খুঁজতে ও মিলিয়ে দেখতে, আর আপনার সেবাকেন্দ্রের তথ্য পর্যালোচনা বা দাবি করতে পথ ব্যবহার করুন।")
+            : t("You are signed in with your PROHOR account. This preparation belongs to your account.", "আপনি আপনার প্রহর অ্যাকাউন্টে সাইন ইন করেছেন। এই প্রস্তুতি আপনার অ্যাকাউন্টের।")}</p>
+        <div className={styles.actions}>
+          {viewerRole === "supporter" && <><Link href="/supporter" className={styles.textButton}>{t("My support tasks", "আমার সহায়তার কাজ")}</Link><Link href="/account" className={styles.textButton}>{t("Mothers I support", "যে মায়েদের সহায়তা করছি")}</Link></>}
+          {(viewerRole === "provider" || viewerRole === "chw") && <><Link href="/provider" className={styles.textButton}>{t("Care requests", "সহায়তা অনুরোধ")}</Link><Link href="/account/poth/review" className={styles.textButton}>{t("Review or claim a facility", "সেবাকেন্দ্র পর্যালোচনা বা দাবি করুন")}</Link></>}
+          {viewerRole === "member" && <Link href="/account" className={styles.textButton}>{t("My account & roles", "আমার অ্যাকাউন্ট ও পরিচয়")}</Link>}
+        </div>
+      </div>}
+      {demoSample && tab !== "plan" && <p role="note" className={styles.notice}>{t("This plan includes demo/sample content — saved places and checklist ticks are samples, not your own preparation yet. Open Prepare to keep them as yours or start fresh.", "এই পরিকল্পনায় ডেমো/নমুনা তথ্য আছে — রাখা জায়গা আর তালিকার টিক নমুনা, এখনো আপনার নিজের প্রস্তুতি নয়। প্রস্তুতি খুলে এগুলো নিজের করে রাখুন, অথবা নতুন করে শুরু করুন।")} <Link href={tabHref("plan")} className={styles.textButton}>{t("Open Prepare", "প্রস্তুতি খুলুন")}</Link></p>}
       <PothFind params={params} update={update} t={t} language={language} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} mapKey={mapKey} />
       {tab === "find" && <p className={styles.meta}><a className={styles.attribution} href="tel:999">{t("Call 999 in an emergency", "এখনই বিপদ হলে ৯৯৯-এ কল করুন")}</a> · {t("Confirm service details directly with the facility.", "সেবার তথ্য সরাসরি প্রতিষ্ঠানে নিশ্চিত করুন।")}</p>}
 

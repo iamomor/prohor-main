@@ -30,7 +30,38 @@ export type CarePlace = GeoPoint & {
   hours: string | null;
   emergencyTagged: boolean;
   locationPrecision: "mapped-point" | "feature-center";
+  /** Reported (not verified) access from OSM tags, when the mapper recorded
+   *  it: wheelchair / toilets:wheelchair / hearing_loop. Optional so older
+   *  cached payloads still parse; normalizeOsm always sets it. */
+  accessibility?: NearbyAccessibility;
 };
+export type ReportedAccessValue = "reported_available" | "reported_limited" | "reported_unavailable" | "unknown";
+export type NearbyAccessibility = Record<"wheelchair" | "accessibleToilet" | "hearingLoop", ReportedAccessValue>;
+export const unknownNearbyAccess = (): NearbyAccessibility =>
+  ({ wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" });
+function reportedAccess(value: string | undefined): ReportedAccessValue {
+  return value === "yes" || value === "designated" ? "reported_available"
+    : value === "limited" ? "reported_limited"
+    : value === "no" ? "reported_unavailable" : "unknown";
+}
+/** The one OSM access-tag reading, shared by nearby and directory places. */
+export function accessibilityFromTags(tags: Record<string, string>): NearbyAccessibility {
+  return {
+    wheelchair: reportedAccess(tags.wheelchair),
+    accessibleToilet: reportedAccess(tags["toilets:wheelchair"]),
+    hearingLoop: reportedAccess(tags.hearing_loop),
+  };
+}
+/** Fill only unknown slots from another copy of the same place. */
+export function fillUnknownAccess(
+  into: NearbyAccessibility | undefined, from: NearbyAccessibility | undefined,
+): NearbyAccessibility {
+  const merged = { ...(into ?? unknownNearbyAccess()) };
+  if (from) for (const key of ["wheelchair", "accessibleToilet", "hearingLoop"] as const) {
+    if (merged[key] === "unknown") merged[key] = from[key];
+  }
+  return merged;
+}
 // Coarse bounding rectangle for Bangladesh. It also covers parts of neighbouring
 // countries and the sea, so it is only a sanity gate for coordinates, never proof
 // that a point is inside Bangladesh or in a particular district.
@@ -320,12 +351,14 @@ export function normalizeOsm(
       website: validatedWebsite(tags["contact:website"] || tags.website),
       hours: safeText(tags.opening_hours, 120),
       emergencyTagged: tags.emergency === "yes" || tags.emergency === "designated",
+      accessibility: accessibilityFromTags(tags),
       osmUrl: `https://www.openstreetmap.org/${id}`,
       locationPrecision: e.type === "node" ? "mapped-point" : "feature-center",
     });
   }
   const richness = (p: CarePlace) =>
-    [p.phone, p.website, p.hours, p.address, p.nameBn].filter(Boolean).length + (p.emergencyTagged ? 1 : 0);
+    [p.phone, p.website, p.hours, p.address, p.nameBn].filter(Boolean).length + (p.emergencyTagged ? 1 : 0) +
+    (p.accessibility ? Object.values(p.accessibility).filter(value => value !== "unknown").length : 0);
   const deduped = dedupePlaces(found,
     p => ({ name: p.name, nameBn: p.nameBn ?? null, kind: p.kind, alsoKinds: p.alsoKinds, lat: p.lat, lon: p.lon, phone: p.phone, address: p.address }),
     richness,
@@ -338,6 +371,7 @@ export function normalizeOsm(
       if (drop.kindInferred) keep.kindInferred = true;
       if (!drop.specialtyOnly) delete keep.specialtyOnly;
       keep.emergencyTagged = keep.emergencyTagged || drop.emergencyTagged;
+      keep.accessibility = fillUnknownAccess(keep.accessibility, drop.accessibility);
       if (drop.alsoKinds?.length) {
         keep.alsoKinds = [...new Set([...(keep.alsoKinds ?? []), ...drop.alsoKinds])].filter(k => k !== keep.kind);
         if (!keep.alsoKinds.length) delete keep.alsoKinds;
@@ -397,6 +431,15 @@ export function balancedCap<T extends { id: string; kind: CareCategory }>(sorted
  * Honest limit: on serverless each instance has its own memory, so this slows
  * abuse per instance; it is not a global quota. A shared store (or platform
  * rate limiting) is needed for a hard global limit.
+ *
+ * Shared-NAT rule (m14): many mothers can sit behind one hospital, clinic or
+ * mobile-carrier IP, so a single tight per-IP limit punishes innocent people
+ * for a neighbour's traffic. Routes therefore use createTwoTierRateLimiter:
+ * a soft per-client limit (per signed-in user when the route knows the
+ * verified user id, otherwise per IP) under a much higher per-IP ceiling
+ * that only stops real floods from one address. Anonymous routes cannot
+ * tell NAT neighbours apart, so for them the high IP ceiling is the limit;
+ * that is deliberate, and the per-instance/global caveats above still apply.
  */
 export function createRateLimiter(limit: number, windowMs: number) {
   const hits = new Map<string, { count: number; resetAt: number }>();
@@ -405,6 +448,15 @@ export function createRateLimiter(limit: number, windowMs: number) {
     check(key: string, now = Date.now()): number {
       if (hits.size > 5000) {
         for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+        // Still oversized (a flood of distinct keys inside one window):
+        // drop the oldest windows so memory stays bounded. Dropping a
+        // window only ever resets that key's count early; it never blocks
+        // anyone who was within their limit.
+        while (hits.size > 10_000) {
+          const oldest = hits.keys().next().value;
+          if (oldest === undefined) break;
+          hits.delete(oldest);
+        }
       }
       const entry = hits.get(key);
       if (!entry || entry.resetAt <= now) {
@@ -417,8 +469,77 @@ export function createRateLimiter(limit: number, windowMs: number) {
   };
 }
 
-/** Best-effort client key for rate limiting; never logged with coordinates. */
+function isIpAddress(value: string): boolean {
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) {
+    return value.split(".").every(part => Number(part) <= 255 && String(Number(part)) === part);
+  }
+  // IPv6 (zone ids and brackets are not accepted from proxy headers).
+  if (value === "::1") return true;
+  return value.includes(":") && /^[0-9a-f:]+$/i.test(value) && !value.startsWith(":");
+}
+
+/**
+ * Best-effort client IP for rate limiting; never logged with coordinates.
+ *
+ * Spoofing: the FIRST x-forwarded-for entry is whatever the caller sent, so
+ * it is never trusted here. The platform proxy appends the address it saw;
+ * the LAST entry is the closest thing to that, and x-real-ip is set by the
+ * platform edge itself, so it wins when present and well-formed. Behind no
+ * trusted proxy these headers can still be forged — the limiter then only
+ * slows honest abuse, which is why it is a soft limit, not a quota.
+ */
 export function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown-client";
+  const realIp = request.headers.get("x-real-ip")?.trim().toLowerCase();
+  if (realIp && isIpAddress(realIp)) return `ip:${realIp}`;
+  const forwarded = request.headers.get("x-forwarded-for")
+    ?.split(",").map(part => part.trim().toLowerCase()).filter(Boolean);
+  const last = forwarded?.[forwarded.length - 1];
+  if (last && isIpAddress(last)) return `ip:${last}`;
+  return "unknown-client";
+}
+
+/**
+ * Rate-limit key for a VERIFIED signed-in user id (from readIdentity or
+ * auth.getUser on the server — never from a request header or body).
+ * Returns null for anything that is not a plausible id, so callers fall
+ * back to the IP key instead of trusting a made-up value.
+ */
+export function userRateKey(userId: string | null | undefined): string | null {
+  return userId && /^[A-Za-z0-9_-]{8,128}$/.test(userId) ? `user:${userId}` : null;
+}
+
+/** Single key for a request: the user when verified, otherwise the IP. */
+export function rateLimitKey(request: Request, userId?: string | null): string {
+  return userRateKey(userId) ?? clientKey(request);
+}
+
+/**
+ * Two-tier limiter for shared NATs. A signed-in user is limited softly by
+ * their own id (a neighbour on the same hospital Wi-Fi cannot use up their
+ * allowance), while the whole IP still has a high ceiling against floods.
+ * Anonymous traffic has no per-person key, so only the high IP ceiling
+ * applies. The IP tier is checked first: when the ceiling is hit, the
+ * user's own window is not charged for a request that never ran.
+ */
+export function createTwoTierRateLimiter(clientLimit: number, ipLimit: number, windowMs: number) {
+  const clientLimiter = createRateLimiter(clientLimit, windowMs);
+  const ipLimiter = createRateLimiter(Math.max(ipLimit, clientLimit), windowMs);
+  const checkIp = (request: Request, now = Date.now()): number =>
+    ipLimiter.check(clientKey(request), now);
+  const checkUser = (userId?: string | null, now = Date.now()): number => {
+    const userKey = userRateKey(userId);
+    return userKey ? clientLimiter.check(userKey, now) : 0;
+  };
+  return {
+    /** Returns 0 when allowed, otherwise seconds to wait before retrying. */
+    check(request: Request, userId?: string | null, now = Date.now()): number {
+      const ipRetry = checkIp(request, now);
+      return ipRetry || checkUser(userId, now);
+    },
+    // Split checks for authenticated routes: charge the IP ceiling before
+    // the (costlier) identity lookup so unauthenticated floods are slowed
+    // first, then charge the verified user's own soft limit.
+    checkIp,
+    checkUser,
+  };
 }

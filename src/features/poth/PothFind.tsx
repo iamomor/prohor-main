@@ -10,7 +10,7 @@ import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-
 import { bdDistricts, divisionNames, type Division } from "./bdDistricts";
 import { accessKeys, directoryKinds, normalizeSearch, SEARCH_SYNONYMS, type AccessFeature } from "./directoryCore";
 import { geoLabel } from "./geoLabels";
-import { ALLOWED_RADII, insideBangladesh, isSamePlace, type CarePlace, type GeoPoint } from "./nearbyCore";
+import { ALLOWED_RADII, fillUnknownAccess, insideBangladesh, isSamePlace, type CarePlace, type GeoPoint } from "./nearbyCore";
 import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
 import { normalizeDigits, parseCoordinate } from "./poth-text";
 import { TileMap, pothMapCities } from "./PothNearbyMap";
@@ -120,6 +120,8 @@ function enrichFromNearby(places: ResultPlace[], nearby: CarePlace[]): ResultPla
       .filter(k => k !== place.kind);
     return {
       ...place,
+      // Reported OSM access tags on the nearby copy show on the card too.
+      accessibility: fillUnknownAccess(place.accessibility, copy.accessibility),
       nameBn: place.nameBn ?? copy.nameBn ?? null,
       ...(alsoKinds.length ? { alsoKinds } : {}),
       ...(place.kindInferred || copy.kindInferred ? { kindInferred: true } : {}),
@@ -353,8 +355,8 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
     [[place.id, place], ...(place.aliasIds ?? []).map(id => [id, place] as const)] as const));
   const nearbyFiltered = nearbyBase.filter(place => accessOk({
     id: place.id,
-    accessibility: directoryById.get(place.id)?.accessibility ??
-      { wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" },
+    accessibility: fillUnknownAccess(
+      directoryById.get(place.id)?.accessibility, place.accessibility),
   } as ResultPlace));
   // Default nearby window: care places before pharmacies (nearest first
   // within each group), eye/dental/veterinary-only below general care,
@@ -411,6 +413,12 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const pinless = results.length - pins.length;
   const mapCentre = centre ?? pins[0];
   const busy = directory.busy || nearby.busy;
+  // One calm line for the whole list (never a warning per card) when most
+  // shown places have no known access information yet, so "unknown" on a
+  // card is not read as "no facility" or as verified either way.
+  const knownAccessCount = results.filter(place =>
+    accessKeys.some(key => place.accessibility[key] !== "unknown" || claims[place.id]?.[key])).length;
+  const accessInfoSparse = results.length >= 3 && knownAccessCount * 2 < results.length;
   const stale = directory.stale || nearby.stale;
 
   /** Write changes, keeping a private (voice) search off the URL. The page
@@ -890,8 +898,10 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
       {busy && results.length > 0 && <p role="status" className={styles.meta}>{t("New results are loading; the list below is the previous one.", "নতুন ফলাফল আসছে; নিচের তালিকা আগেরটা।")}
         <button type="button" className={styles.linkButton} onClick={() => setRetry(value => value + 1)}>{t("Restart loading", "আবার লোড করুন")}</button></p>}
       {evidencePending && <p role="status" className={styles.meta}>{t("Loading verified access information…", "যাচাইকৃত প্রবেশ তথ্য আনা হচ্ছে…")}</p>}
-      {voiceUnavailable && results.length > 0 && <p role="status" className={styles.meta}>{t("This device has no voice for reading aloud in this language, so the listen buttons on cards will not work here. The text remains available to read.",
-        "এই ডিভাইসে এই ভাষায় পড়ে শোনানোর কণ্ঠ নেই, তাই কার্ডের শুনুন বোতাম এখানে কাজ করবে না। লেখা পড়ার জন্য আছেই।")}</p>}
+      {voiceUnavailable && results.length > 0 && <p role="status" className={styles.meta}>{t("This device has no voice for reading aloud in this language. Pressing a card's listen button shows the text large, with a copy option.",
+        "এই ডিভাইসে এই ভাষায় পড়ে শোনানোর কণ্ঠ নেই। কার্ডের শুনুন বোতাম চাপলে লেখা বড় করে দেখতে ও কপি করতে পারবেন।")}</p>}
+      {!busy && accessInfoSparse && <p role="status" className={styles.meta}>{t("Verified access information is still limited for most places here, and many cards do not know yet whether a ramp, accessible toilet or hearing loop exists. “Unknown” does not mean it is missing — please phone the place to confirm before you go.",
+        "এখানকার বেশিরভাগ জায়গার যাচাই করা প্রবেশ-তথ্য এখনো কম, আর অনেক কার্ডেই র‍্যাম্প, প্রবেশগম্য টয়লেট বা হিয়ারিং লুপ আছে কিনা জানা নেই। “জানা নেই” মানে সুবিধা নেই, তা নয় — যাওয়ার আগে ফোন করে নিশ্চিত করুন।")}</p>}
       {busy && !results.length && <div aria-hidden="true" className={styles.skeletonList}><span /><span /><span /></div>}
       {!busy && !evidencePending && !results.length && !directory.error && !nearby.error && <div className={styles.emptyState}>
         <p className={styles.emptyTitle}>{evidenceState === "error" && (verified || access.length > 0)

@@ -39,6 +39,12 @@ export const nearbyResponseSchema = z.strictObject({
     osmUrl: z.url({ protocol: /^https$/ }),
     address: z.string().nullable(), phone: z.string().nullable(), website: web.nullable(), hours: z.string().nullable(),
     emergencyTagged: z.boolean(), locationPrecision: z.enum(["mapped-point", "feature-center"]),
+    // Reported (community-map) access tags; optional for older payloads.
+    accessibility: z.strictObject({
+      wheelchair: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]),
+      accessibleToilet: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]),
+      hearingLoop: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]),
+    }).optional(),
   })), truncated: z.boolean(), source: z.literal("openstreetmap-unverified"), cached: z.boolean(),
   dataMode: z.enum(["saved-snapshot", "live-plus-snapshot"]).optional(), retrievedAt: z.string().nullable().optional(),
   // True when the live provider returned a partial result (its own remark said so).

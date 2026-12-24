@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { directoryPlaceSchema } from "@/lib/contracts/poth-discovery";
-import { distanceInKm, type CarePlace, type GeoPoint } from "./nearbyCore";
+import { distanceInKm, fillUnknownAccess, type CarePlace, type GeoPoint } from "./nearbyCore";
 import type { DirectoryPlace } from "./directoryCore";
 import { truncateGraphemes } from "./poth-text";
 
@@ -53,6 +53,10 @@ export const strictPlanSchema = z.strictObject({
   donor: z.string().max(300),
   bag: z.array(z.string()).max(8),
   checklist: z.array(z.boolean()).length(8).default([false,false,false,false,false,false,false,false]),
+  /** True when this plan was planted by the demo seed, not written by the mother. */
+  demoSample: z.boolean().optional(),
+  /** True once she has looked at a sample-looking plan and said it is hers. */
+  demoSampleConfirmed: z.boolean().optional(),
 }).refine(plan => {
   const ids = plan.places.map(place => place.id);
   const assigned = Object.values(plan.roles).filter(Boolean);
@@ -63,6 +67,35 @@ export const emptyPlan: PothPlanData = {
   version: 1, places: [], roles: { visit: "", birth: "", backup: "" }, purpose: "",
   questions: [], nightNotes: [], transport: "", donor: "", bag: [], checklist: [false,false,false,false,false,false,false,false],
 };
+
+/** A plan is sample-looking when the seed marked it, or older seeded rows
+ * still carry demo text / seeded questions without a marker. Until the
+ * mother confirms it is hers, its checklist/bag/roles must not be presented
+ * or counted as her own completed work. */
+export function planHasUnconfirmedDemoSample(plan: PothPlanData): boolean {
+  if (plan.demoSampleConfirmed) return false;
+  return plan.demoSample === true || isDemoPlanText(plan.transport) || isDemoPlanText(plan.donor) ||
+    plan.nightNotes.some(isDemoPlanText) || plan.questions.some(isSeededDemoQuestion);
+}
+/** She checked the plan and it is hers: keep everything, drop the warning. */
+export function confirmPlanAsOwn(plan: PothPlanData): PothPlanData {
+  const next = { ...plan, demoSampleConfirmed: true };
+  delete next.demoSample;
+  return next;
+}
+/** Remove the sample and start fresh, keeping only clearly her own words:
+ * her questions and any non-demo transport/donor/notes. Seeded places,
+ * roles, checklist ticks and bag items go, so a fresh account starts at 0. */
+export function removeDemoSampleFromPlan(plan: PothPlanData): PothPlanData {
+  return {
+    ...emptyPlan,
+    questions: plan.questions.filter(text => !isSeededDemoQuestion(text)),
+    nightNotes: plan.nightNotes.filter(text => !isDemoPlanText(text)),
+    transport: isDemoPlanText(plan.transport) ? "" : plan.transport,
+    donor: isDemoPlanText(plan.donor) ? "" : plan.donor,
+    demoSampleConfirmed: true,
+  };
+}
 
 export function planIsEmpty(plan: PothPlanData): boolean {
   return !plan.places.length && !plan.questions.length && !plan.nightNotes.length &&
@@ -205,6 +238,8 @@ export function sanitizePlanWithReport(value: unknown): PlanRecovery {
       transport, donor,
       bag: bag.items,
       checklist,
+      ...(raw.demoSample === true ? { demoSample: true } : {}),
+      ...(raw.demoSampleConfirmed === true ? { demoSampleConfirmed: true } : {}),
     },
     notices: [...new Set(notices)],
   };
@@ -261,6 +296,8 @@ export function mergePlans(accountPlan: PothPlanData, devicePlan: PothPlanData):
     donor: accountPlan.donor.trim() ? accountPlan.donor : devicePlan.donor,
     bag: union(accountPlan.bag, devicePlan.bag, 8),
     checklist: accountPlan.checklist.map((checked, index) => checked || devicePlan.checklist[index] === true),
+    ...(accountPlan.demoSample && devicePlan.demoSample ? { demoSample: true } : {}),
+    ...(accountPlan.demoSampleConfirmed || devicePlan.demoSampleConfirmed ? { demoSampleConfirmed: true } : {}),
   };
 }
 
@@ -304,8 +341,10 @@ export function mergePlaces(directory: DirectoryPlace[], nearby: CarePlace[], ce
       id: place.id, name: place.name, kind: place.kind,
       source: "community", sourceUrl: place.osmUrl, reviewedOn: null,
       division: null, district: null, area: place.address, email: null,
-      accessibility: { wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" },
       ...snapshot,
+      // A reported OSM access tag on either copy is shown as reported; the
+      // directory copy no longer erases the nearby copy's tag (or reverse).
+      accessibility: fillUnknownAccess(snapshot?.accessibility, place.accessibility),
       nameBn,
       ...(alsoKinds ? { alsoKinds } : {}),
       ...(kindInferred !== undefined ? { kindInferred } : {}),

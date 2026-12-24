@@ -258,3 +258,22 @@ test('balanced cap protects rare maternity/midwife places from hospital/pharmacy
  assert.equal(capped.length, 300);
  assert.ok(capped.some(p => p.id === 'mat1') && capped.some(p => p.id === 'mid1'));
 });
+
+test('seeded demo plan is marked sample until the mother confirms or removes it', async () => {
+  const { planHasUnconfirmedDemoSample, confirmPlanAsOwn, removeDemoSampleFromPlan } = await import(url(planSource));
+  const seeded = { ...emptyPlan, demoSample: true, purpose: 'checkup',
+    questions: ['সাক্ষাতে কী কী কাগজ নিয়ে আসব?', 'আমার নিজের প্রশ্ন'],
+    checklist: [true, true, true, true, false, false, false, false], bag: ['records'] };
+  assert.equal(planHasUnconfirmedDemoSample(seeded), true);
+  // Older seeded rows without a marker are recognised by their demo text.
+  assert.equal(planHasUnconfirmedDemoSample({ ...emptyPlan, transport: 'ডেমো: রিকশা' }), true);
+  assert.equal(planHasUnconfirmedDemoSample({ ...emptyPlan, checklist: seeded.checklist }), false);
+  const own = confirmPlanAsOwn(seeded);
+  assert.equal(planHasUnconfirmedDemoSample(own), false);
+  assert.deepEqual(own.checklist, seeded.checklist);
+  const fresh = removeDemoSampleFromPlan(seeded);
+  assert.equal(planHasUnconfirmedDemoSample(fresh), false);
+  assert.deepEqual(fresh.checklist, emptyPlan.checklist);
+  assert.deepEqual(fresh.places, []);
+  assert.deepEqual(fresh.questions, ['আমার নিজের প্রশ্ন']);
+});

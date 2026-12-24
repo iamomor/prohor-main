@@ -5,17 +5,19 @@ import {
   searchDirectory, type AccessFeature, type DirectoryPlace, type ReportedAccess,
 } from "@/features/poth/directoryCore";
 import { getPothDiscovery, getPothPlace } from "@/features/poth/discoveryStore";
-import { clientKey, createRateLimiter } from "@/features/poth/nearbyCore";
+import { createTwoTierRateLimiter } from "@/features/poth/nearbyCore";
 import { getPothFacilities } from "@/features/poth/pothFacilityStore";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Per-instance in-memory limits (see createRateLimiter): they slow abuse on
-// serverless but are not a global quota. The verified path hits the database,
-// so it gets the tighter limit.
-const directoryLimiter = createRateLimiter(240, 60_000);
-const verifiedLimiter = createRateLimiter(30, 60_000);
+// Per-instance in-memory limits (see nearbyCore): they slow abuse on
+// serverless but are not a global quota. This route is anonymous, so the
+// high per-IP ceiling is what applies: one hospital/carrier NAT address
+// shared by many mothers must not run out because of a neighbour (m14).
+// The verified path hits the database, so its ceiling stays tighter.
+const directoryLimiter = createTwoTierRateLimiter(240, 1200, 60_000);
+const verifiedLimiter = createTwoTierRateLimiter(30, 120, 60_000);
 // Hard cap on the verified-claim scan so a growing evidence table can never
 // turn one request into an unbounded loop. Hitting the cap is reported to
 // the client as `truncated`, never silently dropped.
@@ -76,7 +78,7 @@ function claimsFor(place: DirectoryPlace, claims: ClaimMap) {
 
 export async function GET(request: Request) {
   try {
-    const retryAfter = directoryLimiter.check(clientKey(request));
+    const retryAfter = directoryLimiter.check(request);
     if (retryAfter) {
       return apiError("rate-limited", "Too many requests. Please wait a moment and try again.",
         "অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, retryAfter);
@@ -112,7 +114,7 @@ export async function GET(request: Request) {
       // found from page 1, and an empty answer really means none matched.
       if (verified.length || features.length) {
         if (verified.length) {
-          const verifiedRetry = verifiedLimiter.check(clientKey(request));
+          const verifiedRetry = verifiedLimiter.check(request);
           if (verifiedRetry) {
             return apiError("rate-limited", "Too many verified-access requests. Please wait a moment and try again.",
               "যাচাইকৃত তথ্যের অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, verifiedRetry);

@@ -12,7 +12,7 @@ import { PothVisitPreparation, visitSteps } from "./PothVisitPreparation";
 import { placeName, usePothEvidence, type PothCopy } from "./PothPlace";
 import { needQuestions } from "./poth-intent";
 import { truncateGraphemes } from "./poth-text";
-import { isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { confirmPlanAsOwn, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import styles from "./poth.module.css";
 
 const purposes = {
@@ -103,7 +103,9 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
     latestPlan.current = next;
     onChange(next, options);
   };
-  const checkedCount = plan.checklist.filter(Boolean).length;
+  const demoPresent = planHasUnconfirmedDemoSample(plan);
+  // Sample ticks are not her progress: counts start from 0 until confirmed.
+  const checkedCount = demoPresent ? 0 : plan.checklist.filter(Boolean).length;
   void count;
   const bagKeys = Object.keys(bagItems) as BagKey[];
   const suggestedBag = plan.purpose ? bagForPurpose[plan.purpose] : bagKeys;
@@ -111,24 +113,23 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const packedBag = orderedBag.filter(key => plan.bag.includes(key));
   const legacyBag = plan.bag.filter(key => !bagKeys.includes(key as BagKey));
   const realNightNotes = plan.nightNotes.filter(text => !isDemoText(text));
-  const seededQuestionsPresent = plan.questions.some(isSeededDemoQuestion);
-  const demoPresent = isDemoText(plan.transport) || isDemoText(plan.donor) || plan.nightNotes.some(isDemoText) || seededQuestionsPresent;
+  // (demoPresent above: seeded/sample plan until she confirms it is hers.)
   const ownQuestions = questions.filter(text => !isSeededDemoQuestion(text));
   const birthAnswers = birth ? readBirthCallNotes(birth.id, account) : [];
   const emergency = sosDraft ?? { ...readPothEmergency(account), dirty: false };
 
   const summaryLines = [
-    ...roles.flatMap(role => {
+    ...(demoPresent ? [] : roles.flatMap(role => {
       const place = plan.places.find(item => item.id === plan.roles[role]);
       if (!place) return [];
       const details = [place.phone, place.area ?? place.district].filter(Boolean).join(" · ");
       return [`${roleLabel(role)} · ${displayName(place)}${details ? ` (${details})` : ""}`];
-    }),
-    plan.purpose && `${t("Purpose", "উদ্দেশ্য")} · ${purposes[plan.purpose][language === "en" ? 0 : 1]}`,
-    t(`${checkedCount}/8 checklist items marked`, `${num(checkedCount)}/৮টি চিহ্নিত`),
-    ...plan.checklist.flatMap((checked, index) => checked && visitSteps[index]
-      ? [`☑ ${visitSteps[index][language === "en" ? 0 : 1]}`] : []),
-    packedBag.length > 0 && `${t("Bag packed", "ব্যাগে রাখা")} · ${packedBag.map(key => bagItems[key][language === "en" ? 0 : 1]).join(", ")} (${num(packedBag.length)}/${num(orderedBag.length)})`,
+    })),
+    plan.purpose && !demoPresent && `${t("Purpose", "উদ্দেশ্য")} · ${purposes[plan.purpose][language === "en" ? 0 : 1]}`,
+    !demoPresent && t(`${checkedCount}/8 checklist items marked`, `${num(checkedCount)}/৮টি চিহ্নিত`),
+    ...(demoPresent ? [] : plan.checklist.flatMap((checked, index) => checked && visitSteps[index]
+      ? [`☑ ${visitSteps[index][language === "en" ? 0 : 1]}`] : [])),
+    !demoPresent && packedBag.length > 0 && `${t("Bag packed", "ব্যাগে রাখা")} · ${packedBag.map(key => bagItems[key][language === "en" ? 0 : 1]).join(", ")} (${num(packedBag.length)}/${num(orderedBag.length)})`,
     plan.transport.trim() && !isDemoText(plan.transport) && `${t("Transport", "যাতায়াত")} · ${plan.transport.trim()}`,
     plan.donor.trim() && !isDemoText(plan.donor) && `${t("Blood donor contact", "রক্তদাতার যোগাযোগ")} · ${plan.donor.trim()}`,
     ...realNightNotes.map(text => `${t("Phone note", "ফোনের নোট")} · ${text}`),
@@ -141,7 +142,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
       emergency.contact.address.trim() && `${t("Contact address", "যোগাযোগের ঠিকানা")} · ${emergency.contact.address.trim()}`,
       t("Emergency · call 999", "জরুরি · ৯৯৯-এ কল করুন"),
     ] : []),
-    demoPresent && t("Demo/sample text was left out of this summary.", "ডেমো/নমুনা লেখা এই সারাংশে রাখা হয়নি।"),
+    demoPresent && t("Demo/sample plan was left out of this summary.", "ডেমো/নমুনা পরিকল্পনা এই সারাংশে রাখা হয়নি।"),
   ].filter(Boolean) as string[];
   const summary = summaryLines.join("\n");
   const summaryEmpty = !plan.places.length && !questions.length && !plan.transport.trim() && !plan.donor.trim() && !realNightNotes.length;
@@ -283,7 +284,14 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         : saved ? <><Check size={15} aria-hidden="true" />{accountSaved ? t("Saved to your account", "অ্যাকাউন্টে সংরক্ষিত") : t("Saved on this device", "এই ডিভাইসে রাখা হয়েছে")}</>
         : t("Draft · not saved yet", "খসড়া · এখনো রাখা হয়নি")}{sosDraft?.dirty && ` · ${t("emergency draft not saved yet", "জরুরি তথ্যের খসড়া এখনো রাখা হয়নি")}`}</p>
     </header>
-    {demoPresent && <p role="note" className={styles.notice}>{t("Some of this plan is demo/sample text, marked below — it is not your own arrangement and is left out of print and copy. Check the places, checklist and bag are really yours, and remove anything that is not.", "এই পরিকল্পনার কিছু অংশ ডেমো/নমুনা লেখা, নিচে চিহ্নিত — এটা আপনার নিজের ব্যবস্থা নয়, প্রিন্ট ও কপিতে যাবে না। জায়গা, তালিকা ও ব্যাগ সত্যিই আপনার কিনা দেখে নিন, যা আপনার নয় তা সরিয়ে দিন।")}</p>}
+    {demoPresent && <div role="note" className={styles.notice} data-no-print>
+      <p>{t("This plan includes demo/sample content. The places, checklist ticks and bag below are samples to try — they are not counted as your own preparation and stay out of print and copy. Look through them, then choose:", "এই পরিকল্পনায় ডেমো/নমুনা তথ্য আছে। নিচের জায়গা, তালিকার টিক আর ব্যাগ দেখে নেওয়ার নমুনা — এগুলো আপনার নিজের প্রস্তুতি হিসেবে গোনা হয় না, প্রিন্ট ও কপিতেও যাবে না। দেখে নিয়ে বেছে নিন:")}</p>
+      <div className={styles.actions}>
+        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => change(current => confirmPlanAsOwn(current))}>{t("These are mine — keep them", "এগুলো আমার নিজের — রেখে দিন")}</button>
+        <button type="button" className={styles.button} onClick={() => change(current => removeDemoSampleFromPlan(current))}>{t("Remove the sample — start fresh", "নমুনা সরিয়ে নতুন করে শুরু করুন")}</button>
+      </div>
+      <p>{t("Starting fresh keeps your own questions and notes. Nothing is sent anywhere either way.", "নতুন করে শুরু করলে আপনার নিজের প্রশ্ন ও নোট থেকে যাবে। কোনোভাবেই কিছু কোথাও পাঠানো হয় না।")}</p>
+    </div>}
     {previousVisit && <section className={styles.panel} aria-labelledby="poth-previous-visit">
       <h2 id="poth-previous-visit">{previousFuture
         ? t("Upcoming visit saved in Jibonrekha", "জীবনরেখায় রাখা আসন্ন ভিজিট")

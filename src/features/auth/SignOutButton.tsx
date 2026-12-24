@@ -20,12 +20,23 @@ export function SignOutButton({ className }: { className?: string }) {
     } finally {
       clearFlowDrafts();
       clearPothDeviceStorageOnSignOut();
-      // BirthReady over-limit note drafts (session-only, account-namespaced)
-      // go too, so a shared device keeps nothing from this session.
+      // Every known session-only, account/role-tied key goes too (BirthReady
+      // note drafts, visit questions, checklist ticks, call drafts, recent
+      // place), so the next person on a shared device inherits nothing from
+      // this role's session. Deliberately an explicit list, not a blanket
+      // "prohor-" sweep: preference keys may legitimately survive sign-out.
+      const sessionPrefixes = [
+        "prohor-poth-call-note-drafts:",
+        "prohor-visit-questions",
+        "prohor-poth-visit-checklist",
+        "prohor-poth-call-draft",
+        "prohor-poth-recent-place-v1",
+      ];
       try {
         for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
           const key = window.sessionStorage.key(i);
-          if (key?.startsWith("prohor-poth-call-note-drafts:")) window.sessionStorage.removeItem(key);
+          if (key && sessionPrefixes.some(prefix => key.startsWith(prefix)))
+            window.sessionStorage.removeItem(key);
         }
       } catch { /* storage blocked: nothing to clear */ }
       // Full navigation on purpose: drops all client state from the signed-in session.

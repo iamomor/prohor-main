@@ -2,7 +2,7 @@ import { bdDistricts, type Division } from "./bdDistricts";
 import { nearestDistrict } from "./districtCentres";
 import { geoLabel } from "./geoLabels";
 import {
-  categoriesFromTags, dedupePlaces, insideBangladesh,
+  accessibilityFromTags, categoriesFromTags, dedupePlaces, insideBangladesh,
   type CareCategory, type OsmEntry,
 } from "./nearbyCore";
 import { normalizeBdPhones, normalizeDigits, truncateGraphemes } from "./poth-text";
@@ -88,9 +88,6 @@ function safeEmail(value: unknown): string | null {
   const email = text(value, 160);
   return email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
-function access(value: unknown): ReportedAccess {
-  return value === "yes" || value === "designated" ? "reported_available" : value === "limited" ? "reported_limited" : value === "no" ? "reported_unavailable" : "unknown";
-}
 const unknownAccess = (): DirectoryPlace["accessibility"] => ({ wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" });
 const aliases: Record<string, string> = { chittagong: "Chattogram", comilla: "Cumilla", barisal: "Barishal", bogra: "Bogura", jessore: "Jashore", nawabganj: "Chapainawabganj", "cox’s bazar": "Cox's Bazar" };
 const districts = Object.values(bdDistricts).flatMap(values => [...values]);
@@ -148,7 +145,7 @@ export function buildDirectory(registry: readonly RegistryEntry[], entries: read
       ...(district && !taggedDistrict ? { districtEstimated: true } : {}),
       area, phone: safePhone(tags["contact:phone"] || tags.phone), email: null, website: safeWebsite(tags["contact:website"] || tags.website), hours: text(tags.opening_hours, 160), lat, lon,
       ...(tags.emergency === "yes" || tags.emergency === "designated" ? { emergencyTagged: true } : {}),
-      accessibility: { wheelchair: access(tags.wheelchair), accessibleToilet: access(tags["toilets:wheelchair"]), hearingLoop: access(tags.hearing_loop) } });
+      accessibility: accessibilityFromTags(tags) });
   }
   // Same real place mapped twice (Bangla + English cards) becomes one card,
   // keeping the richer record. Registry copies merge below, on exact name.

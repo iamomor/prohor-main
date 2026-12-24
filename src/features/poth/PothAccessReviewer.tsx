@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { normalizeDigits } from "./poth-text";
+import { PothFacilityClaim } from "./PothFacilityClaim";
 
 const values = {
   reported_available: "আছে · Available",
@@ -113,6 +114,7 @@ export function PothAccessReviewer({ facilityId, facilityName }: { facilityId: s
   }
   const field = "min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3";
   return (
+    <>
     <form className="grid gap-2 border-t border-pro-border pt-3" aria-label="যাচাইকারী: প্রবেশ-তথ্য · Reviewer: access evidence" onSubmit={event => askConfirm(event, "verified")}>
       <h4 className="font-semibold">শুধু যাচাইকারীর জন্য: প্রবেশ-তথ্য যাচাই করুন · Reviewer only: verify access evidence</h4>
       <p>
@@ -158,5 +160,9 @@ export function PothAccessReviewer({ facilityId, facilityName }: { facilityId: s
       )}
       <p ref={status} tabIndex={-1} role="status" aria-atomic="true">{message}</p>
     </form>
+    {/* Provider facility claim/edit and the pending-claim review queue live
+        on the same provider/reviewer page, below access-evidence review. */}
+    <PothFacilityClaim facilityId={facilityId} facilityName={facilityName} />
+    </>
   );
 }

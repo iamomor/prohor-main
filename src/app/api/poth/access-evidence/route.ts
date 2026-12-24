@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
-import { clientKey, createRateLimiter } from "@/features/poth/nearbyCore";
+import { createTwoTierRateLimiter } from "@/features/poth/nearbyCore";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // Per-instance in-memory limit (not a global quota on serverless).
-const evidenceLimiter = createRateLimiter(120, 60_000);
+// Anonymous route, so the high per-IP ceiling applies: a shared hospital or
+// carrier NAT must not block innocent neighbours (m14).
+const evidenceLimiter = createTwoTierRateLimiter(120, 600, 60_000);
 
 function apiError(code: string, en: string, bn: string, status: number, retryAfter?: number) {
   return jsonNoStore(
@@ -15,7 +17,7 @@ function apiError(code: string, en: string, bn: string, status: number, retryAft
 
 export async function GET(request: Request) {
   try {
-    const retryAfter = evidenceLimiter.check(clientKey(request));
+    const retryAfter = evidenceLimiter.check(request);
     if (retryAfter) {
       return apiError("rate-limited", "Too many requests. Please wait a moment and try again.",
         "অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, retryAfter);

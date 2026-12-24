@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  ALLOWED_RADII, balancedCap, clientKey, createRateLimiter, insideBangladesh, isSamePlace,
+  ALLOWED_RADII, balancedCap, clientKey, createTwoTierRateLimiter, insideBangladesh, isSamePlace,
   normalizeOsm, type CareCategory, type CarePlace, type NormalizeMeta, type OsmEntry,
 } from "@/features/poth/nearbyCore";
 import { directoryKinds } from "@/features/poth/directoryCore";
@@ -38,7 +38,10 @@ const liveCooldown = new Map<string, number>();
 const COOLDOWN_MS = 1200;
 const MAX_CONCURRENT_LIVE = 2;
 // Per-instance in-memory limit (not a global quota on serverless).
-const nearbyLimiter = createRateLimiter(120, 60_000);
+// Anonymous route, so the high per-IP ceiling applies: a shared hospital or
+// carrier NAT must not block innocent neighbours (m14). Live Overpass calls
+// stay protected separately by the cooldown, concurrency cap and cache.
+const nearbyLimiter = createTwoTierRateLimiter(120, 600, 60_000);
 
 function apiError(code: string, en: string, bn: string, status: number, retryAfter?: number) {
   return NextResponse.json({ error: en, errorBn: bn, code }, {
@@ -196,6 +199,12 @@ function unionPlaces(live: CarePlace[], snapshot: CarePlace[]): CarePlace[] {
     if (place.kindInferred) duplicate.kindInferred = true;
     if (!place.specialtyOnly) delete duplicate.specialtyOnly;
     duplicate.emergencyTagged = duplicate.emergencyTagged || place.emergencyTagged;
+    if (place.accessibility) {
+      duplicate.accessibility ??= { wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" };
+      for (const key of ["wheelchair", "accessibleToilet", "hearingLoop"] as const) {
+        if (duplicate.accessibility[key] === "unknown") duplicate.accessibility[key] = place.accessibility[key];
+      }
+    }
     if (place.alsoKinds?.length) {
       duplicate.alsoKinds = [...new Set([...(duplicate.alsoKinds ?? []), ...place.alsoKinds])]
         .filter(k => k !== duplicate.kind);
@@ -207,7 +216,7 @@ function unionPlaces(live: CarePlace[], snapshot: CarePlace[]): CarePlace[] {
 
 export async function GET(request: Request) {
   try {
-    const retryAfter = nearbyLimiter.check(clientKey(request));
+    const retryAfter = nearbyLimiter.check(request);
     if (retryAfter) {
       return apiError("rate-limited", "Too many requests. Please wait a moment and try again.",
         "অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, retryAfter);

@@ -119,12 +119,10 @@ function sourceNameShort(place: ResultPlace, t: PothCopy) {
 }
 
 /**
- * Whether a read-aloud voice exists for this language, checked once and
- * shared by every card: cards never repeat a disabled button or flip
- * between "loading" and "unavailable". While voices are still being
- * discovered nothing is shown; when none exists the list shows one honest
- * note (first card) instead of a dead button on every card. A consented
- * cloud voice also counts, matching ReadAloudButton's own rule.
+ * Whether voice discovery has settled for this language, checked once and
+ * shared by every card, so cards do not flip while voices load. The button
+ * itself always stays once settled: with no matching voice it opens large
+ * text and copy instead of disappearing or sitting disabled.
  */
 const voiceCache = new Map<string, "available" | "unavailable">();
 function useVoiceAvailable(language: "bn" | "en"): "loading" | "available" | "unavailable" {
@@ -199,9 +197,7 @@ export function PlaceRow({ place, number, t, language, evidence, needs, saved, o
         {isOpen24(place.hours) && <span className={styles.factWarn}>{t("24-hour tag · confirm", "২৪ ঘণ্টা ট্যাগ · নিশ্চিত করুন")}</span>}
       </p>
       {needs.length > 0 && <ul className={styles.accessMatches}>{needs.map(matchBadge)}</ul>}
-      {prefs.readAloud !== false && voice === "available" && <ReadAloudButton compact language={language} text={[shownName, kindNames[place.kind][language], distance, area, sourceNameShort(place, t)].filter(Boolean).join(". ")} />}
-      {prefs.readAloud !== false && voice === "unavailable" && number === 1 &&
-        <p className={styles.meta}>{t("Read-aloud is unavailable: this browser has no matching voice. The card text above can still be read.", "পড়ে শোনানো যাচ্ছে না: এই ব্রাউজারে মেলার মতো কণ্ঠ নেই। কার্ডের লেখা ওপরে পড়তে পারবেন।")}</p>}
+      {prefs.readAloud !== false && voice !== "loading" && <ReadAloudButton compact language={language} text={[shownName, kindNames[place.kind][language], distance, area, sourceNameShort(place, t)].filter(Boolean).join(". ")} />}
     </div>
     <div className={styles.placeActions}>
       <button type="button" className={styles.iconButton} aria-pressed={saved} onClick={onSave}>
@@ -300,9 +296,7 @@ export function PlaceDetail({ place, t, language, evidence, needs, plan, account
         : t("Directions search by the place name/address; the entrance itself is not verified.", "পথ জায়গার নাম/ঠিকানা খুঁজে যাবে; প্রবেশপথ যাচাই করা নয়।")}</span>}
       <button type="button" className={styles.detailSecondary} aria-pressed={saved} onClick={onSave}><Heart size={17} aria-hidden="true" fill={saved ? "currentColor" : "none"} />{saved ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")}</button>
     </div>
-    {prefs.readAloud !== false && voice === "available" && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
-    {prefs.readAloud !== false && voice === "unavailable" &&
-      <p className={styles.meta}>{t("Read-aloud is unavailable: this browser has no matching voice. The details above can still be read.", "পড়ে শোনানো যাচ্ছে না: এই ব্রাউজারে মেলার মতো কণ্ঠ নেই। বিবরণ ওপরে পড়তে পারবেন।")}</p>}
+    {prefs.readAloud !== false && voice !== "loading" && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
     {facts.length > 0 && <section className={styles.detailBlock} aria-labelledby="poth-facts-title">
       <h3 id="poth-facts-title" className={styles.detailHeading}>{t("Contact and location", "যোগাযোগ ও অবস্থান")}</h3>
       <dl className={styles.factList}>{facts.map(fact => <div key={fact.key} className={styles.factItem}>
@@ -480,8 +474,7 @@ export function CallScript({ places, t, language, evidence, needs, account, exis
       if (next.length <= CALL_SCRIPT_LIMIT) { setEdited(next); setHeld(""); } else setHeld(phrase);
     }} />
     {held && <HeldAacText text={held} value={text} maxLength={CALL_SCRIPT_LIMIT} lang={language} onDismiss={() => setHeld("")} onAdd={next => { setEdited(next); setHeld(""); }} />}
-    {voice === "available" && <ReadAloudButton language={language} text={text} label={t("Read call-ahead script aloud", "ফোনের কথাগুলো পড়ে শুনুন")} />}
-    {voice === "unavailable" && <p className={styles.meta}>{t("Read-aloud is unavailable: this browser has no matching voice.", "পড়ে শোনানো যাচ্ছে না: এই ব্রাউজারে মেলার মতো কণ্ঠ নেই।")}</p>}
+    {voice !== "loading" && <ReadAloudButton language={language} text={text} label={t("Read call-ahead script aloud", "ফোনের কথাগুলো পড়ে শুনুন")} />}
     <p role="status">{status}</p>
   </section>;
 }

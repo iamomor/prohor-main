@@ -49,28 +49,39 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, supporters: null, security: null, ai: null });
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal });
-    const body = await response.json();
-    if (!response.ok) throw new Error(typeof body.code === "string" ? body.code : "unconfirmed");
-    const snapshot = snapshotSchema.parse(body);
-    if (signal?.aborted) return;
-    if (accountId.current && accountId.current !== snapshot.account.userId) throw new Error("account-changed");
-    accountId.current = snapshot.account.userId;
-    setAccount(snapshot.account);
-    setEmail(snapshot.email);
-    setPendingEmail(snapshot.pendingEmail);
-    setConnections(snapshot.connections);
-    if (!snapshot.account.onboarded) {
-      const purposes: SignupPurpose[] = snapshot.account.roles
-        .filter((r) => r.status === "approved" && r.role !== "provider").map((r) => r.role as "mother" | "supporter");
-      if (snapshot.account.provider) purposes.push(...snapshot.account.provider.kinds);
-      // Signup accepts only the original detail keys.
-      const { phone, district, careStage, supporterType, qualification, specialty, serviceArea } = snapshot.account.details;
-      setOnboarding((previous) => previous.displayName || previous.purposes.length ? previous : {
-        displayName: snapshot.account.displayName, purposes: purposes.slice(0, 1),
-        organization: snapshot.account.provider?.organization ?? "", registrationNumber: snapshot.account.provider?.registrationNumber ?? "",
-        details: { phone, district, careStage, supporterType, qualification, specialty, serviceArea },
-      });
+    // A hung account read must end in the honest error + retry screen, not an
+    // endless skeleton. The caller's abort (unmount) still wins immediately.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20_000);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal: controller.signal });
+      const body = await response.json();
+      if (!response.ok) throw new Error(typeof body.code === "string" ? body.code : "unconfirmed");
+      const snapshot = snapshotSchema.parse(body);
+      if (signal?.aborted) return;
+      if (accountId.current && accountId.current !== snapshot.account.userId) throw new Error("account-changed");
+      accountId.current = snapshot.account.userId;
+      setAccount(snapshot.account);
+      setEmail(snapshot.email);
+      setPendingEmail(snapshot.pendingEmail);
+      setConnections(snapshot.connections);
+      if (!snapshot.account.onboarded) {
+        const purposes: SignupPurpose[] = snapshot.account.roles
+          .filter((r) => r.status === "approved" && r.role !== "provider").map((r) => r.role as "mother" | "supporter");
+        if (snapshot.account.provider) purposes.push(...snapshot.account.provider.kinds);
+        // Signup accepts only the original detail keys.
+        const { phone, district, careStage, supporterType, qualification, specialty, serviceArea } = snapshot.account.details;
+        setOnboarding((previous) => previous.displayName || previous.purposes.length ? previous : {
+          displayName: snapshot.account.displayName, purposes: purposes.slice(0, 1),
+          organization: snapshot.account.provider?.organization ?? "", registrationNumber: snapshot.account.provider?.registrationNumber ?? "",
+          details: { phone, district, careStage, supporterType, qualification, specialty, serviceArea },
+        });
+      }
+    } finally {
+      window.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
   }, []);
 
@@ -149,7 +160,9 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
 
   if (loading && !account) return (
     <div className="grid gap-6" aria-busy="true">
-      <p role="status" className="sr-only">{t({ en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
+      <p role="status" className="acct-hint">{t(supporter
+        ? { en: "Loading your supporter account…", bn: "আপনার সহায়তাকারীর অ্যাকাউন্ট খোলা হচ্ছে…" }
+        : { en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
       <div className="acct-skel acct-skel-hero" aria-hidden="true" />
       <div className="acct-skel" aria-hidden="true" />
     </div>
