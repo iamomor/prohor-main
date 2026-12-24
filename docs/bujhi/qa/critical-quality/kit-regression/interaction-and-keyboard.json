@@ -1,0 +1,29 @@
+{
+  "manual": {
+    "appActions": 11,
+    "questionnaireActions": 10,
+    "source": "user-reported; not recognition"
+  },
+  "photo": {
+    "appActions": 3,
+    "questions": 0,
+    "endpoint": "local quality advice and unavailable result; not a manual interpretation"
+  },
+  "unrelatedDocument": {
+    "automaticResult": false,
+    "source": "synthetic CBC image deliberately supplied to kit workspace"
+  },
+  "liveAdaptPreservation": true,
+  "sharedShellResize": {
+    "workspaceOverflow": false,
+    "pageWidth": 367,
+    "viewport": 320,
+    "homepagePageWidth": 359
+  },
+  "resize": {
+    "width": 320,
+    "rootFont": "200%",
+    "axe": 0,
+    "workspaceOverflow": false
+  }
+}

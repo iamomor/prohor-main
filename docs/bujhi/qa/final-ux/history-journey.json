@@ -1,0 +1,13 @@
+[
+  {
+    "id": "cbc-no-date",
+    "text": "A clearer picture, one result at a time\n\nYour report, in simple words\n\nThese explanations use only the information you checked. This is educational guidance, not a clinician review.\n\nKey results checked by you: WBC: 6200 /mm3; MCV: 88.4 fL; MCH: 29.6 pg\n\nresults checked by you\n3\noutside the printed interval\n0\nwithout a confirmed comparison\n3\n\nAn interval comparison alone cannot establish a diagnosis or confirm good health.\n\nSome results still need checking. They are excluded from these explanations.\n\nWBC\n\n6200 /mm3\n\nWhite blood cells help your body fight infection. This test measures their number in your blood.\n\nPrinted reference interval: 4000-10000\n\nConfirm the printed interval unit\n\nSource, corrections and more information\nMCV\n\n88.4 fL\n\nMCV describes the average size of your red blood cells.\n\nPrinted reference interval: 82-98\n\nConfirm the printed interval unit\n\nSource, corrections and more information\nMCH\n\n29.6 pg\n\nMCH describes the average amount of hemoglobin in a red blood cell.\n\nPrinted reference interval: 27-31\n\nConfirm the printed interval unit\n\nSource, corrections and more information\nSource text and patient details\nFor your next care visit\nKeep the original report. Ask the lab to clarify unreadable dates, units or wording.\nBring your pregnancy details, previous reports and anything you want your clinician to know.\nDo not start, stop or change medicines based on this explanation.\nSafety information and urgent help\nFind care\n\nNo report, explanation or question has been automatically sent to a clinician or family member.",
+    "axe": 0,
+    "steps": {
+      "upload": 1,
+      "consent": 1,
+      "consolidatedReview": 1,
+      "explain": 1
+    }
+  }
+]

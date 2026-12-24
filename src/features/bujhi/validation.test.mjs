@@ -10,6 +10,7 @@ function load(name, imports = {}) {
   vm.runInNewContext(js, context); return context.exports;
 }
 const validation = load("./validation.ts");
+const documentContent=load("./document-content.ts");
 test("decimal and grouped thousands normalization is exact and never rounded", () => {
   for (const [raw, candidate] of [["30,000", "30000"], ["3,000", "3000"], ["2745.39", "2745.39"], ["2,745.39", "2745.39"], ["−1.20", "-1.20"], ["২,৭৪৫.৩৯", "2745.39"]]) {
     assert.equal(validation.parseNumeric(raw).normalized, candidate);
@@ -47,7 +48,7 @@ test("OCR never promotes a reference-only range to a patient result", () => {
 const schema = load("./report-schema.ts");
 const normalization = load("./report-normalization.ts", { "./validation": validation });
 const ultrasound = load("./ultrasound.ts");
-const parser = load("./ocr-parser.ts", { "./validation": validation, "./ultrasound": ultrasound, "./report-normalization": normalization });
+const parser = load("./ocr-parser.ts", {"./document-content":documentContent, "./validation": validation, "./ultrasound": ultrasound, "./report-normalization": normalization, "./document-understanding": load("./document-understanding.ts",{"./document-content":documentContent}) });
 const quality = load("./report-quality.ts", { "./validation": validation, "./report-schema": schema });
 test("A-J context is optional for simple reports and incomplete ANC is identified", () => {
   assert.equal(Object.keys(schema.sectionLabels).length, 10);

@@ -49,6 +49,7 @@ The 24-feature full roadmap does **not** imply 24 MVP features; mark mock, limit
 ## AI and medical integrity
 - Barta: approved-source RAG; show real citations, uncertainty, abstention, error paths. No unvalidated AI diagnosis, symptom triage, medication prescribing, treatment or reassurance.
 - Bujhi: OCR/extraction is uncertain until reviewed; clearly label extracted data and confirm before saving into the correct maternal/baby record.
+- Bujhi Phase 2C and later: follow [the strict Bujhi UI preservation contract](docs/bujhi/02-ui-preservation-contract.md). Use the latest local working tree as the design baseline, capture before changes, reuse the established components, and compare matching screenshots afterward. Obtain explicit user approval before implementing any significant visual or structural change.
 - Shonket: clinician-reviewed urgent information + appropriate immediate-care options; do not route emergency decisions through an unvalidated LLM.
 - Bondhon: summaries may draft **only from authorized, source-labelled records**, require mother review and explicit consent before sharing.
 - Do not invent facilities, accessibility features, appointment availability, clinical values, sources, or provider responses.

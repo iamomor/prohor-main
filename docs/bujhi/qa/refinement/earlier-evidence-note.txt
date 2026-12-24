@@ -1,0 +1,1 @@
+Earlier acceptance journey array restored from its nine-case journeys-main snapshot plus the low-quality result in acceptance-journey-delivery.log after a single-case rerun overwrote that array. Original final ten-case log remains preserved. New task evidence is written under qa/refinement.

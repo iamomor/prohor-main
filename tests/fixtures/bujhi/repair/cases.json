@@ -1,0 +1,291 @@
+[
+  {
+    "id": "placeholder-form",
+    "title": "PREGNANCY VERIFICATION",
+    "template": true,
+    "columns": [
+      [
+        [
+          "First Name",
+          "FirstName"
+        ],
+        [
+          "Last Name",
+          "LastName"
+        ],
+        [
+          "Email",
+          "example@example.com"
+        ],
+        [
+          "Phone",
+          "PhoneNumber"
+        ],
+        [
+          "Address",
+          "Street Address"
+        ],
+        [
+          "City",
+          "City"
+        ],
+        [
+          "Date of Birth",
+          "mm/dd/yyyy"
+        ]
+      ],
+      [
+        [
+          "Estimated date of conception",
+          "Month / Day / Year"
+        ],
+        [
+          "Pregnancy status",
+          "[select status]"
+        ],
+        [
+          "Weeks pregnant",
+          "____"
+        ],
+        [
+          "Provider name",
+          "FirstName LastName"
+        ],
+        [
+          "Signature",
+          "________________"
+        ],
+        [
+          "Date",
+          "mm/dd/yyyy"
+        ]
+      ]
+    ],
+    "facts": []
+  },
+  {
+    "id": "dense-completed",
+    "title": "PREGNANCY VERIFICATION",
+    "columns": [
+      [
+        [
+          "Report date",
+          "2026-12-22"
+        ],
+        [
+          "Verification method",
+          "Documented clinic test"
+        ],
+        [
+          "Documented status",
+          "Pregnancy recorded by clinic"
+        ],
+        [
+          "Written finding",
+          "See clinician note"
+        ]
+      ],
+      [
+        [
+          "Comments",
+          "Document authenticity unverified"
+        ],
+        [
+          "Recommendation",
+          "Discuss original at next visit"
+        ]
+      ]
+    ],
+    "facts": [
+      [
+        "Verification method",
+        "Documented clinic test"
+      ],
+      [
+        "Documented status",
+        "Pregnancy recorded by clinic"
+      ],
+      [
+        "Written finding",
+        "See clinician note"
+      ],
+      [
+        "Comments",
+        "Document authenticity unverified"
+      ],
+      [
+        "Recommendation",
+        "Discuss original at next visit"
+      ]
+    ]
+  },
+  {
+    "id": "chemistry-photo",
+    "title": "CHEMISTRY REPORT - SYNTHETIC",
+    "angle": 2,
+    "columns": [
+      [
+        [
+          "Creatinine",
+          "0.84 mg/dL"
+        ],
+        [
+          "Urea",
+          "25.7 mg/dL"
+        ],
+        [
+          "ALT",
+          "21.6 U/L"
+        ],
+        [
+          "Bilirubin",
+          "0.76 mg/dL"
+        ]
+      ],
+      [
+        [
+          "Glucose",
+          "5.18 mmol/L"
+        ],
+        [
+          "TSH",
+          "2.47 mIU/L"
+        ],
+        [
+          "FT4",
+          "1.23 ng/dL"
+        ],
+        [
+          "Comment",
+          "Use printed source for review"
+        ]
+      ]
+    ],
+    "facts": [
+      [
+        "Creatinine",
+        "0.84",
+        "mg/dL"
+      ],
+      [
+        "Urea",
+        "25.7",
+        "mg/dL"
+      ],
+      [
+        "ALT",
+        "21.6",
+        "U/L"
+      ],
+      [
+        "Bilirubin",
+        "0.76",
+        "mg/dL"
+      ],
+      [
+        "Glucose",
+        "5.18",
+        "mmol/L"
+      ],
+      [
+        "TSH",
+        "2.47",
+        "mIU/L"
+      ],
+      [
+        "FT4",
+        "1.23",
+        "ng/dL"
+      ],
+      [
+        "Comment",
+        "Use printed source for review"
+      ]
+    ]
+  },
+  {
+    "id": "unknown-screenshot",
+    "title": "UNFAMILIAR LABORATORY NOTE",
+    "columns": [
+      [
+        [
+          "Lumora assay",
+          "Indeterminate"
+        ],
+        [
+          "Comment",
+          "Repeat sample requested"
+        ],
+        [
+          "Date issued",
+          "2026-12-22"
+        ]
+      ],
+      [
+        [
+          "First Name",
+          "[First Name]"
+        ],
+        [
+          "Email",
+          "sample@example.com"
+        ],
+        [
+          "Specimen code",
+          "SYN-402"
+        ]
+      ]
+    ],
+    "facts": [
+      [
+        "Lumora assay",
+        "Indeterminate"
+      ],
+      [
+        "Comment",
+        "Repeat sample requested"
+      ]
+    ]
+  },
+  {
+    "id": "geometry-table",
+    "title": "LABORATORY RESULTS - SYNTHETIC",
+    "table": [
+      [
+        "Creatinine",
+        "0.84",
+        "mg/dL",
+        "0.5-1.1"
+      ],
+      [
+        "Glucose",
+        "5.18",
+        "mmol/L",
+        "3.5-5.5"
+      ],
+      [
+        "ALT",
+        "21.6",
+        "U/L",
+        "7-35"
+      ]
+    ],
+    "facts": [
+      [
+        "Creatinine",
+        "0.84",
+        "mg/dL"
+      ],
+      [
+        "Glucose",
+        "5.18",
+        "mmol/L"
+      ],
+      [
+        "ALT",
+        "21.6",
+        "U/L"
+      ]
+    ]
+  }
+]

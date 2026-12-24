@@ -1,0 +1,16 @@
+﻿"use client";
+import {useEffect,useRef,useState} from "react";
+import {AppDialog} from "@/components/ui/AppDialog";
+import {useLanguage} from "@/i18n/use-language";
+import styles from "./kit-photo-workspace.module.css";
+
+/** Local camera only. Every stream, including a late permission grant, is stopped on exit. */
+export function KitCamera({onPhoto,onClose,trigger,onNative}:{onPhoto:(file:File)=>void;onClose:()=>void;trigger:HTMLButtonElement|null;onNative:()=>void}){
+ const {t}=useLanguage();const alive=useRef(true);const video=useRef<HTMLVideoElement>(null);const [ready,setReady]=useState(false);const [failed,setFailed]=useState(false);
+ useEffect(()=>{alive.current=true;let cancelled=false;let stream:MediaStream|undefined;
+  async function open(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error("unavailable");const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});if(cancelled){next.getTracks().forEach(track=>track.stop());return;}stream=next;if(video.current){video.current.srcObject=next;await video.current.play();}}catch{stream?.getTracks().forEach(track=>track.stop());if(!cancelled)setFailed(true);}}
+  void open();return()=>{alive.current=false;cancelled=true;stream?.getTracks().forEach(track=>track.stop());};
+ },[]);
+ function capture(){const element=video.current;if(!element?.videoWidth||!element.videoHeight)return;const canvas=document.createElement("canvas");const scale=Math.min(1,2048/Math.max(element.videoWidth,element.videoHeight));canvas.width=Math.round(element.videoWidth*scale);canvas.height=Math.round(element.videoHeight*scale);const context=canvas.getContext("2d");if(!context){setFailed(true);return;}context.drawImage(element,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{canvas.width=0;canvas.height=0;if(!alive.current)return;if(blob)onPhoto(new File([blob],"kit-camera.png",{type:"image/png"}));else setFailed(true);},"image/png");}
+ return <AppDialog open labelledBy="kit-camera-title" onClose={onClose} returnFocusTo={trigger}><div className={`bujhi-ui ${styles.stack} ${styles.cameraContent}`}><h2 id="kit-camera-title" className="h-m">{t({en:"Take a picture",bn:"ছবি তুলুন"})}</h2>{failed?<p role="alert">{t({en:"Camera unavailable or permission declined. Choose a photo or open your phone camera instead.",bn:"ক্যামেরা খোলা যায়নি বা অনুমতি মেলেনি। গ্যালারি থেকে নিন অথবা ফোনের ক্যামেরা খুলুন।"})}</p>:<><video className={styles.video} ref={video} autoPlay playsInline muted onLoadedData={()=>setReady(true)} aria-label={t({en:"Live camera preview",bn:"ক্যামেরায় দেখা ছবি"})}/><p role="status">{t(ready?{en:"Show one whole kit in even light.",bn:"সমান আলোতে পুরো একটি কিট দেখান।"}:{en:"Waiting for camera permission…",bn:"ক্যামেরার অনুমতির অপেক্ষায়…"})}</p></>}<div className={styles.actions}>{!failed&&<button type="button" className="btn p" disabled={!ready} onClick={capture}>{t({en:"Capture photo",bn:"ছবি নিন"})}</button>}{failed&&<button type="button" className="btn s" onClick={onNative}>{t({en:"Open phone camera",bn:"ফোনের ক্যামেরা খুলুন"})}</button>}<button type="button" className="btn s" onClick={onClose}>{t({en:"Back",bn:"ফিরে যান"})}</button></div></div></AppDialog>;
+}

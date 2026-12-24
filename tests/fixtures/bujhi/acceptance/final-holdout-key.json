@@ -1,0 +1,64 @@
+[
+  {
+    "id": "final-panel",
+    "family": "final-landscape-panel",
+    "category": "Liver / kidney",
+    "facts": [
+      [
+        "Creatinine",
+        "0.92",
+        "mg/dL"
+      ],
+      [
+        "ALT",
+        "28.4",
+        "U/L"
+      ],
+      [
+        "AST",
+        "26.2",
+        "U/L"
+      ]
+    ],
+    "table": true
+  },
+  {
+    "id": "final-urine",
+    "family": "final-coloured-qualitative-note",
+    "category": "Urine",
+    "facts": [
+      [
+        "Protein",
+        "Trace",
+        ""
+      ],
+      [
+        "Glucose",
+        "Negative",
+        ""
+      ],
+      [
+        "Appearance",
+        "Pale yellow",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "final-written",
+    "family": "final-monospace-written-note",
+    "category": "Written ultrasound",
+    "facts": [
+      [
+        "Findings",
+        "Fetal presentation recorded as breech",
+        ""
+      ],
+      [
+        "Comment",
+        "Original images require clinician review",
+        ""
+      ]
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+
+> prohor@0.1.0 prebuild
+> node scripts/copy-ocr-assets.mjs
+
+
+> prohor@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 155ms
+- Experiments (use with caution):
+  · cpus: 2
+  · staleTimes
+
+  Creating an optimized production build ...

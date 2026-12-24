@@ -1,0 +1,66 @@
+{
+  "total": {
+    "expected": 22,
+    "labels": 22,
+    "exactValues": 21,
+    "unitSlots": 20,
+    "exactUnits": 18,
+    "decimals": 8,
+    "exactDecimals": 8,
+    "missing": 0,
+    "associationErrors": 0,
+    "extra": 0,
+    "valueAccuracy": 0.9545454545454546,
+    "candidatePrecision": 0.9545454545454546,
+    "candidateRecall": 0.9545454545454546
+  },
+  "aggregate": {
+    "Public dummy CBC | png": {
+      "files": 1,
+      "expected": 22,
+      "labels": 22,
+      "exactValues": 21,
+      "unitSlots": 20,
+      "exactUnits": 18,
+      "decimals": 8,
+      "exactDecimals": 8,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    }
+  },
+  "perFile": [
+    {
+      "file": "flabs-public-dummy-cbc.png",
+      "category": "Public dummy CBC",
+      "format": "png",
+      "expected": 22,
+      "labels": 22,
+      "exactValues": 21,
+      "unitSlots": 20,
+      "exactUnits": 18,
+      "decimals": 8,
+      "exactDecimals": 8,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "RBC Count",
+          "expectedValue": "5",
+          "actualValue": "",
+          "expectedUnit": "Million/cumm",
+          "actualUnit": ""
+        },
+        {
+          "label": "MCH",
+          "expectedValue": "30.00",
+          "actualValue": "30.00",
+          "expectedUnit": "pg",
+          "actualUnit": "Pg"
+        }
+      ]
+    }
+  ],
+  "definition": "Candidate extraction metrics, not medical correctness. All nonempty extra candidates are penalized. One-to-one matching; no best-answer selection from duplicates."
+}

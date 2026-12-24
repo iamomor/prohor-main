@@ -1,0 +1,84 @@
+fixture	family	slot	label	expected_value	actual_value	expected_unit	actual_unit	categories
+BD02.jpg	CBC	3	MCH	22		pg		incorrect numeric value; incorrect unit; OCR-associated failure
+BD02.jpg	CBC	5	Platelets	235000		/cmm		incorrect numeric value; incorrect unit; OCR-associated failure
+BD02.jpg	CBC	6	PBF	Microcytic hypochromic				missing measurement; OCR-associated failure
+BD02_bn.png	CBC	5	Platelets	235000	235000	/cmm	/emm	incorrect unit; OCR-associated failure
+BD05.jpg	CBC	1	Hb	1O.5	10.5	g/dL	g/dL	incorrect numeric value; OCR-associated failure
+BD09.jpg	OGTT	1	Fasting	88		mg/dL		missing measurement; OCR-associated failure
+BD09.jpg	OGTT	2	1 hour	180		mg/dL		missing measurement; OCR-associated failure
+BD09.jpg	OGTT	3	2 hours	141		mg/dL		missing measurement; OCR-associated failure
+BD12.jpg	Glucose	2	2 hrs ABF	8.7		mmol/L		missing measurement; OCR-associated failure
+BD12.jpg	Glucose	3	HbA1c	5.9		%		incorrect numeric value; incorrect unit; OCR-associated failure
+BD12.jpg	Glucose	extra	Glucose					extra or incorrect identification
+BD12.pdf	Glucose	extra	Glucose					extra or incorrect identification
+BD17_two_pages.pdf	Urine RE	7	Pus cells	0-2	0-2	/HPF	JHPF	incorrect unit; OCR-associated failure
+BD18.jpg	Urine RE	1	Pus cells	15-20		/HPF		missing measurement; OCR-associated failure
+BD18.jpg	Urine RE	2	Epithelial cells	4-6		/HPF		missing measurement; OCR-associated failure
+BD18.jpg	Urine RE	3	Nitrite	Positive				missing measurement; OCR-associated failure
+BD18.jpg	Urine RE	4	Leucocyte esterase	++				missing measurement; OCR-associated failure
+BD18.jpg	Urine RE	5	RBC	2-4		/HPF		incorrect numeric value; incorrect unit; incorrect reference interval; OCR-associated failure
+BD18_bn.png	Urine RE	5	RBC	2-4		/HPF		missing measurement; OCR-associated failure
+BD18_bn.png	Urine RE	extra	RES		2-4		HPF	extra or incorrect identification
+BD18_scan.pdf	Urine RE	1	Pus cells	15-20		/HPF		missing measurement; OCR-associated failure
+BD18_scan.pdf	Urine RE	2	Epithelial cells	4-6		/HPF		missing measurement; OCR-associated failure
+BD18_scan.pdf	Urine RE	3	Nitrite	Positive				missing measurement; OCR-associated failure
+BD18_scan.pdf	Urine RE	4	Leucocyte esterase	++				missing measurement; OCR-associated failure
+BD18_scan.pdf	Urine RE	5	RBC	2-4		/HPF		incorrect numeric value; incorrect unit; incorrect reference interval; OCR-associated failure
+BD20.jpg	Urine RE	1	Albumin	++				missing measurement; OCR-associated failure
+BD20.jpg	Urine RE	2	Sugar	Nil				missing measurement; OCR-associated failure
+BD23.jpg	LFT	1	SGPT	156		U/L		incorrect numeric value; incorrect unit; OCR-associated failure
+BD23.jpg	LFT	2	SGOT	137		U/L		incorrect numeric value; incorrect unit; OCR-associated failure
+BD23.jpg	LFT	3	Bilirubin	2.1		mg/dL		missing measurement; OCR-associated failure
+BD23.jpg	LFT	4	PLT	91000		/cmm		incorrect numeric value; incorrect unit; OCR-associated failure
+BD26.jpg	RFT	3	eGFR	Printed separately				missing measurement; OCR-associated failure
+BD28_alt.pdf	Early USG	1	Route	TVS				missing measurement; unsupported report structure
+BD28_alt.pdf	Early USG	2	Location	Intrauterine				missing measurement; unsupported report structure
+BD28_alt.pdf	Early USG	3	Embryos	One				missing measurement; unsupported report structure
+BD28_alt.pdf	Early USG	6	Impression	Single live intrauterine pregnancy				missing measurement; unsupported report structure
+BD29.jpg	Early USG	1	Route	TVS				missing measurement; unsupported report structure; OCR-associated failure
+BD29.jpg	Early USG	2	Location	Intrauterine				missing measurement; unsupported report structure; OCR-associated failure
+BD29.jpg	Early USG	4	Cardiac activity	Not visualised				missing measurement; unsupported report structure; OCR-associated failure
+BD29.jpg	Early USG	5	Advice	Repeat TVS after 7 days				missing measurement; unsupported report structure; OCR-associated failure
+BD29_alt.pdf	Early USG	1	Route	TVS				missing measurement; unsupported report structure
+BD29_alt.pdf	Early USG	2	Location	Intrauterine				missing measurement; unsupported report structure
+BD29_alt.pdf	Early USG	4	Cardiac activity	Not visualised				missing measurement; unsupported report structure
+BD29_alt.pdf	Early USG	5	Advice	Repeat TVS after 7 days				missing measurement; unsupported report structure
+BD32.pdf	Anomaly USG	8	Impression	No gross anomaly seen in surveyed parts				missing measurement; unsupported report structure
+BD32_alt.pdf	Anomaly USG	1	Foetus	Single				missing measurement; unsupported report structure
+BD32_alt.pdf	Anomaly USG	6	Placenta	Posterior				missing measurement; unsupported report structure
+BD32_alt.pdf	Anomaly USG	7	Liquor	Adequate				missing measurement; unsupported report structure
+BD32_alt.pdf	Anomaly USG	8	Impression	No gross anomaly seen in surveyed parts				missing measurement; unsupported report structure
+BD33.jpg	Anomaly USG	1	Spine	Seen				missing measurement; unsupported report structure; OCR-associated failure
+BD33.jpg	Anomaly USG	2	Four chamber view	Suboptimal				missing measurement; unsupported report structure; OCR-associated failure
+BD33.jpg	Anomaly USG	3	Outflow tracts	Not visualised				missing measurement; unsupported report structure; OCR-associated failure
+BD33.jpg	Anomaly USG	4	Reason	Fetal position				missing measurement; unsupported report structure; OCR-associated failure
+BD33.jpg	Anomaly USG	5	Advice	Complete survey on repeat scan				missing measurement; unsupported report structure; OCR-associated failure
+BD33_alt.pdf	Anomaly USG	1	Spine	Seen				missing measurement; unsupported report structure
+BD33_alt.pdf	Anomaly USG	2	Four chamber view	Suboptimal				missing measurement; unsupported report structure
+BD33_alt.pdf	Anomaly USG	3	Outflow tracts	Not visualised				missing measurement; unsupported report structure
+BD33_alt.pdf	Anomaly USG	4	Reason	Fetal position				missing measurement; unsupported report structure
+BD33_alt.pdf	Anomaly USG	5	Advice	Complete survey on repeat scan				missing measurement; unsupported report structure
+BD34_alt.pdf	Anomaly USG	1	Kidneys	Left renal pelvis prominent				missing measurement; unsupported report structure
+BD34_alt.pdf	Anomaly USG	2	Bladder	Seen				missing measurement; unsupported report structure
+BD34_alt.pdf	Anomaly USG	3	Impression	Further specialist evaluation advised				missing measurement; unsupported report structure
+BD35_alt.pdf	Growth USG	1	GA	28+0				missing measurement; unsupported report structure
+BD35_alt.pdf	Growth USG	4	Chart	IG21 original EFW				missing measurement; unsupported report structure
+BD35_alt.pdf	Growth USG	5	Fetus	Singleton				missing measurement; unsupported report structure
+BD36.jpg	Growth USG	1	GA	32+0				missing measurement; unsupported report structure; OCR-associated failure
+BD36.jpg	Growth USG	2	EFW	1420		g		incorrect numeric value; incorrect unit; OCR-associated failure
+BD36.jpg	Growth USG	3	Chart	IG21 original EFW				missing measurement; unsupported report structure; OCR-associated failure
+BD36.jpg	Growth USG	4	Fetus	Singleton				missing measurement; unsupported report structure; OCR-associated failure
+BD36.jpg	Growth USG	5	Doppler	Not supplied				missing measurement; unsupported report structure; OCR-associated failure
+BD38_alt.pdf	Growth USG	1	Twin A EFW	1410		g		missing measurement; unsupported report structure
+BD38_alt.pdf	Growth USG	2	Twin B EFW	1080		g		missing measurement; unsupported report structure
+BD38_alt.pdf	Growth USG	3	Chorionicity	Not recorded				missing measurement; unsupported report structure
+BD39.jpg	Growth USG	1	GA	28+0				missing measurement; unsupported report structure; OCR-associated failure
+BD39.jpg	Growth USG	4	Chart	IG21 original EFW				missing measurement; unsupported report structure; OCR-associated failure
+BD39.jpg	Growth USG	5	Fetus	Singleton				missing measurement; unsupported report structure; OCR-associated failure
+BD46.jpg	ANC card	2	Blood group	O				missing measurement; OCR-associated failure
+BD46.jpg	ANC card	3	Rh	Positive				missing measurement; OCR-associated failure
+BD46.jpg	ANC card	5	Next visit	As per clinic card				missing measurement; OCR-associated failure
+BD46_alt.pdf	ANC card	2	Blood group	O				missing measurement
+BD46_alt.pdf	ANC card	3	Rh	Positive				missing measurement
+BD46_alt.pdf	ANC card	5	Next visit	As per clinic card				missing measurement
+BD46_bn.png	ANC card	2	Blood group	O	০			incorrect qualitative value; OCR-associated failure

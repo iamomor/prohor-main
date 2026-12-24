@@ -1,0 +1,1873 @@
+{
+  "fixtureCount": 5,
+  "synthetic": true,
+  "metrics": {
+    "original": {
+      "expected": 18,
+      "correct": 17,
+      "fieldAccuracy": 0.9444444444444444,
+      "decimals": 10,
+      "correctDecimals": 9,
+      "decimalAccuracy": 0.9,
+      "units": 10,
+      "correctUnits": 9,
+      "unitAccuracy": 0.9,
+      "missing": 0,
+      "incorrectAssociations": 1,
+      "recoveredNoFields": 0
+    }
+  },
+  "predictions": [
+    {
+      "id": "placeholder-form",
+      "variant": "original",
+      "ms": 15109,
+      "rawText": "PREGNANCY VERIFICATION\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\nFirst Name:\n\nFirstName\n\nLast Name:\n\nLastName\n\nEmail:\n\nexample@example.com\n\nPhone:\n\nPhoneNumber\n\nAddress:\n\nStreet Address\n\nCity:\n\nCity\n\nDate of Birth:\n\nmm/dd/yyyy\n\nEstimated date of conception\n\nMonth / Day / Year\n\nPregnancy status:\n\n[select status]\n\nWeeks pregnant:\n\nProvider name:\n\nFirstName LastName\n\nSignature:\n\nDate:\n\nmm/dd/yyyy\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "PREGNANCY VERIFICATION",
+        "category": "Pregnancy verification",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-1",
+            "label": "First Name",
+            "value": "FirstName",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 93,
+            "sourceText": "First Name: FirstName",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 168.8,
+                "x1": 146.1,
+                "y1": 220
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Last Name",
+            "value": "LastName",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 95,
+            "sourceText": "Last Name: LastName",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 278.8,
+                "x1": 144.9,
+                "y1": 330
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "Pregnancy status",
+            "value": "[select status]",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 96,
+            "sourceText": "Pregnancy status: [select status]",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.7,
+                "y0": 278.8,
+                "x1": 603.7,
+                "y1": 333.2
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-6",
+            "label": "Email",
+            "value": "example@example.com",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 90,
+            "sourceText": "Email: example@example.com",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 388.8,
+                "x1": 249.7,
+                "y1": 444
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-7",
+            "label": "Weeks pregnant",
+            "value": "",
+            "unit": "",
+            "kind": "incomplete",
+            "group": "template",
+            "confidence": 95,
+            "sourceText": "Weeks pregnant:",
+            "sourceLocation": {
+              "box": {
+                "x0": 474.9,
+                "y0": 388.8,
+                "x1": 594.1,
+                "y1": 403.2
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-8",
+            "label": "Phone",
+            "value": "PhoneNumber",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 89,
+            "sourceText": "Phone: PhoneNumber",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 498.8,
+                "x1": 178.1,
+                "y1": 550
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-9",
+            "label": "Provider name",
+            "value": "FirstName LastName",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 91,
+            "sourceText": "Provider name: FirstName LastName",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.7,
+                "y0": 498.8,
+                "x1": 643.3,
+                "y1": 550
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-10",
+            "label": "Address",
+            "value": "Street Address",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 95,
+            "sourceText": "Address: Street Address",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.10000000000002,
+                "y0": 608.8,
+                "x1": 180.1,
+                "y1": 660
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-11",
+            "label": "Signature",
+            "value": "",
+            "unit": "",
+            "kind": "incomplete",
+            "group": "template",
+            "confidence": 96,
+            "sourceText": "Signature:",
+            "sourceLocation": {
+              "box": {
+                "x0": 476.5,
+                "y0": 608.8,
+                "x1": 548.1,
+                "y1": 623.2
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-12",
+            "label": "City",
+            "value": "City",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 96,
+            "sourceText": "City: City",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.5,
+                "y0": 718.8,
+                "x1": 96.89999999999998,
+                "y1": 773.2
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-13",
+            "label": "Date",
+            "value": "mm/dd/yyyy",
+            "unit": "",
+            "kind": "date",
+            "group": "template",
+            "confidence": 88,
+            "sourceText": "Date: mm/dd/yyyy",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.7,
+                "y0": 718.8,
+                "x1": 573.3,
+                "y1": 773.2
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-14",
+            "label": "Date of Birth",
+            "value": "mm/dd/yyyy",
+            "unit": "",
+            "kind": "date",
+            "group": "template",
+            "confidence": 89,
+            "sourceText": "Date of Birth: mm/dd/yyyy",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 828.8,
+                "x1": 158.5,
+                "y1": 883.2
+              },
+              "page": 1
+            }
+          }
+        ],
+        "retainedLines": [
+          "PREGNANCY VERIFICATION",
+          "First Name: FirstName",
+          "Estimated date of conception",
+          "Month / Day / Year",
+          "Last Name: LastName",
+          "Pregnancy status: [select status]",
+          "Email: example@example.com",
+          "Weeks pregnant:",
+          "Phone: PhoneNumber",
+          "Provider name: FirstName LastName",
+          "Address: Street Address",
+          "Signature:",
+          "City: City",
+          "Date: mm/dd/yyyy",
+          "Date of Birth: mm/dd/yyyy"
+        ],
+        "narrative": [
+          "Estimated date of conception",
+          "Month / Day / Year"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": true
+      },
+      "confidence": 94,
+      "ocrMode": "prepared-columns",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "PREGNANCY VERIFICATION\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nFirst Name:                                                                   Estimated date of conception:\nFirstName                                                        Month / Day / Year\n\nLast Name:                                                                   Pregnancy status:\nLastName                                                                    [select status]\n\nEmail:                                                                          Weeks pregnant:\nexample@example.com\n\nPhone:                                                                         Provider name:\nPhoneNumber                                                                    FirstName LastName\n\nAddress:                                                                       Signature:\nStreet Address\n\ncity:                                                                             Date:\ncity                                                                             mm/ddlyyyy\n\nDate of Birth:\nmm/ddlyyyy\n",
+          "confidence": 90
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "PREGNANCY VERIFICATION\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nFirst Name:                                                               Estimated date of conception:\nFirstName                                                  Month / Day / Year\n\nLast Name:                                                                 Pregnancy status:\nLastName                                                                 [select status]\n\nEmail:                                                                  Weeks pregnant:\n\nexample@example.com\n\nPhone:                                                                            Provider name:\nPhoneNumber                                                FirstName LastName\nAddress:                                                                    Signature:\nStreet Address\nCity:                                                                          Date:\nCity                                                                          mm/dd/yyyy\nDate of Birth:\n\nmm/dd/yyyy\n",
+          "confidence": 94
+        },
+        {
+          "mode": "prepared-columns",
+          "text": "PREGNANCY VERIFICATION\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\nFirst Name:\n\nFirstName\n\nLast Name:\n\nLastName\n\nEmail:\n\nexample@example.com\n\nPhone:\n\nPhoneNumber\n\nAddress:\n\nStreet Address\n\nCity:\n\nCity\n\nDate of Birth:\n\nmm/dd/yyyy\n\nEstimated date of conception\n\nMonth / Day / Year\n\nPregnancy status:\n\n[select status]\n\nWeeks pregnant:\n\nProvider name:\n\nFirstName LastName\n\nSignature:\n\nDate:\n\nmm/dd/yyyy\n",
+          "confidence": 94
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "First Name: FirstName",
+          "confidence": 93,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 168.8,
+              "x1": 146.1,
+              "y1": 220
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Estimated date of conception",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 475.7,
+              "y0": 168.8,
+              "x1": 683.3,
+              "y1": 183.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Month / Day / Year",
+          "confidence": 90,
+          "location": {
+            "box": {
+              "x0": 484.1,
+              "y0": 208,
+              "x1": 623.3,
+              "y1": 223.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Last Name: LastName",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 278.8,
+              "x1": 144.9,
+              "y1": 330
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Pregnancy status: [select status]",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 475.7,
+              "y0": 278.8,
+              "x1": 603.7,
+              "y1": 333.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Email: example@example.com",
+          "confidence": 90,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 388.8,
+              "x1": 249.7,
+              "y1": 444
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Weeks pregnant:",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 474.9,
+              "y0": 388.8,
+              "x1": 594.1,
+              "y1": 403.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Phone: PhoneNumber",
+          "confidence": 89,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 498.8,
+              "x1": 178.1,
+              "y1": 550
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Provider name: FirstName LastName",
+          "confidence": 91,
+          "location": {
+            "box": {
+              "x0": 475.7,
+              "y0": 498.8,
+              "x1": 643.3,
+              "y1": 550
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Address: Street Address",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.10000000000002,
+              "y0": 608.8,
+              "x1": 180.1,
+              "y1": 660
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Signature:",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 476.5,
+              "y0": 608.8,
+              "x1": 548.1,
+              "y1": 623.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "City: City",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 60.5,
+              "y0": 718.8,
+              "x1": 96.89999999999998,
+              "y1": 773.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Date: mm/dd/yyyy",
+          "confidence": 88,
+          "location": {
+            "box": {
+              "x0": 475.7,
+              "y0": 718.8,
+              "x1": 573.3,
+              "y1": 773.2
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Date of Birth: mm/dd/yyyy",
+          "confidence": 89,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 828.8,
+              "x1": 158.5,
+              "y1": 883.2
+            },
+            "page": 1
+          }
+        }
+      ],
+      "reviewText": "PREGNANCY VERIFICATION\nFirst Name: FirstName\nEstimated date of conception\nMonth / Day / Year\nLast Name: LastName\nPregnancy status: [select status]\nEmail: example@example.com\nWeeks pregnant:\nPhone: PhoneNumber\nProvider name: FirstName LastName\nAddress: Street Address\nSignature:\nCity: City\nDate: mm/dd/yyyy\nDate of Birth: mm/dd/yyyy"
+    },
+    {
+      "id": "dense-completed",
+      "variant": "original",
+      "ms": 10774,
+      "rawText": "PREGNANCY VERIFICATION\nSTINE NL ENGINEERING FIATURE - NUT A FATIENI\n\nReport date:\n\n2026-12-22\n\nVerification method:\n\nDocumented clinic test\n\nDocumented status:\n\nPregnancy recorded by clinic\n\nWritten finding:\n\nSee clinician note\n\nRECURD\n\nComments:\n\nDocument authenticity unverified\n\nRecommendation:\n\nDiscuss original at next visit\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "PREGNANCY VERIFICATION",
+        "category": "Pregnancy verification",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-3",
+            "label": "Report date",
+            "value": "2026-12-22",
+            "unit": "",
+            "kind": "date",
+            "group": "metadata",
+            "confidence": 95,
+            "sourceText": "Report date: 2026-12-22",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 168.7,
+                "x1": 154.1,
+                "y1": 220.3
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Comments",
+            "value": "Document authenticity unverified",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 96,
+            "sourceText": "Comments: Document authenticity unverified",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.7,
+                "y0": 168.7,
+                "x1": 728.9,
+                "y1": 223.1
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "Verification method",
+            "value": "Documented clinic test",
+            "unit": "",
+            "kind": "finding",
+            "group": "metadata",
+            "confidence": 95,
+            "sourceText": "Verification method: Documented clinic test",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.10000000000002,
+                "y0": 278.7,
+                "x1": 238.9,
+                "y1": 330.3
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-6",
+            "label": "Recommendation",
+            "value": "Discuss original at next visit",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Recommendation: Discuss original at next visit",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.7,
+                "y0": 278.7,
+                "x1": 691.7,
+                "y1": 333.1
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-7",
+            "label": "Documented status",
+            "value": "Pregnancy recorded by clinic",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Documented status: Pregnancy recorded by clinic",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.89999999999998,
+                "y0": 388.7,
+                "x1": 286.5,
+                "y1": 443.1
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-8",
+            "label": "Written finding",
+            "value": "See clinician note",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 94,
+            "sourceText": "Written finding: See clinician note",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.10000000000002,
+                "y0": 498.7,
+                "x1": 200.9,
+                "y1": 550.3
+              },
+              "page": 1
+            }
+          }
+        ],
+        "retainedLines": [
+          "PREGNANCY VERIFICATION",
+          "STINE NL ENGINEERING FIATURE - NUT A FATIENI",
+          "RECURD",
+          "Report date: 2026-12-22",
+          "Comments: Document authenticity unverified",
+          "Verification method: Documented clinic test",
+          "Recommendation: Discuss original at next visit",
+          "Documented status: Pregnancy recorded by clinic",
+          "Written finding: See clinician note"
+        ],
+        "narrative": [
+          "STINE NL ENGINEERING FIATURE - NUT A FATIENI",
+          "RECURD"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 86,
+      "ocrMode": "prepared-columns",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "PREGNANCY VERIFICATION\n‘SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\nReport date:                                                                                  Comments:\n\n2026-12-22                                                       Document authenticity unverified\nVerification method:                                                       Recommendation:\n\nDocumented clinic test                                             Discuss original at next visit\nDocumented status:\n\nPregnancy recorded by clinic\nWritten finding:\n\nSee clinician note\n",
+          "confidence": 93
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "PREGNANCY VERIFICATION\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nReport date:                                                                           Comments:\n\n2026-12-22                                                       Document authenticity unverified\nVerification method:                                                 Recommendation:\n\nDocumented clinic test                                         Discuss original at next visit\n\nDocumented status:\n\nPregnancy recorded by clinic\n\nWritten finding:\n\nSee clinician note\n",
+          "confidence": 95
+        },
+        {
+          "mode": "prepared-columns",
+          "text": "PREGNANCY VERIFICATION\nSTINE NL ENGINEERING FIATURE - NUT A FATIENI\n\nReport date:\n\n2026-12-22\n\nVerification method:\n\nDocumented clinic test\n\nDocumented status:\n\nPregnancy recorded by clinic\n\nWritten finding:\n\nSee clinician note\n\nRECURD\n\nComments:\n\nDocument authenticity unverified\n\nRecommendation:\n\nDiscuss original at next visit\n",
+          "confidence": 86
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "STINE NL ENGINEERING FIATURE - NUT A FATIENI",
+          "confidence": 0,
+          "location": {
+            "box": {
+              "x0": 60.5,
+              "y0": 112.30000000000001,
+              "x1": 417.3,
+              "y1": 120.30000000000001
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "RECURD",
+          "confidence": 41,
+          "location": {
+            "box": {
+              "x0": 426.1,
+              "y0": 112.30000000000001,
+              "x1": 485.3,
+              "y1": 120.30000000000001
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Report date: 2026-12-22",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 168.7,
+              "x1": 154.1,
+              "y1": 220.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Comments: Document authenticity unverified",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 475.7,
+              "y0": 168.7,
+              "x1": 728.9,
+              "y1": 223.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Verification method: Documented clinic test",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.10000000000002,
+              "y0": 278.7,
+              "x1": 238.9,
+              "y1": 330.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Recommendation: Discuss original at next visit",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 475.7,
+              "y0": 278.7,
+              "x1": 691.7,
+              "y1": 333.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Documented status: Pregnancy recorded by clinic",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.89999999999998,
+              "y0": 388.7,
+              "x1": 286.5,
+              "y1": 443.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Written finding: See clinician note",
+          "confidence": 94,
+          "location": {
+            "box": {
+              "x0": 60.10000000000002,
+              "y0": 498.7,
+              "x1": 200.9,
+              "y1": 550.3
+            },
+            "page": 1
+          }
+        }
+      ],
+      "reviewText": "PREGNANCY VERIFICATION\nSTINE NL ENGINEERING FIATURE - NUT A FATIENI\nRECURD\nReport date: 2026-12-22\nComments: Document authenticity unverified\nVerification method: Documented clinic test\nRecommendation: Discuss original at next visit\nDocumented status: Pregnancy recorded by clinic\nWritten finding: See clinician note"
+    },
+    {
+      "id": "chemistry-photo",
+      "variant": "original",
+      "ms": 10130,
+      "rawText": "CHEMISTRY REPORT - SYNTHETIC\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nCreatinine:\n\n0.84 mg/dL\n\nUrea:\n\n25.7 mg/dL\n\nALT:\n\n21.6 UL\n\nBilirubin:\n\n0.76 mg/dL\n\nGlucose:\n\n5.18 mmol/L\n\nTSH:\n\n2.47 miu/L\n\nFT4:\n\n1.23 ng/dL\n\nComment:\n\nUse printed source for review\n",
+      "fields": [
+        {
+          "id": "field-4",
+          "label": "Creatinine",
+          "originalLabel": "Creatinine",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 5
+          },
+          "referenceRange": "",
+          "sourceText": "Creatinine:",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Creatinine"
+          }
+        },
+        {
+          "id": "field-8",
+          "label": "Urea",
+          "originalLabel": "Urea",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 9
+          },
+          "referenceRange": "",
+          "sourceText": "Urea:",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Urea"
+          }
+        },
+        {
+          "id": "field-12",
+          "label": "ALT",
+          "originalLabel": "ALT",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 13
+          },
+          "referenceRange": "",
+          "sourceText": "ALT:",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "ALT"
+          }
+        },
+        {
+          "id": "field-20",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 21
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose:",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        },
+        {
+          "id": "field-24",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 25
+          },
+          "referenceRange": "",
+          "sourceText": "TSH:",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-28",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 29
+          },
+          "referenceRange": "",
+          "sourceText": "FT4:",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "document": {
+        "version": 1,
+        "title": "CHEMISTRY REPORT -  SYNTHETIC",
+        "category": "Glucose / mixed laboratory",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-3",
+            "label": "Glucose",
+            "value": "5.18",
+            "unit": "mmol/L",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Glucose: 5.18 mmol/L",
+            "sourceLocation": {
+              "box": {
+                "x0": 487.0724483328132,
+                "y0": 169.8112298956448,
+                "x1": 589.2260611940605,
+                "y1": 225.2834623695689
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Creatinine",
+            "value": "0.84",
+            "unit": "mg/dL",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 89,
+            "sourceText": "Creatinine: 0.84 mg/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 72.41345489584432,
+                "y0": 155.73467499425504,
+                "x1": 165.87014707009058,
+                "y1": 213.6980862128506
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "TSH",
+            "value": "2.47",
+            "unit": "miu/L",
+            "kind": "numeric",
+            "group": "uncertain",
+            "confidence": 35,
+            "sourceText": "TSH: 2.47 miu/L",
+            "sourceLocation": {
+              "box": {
+                "x0": 482.84770716341154,
+                "y0": 279.73026106906434,
+                "x1": 574.9934519557869,
+                "y1": 334.4537422451558
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-6",
+            "label": "Urea",
+            "value": "25.7",
+            "unit": "mg/dL",
+            "kind": "numeric",
+            "group": "uncertain",
+            "confidence": 71,
+            "sourceText": "Urea: 25.7 mg/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 68.58847005725022,
+                "y0": 265.66766596635557,
+                "x1": 162.03120243281546,
+                "y1": 323.2313208541435
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-7",
+            "label": "ALT",
+            "value": "21.6 UL",
+            "unit": "",
+            "kind": "finding",
+            "group": "uncertain",
+            "confidence": 51,
+            "sourceText": "ALT: 21.6 UL",
+            "sourceLocation": {
+              "box": {
+                "x0": 64.46144747861547,
+                "y0": 375.58669713977514,
+                "x1": 137.8046849243508,
+                "y1": 429.2543114470519
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-8",
+            "label": "FT4",
+            "value": "1.23",
+            "unit": "ng/dL",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 88,
+            "sourceText": "FT4: 1.23 ng/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 479.6826369996227,
+                "y0": 390.09092796933453,
+                "x1": 568.7420095349848,
+                "y1": 447.90078140243907
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-9",
+            "label": "Comment",
+            "value": "Use printed source for review",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Comment: Use printed source for review",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.45789583022093,
+                "y0": 499.6102028119464,
+                "x1": 705.6312531406795,
+                "y1": 562.347865179444
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-10",
+            "label": "Bilirubin",
+            "value": "0.76",
+            "unit": "mg/dL",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Bilirubin: 0.76 mg/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 61.29637731482666,
+                "y0": 485.5476077092377,
+                "x1": 154.75306948907286,
+                "y1": 543.5110189278332
+              },
+              "page": 1
+            }
+          }
+        ],
+        "retainedLines": [
+          "CHEMISTRY REPORT -  SYNTHETIC",
+          "CHEMISTRY REPORT - SYNTHETIC",
+          "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD",
+          "Glucose: 5.18 mmol/L",
+          "Creatinine: 0.84 mg/dL",
+          "TSH: 2.47 miu/L",
+          "Urea: 25.7 mg/dL",
+          "ALT: 21.6 UL",
+          "FT4: 1.23 ng/dL",
+          "Comment: Use printed source for review",
+          "Bilirubin: 0.76 mg/dL"
+        ],
+        "narrative": [
+          "CHEMISTRY REPORT - SYNTHETIC",
+          "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": true
+      },
+      "confidence": 90,
+      "ocrMode": "prepared-auto",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "EE —\nCHEMISTRY REPORT -  SYNTHETIC\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\nCreatinine:                                                                   Glucose:\n0.84 mg/dL.                                                                  5.18 mmol/L\nUrea:                                                                           TSH:\n25.7 mg/dL.                                                                  2.47 miuiL\nALT:                                                                             FT4:\n21.6UL                                                                1.23 ng/dL\nBilirubin:                                                                      Comment:\n0.76 mg/dL.                                                                Use printed source for review\n",
+          "confidence": 84
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "CHEMISTRY REPORT - SYNTHETIC\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nCreatinine:\n\n0.84 mg/dL\n\nUrea:\n\n25.7 mg/dL\n\nALT:\n\n21.6 UL\n\nBilirubin:\n\n0.76 mg/dL\n\nGlucose:\n\n5.18 mmol/L\n\nTSH:\n\n2.47 miu/L\n\nFT4:\n\n1.23 ng/dL\n\nComment:\n\nUse printed source for review\n",
+          "confidence": 90
+        },
+        {
+          "mode": "prepared-columns",
+          "text": "CHEMISTRY REPORT -  SYNTHETIC\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RE\n\nCreatinine:\n\n0.84 mg/dL\n\nUrea:\n\n25.7 mg/dL\n\nALT:\n\n21.6 UL\n\nBilirubin:\n\n0.76 mg/dL\n\n“CORD\n\nGlucose:\n\n5.18 mmol/L\n\nTSH:\n\n2.47 miU/L\n\nFT4:\n\n1.23 ng/dL\n\nComment:\n\nUse printed source for review\n",
+          "confidence": 87.5
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "CHEMISTRY REPORT - SYNTHETIC",
+          "confidence": 93,
+          "location": {
+            "box": {
+              "x0": 77.46182418742512,
+              "y0": 58.20809007587232,
+              "x1": 496.6767728797104,
+              "y1": 92.01230317364633
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD",
+          "confidence": 92,
+          "location": {
+            "box": {
+              "x0": 76.01508295554243,
+              "y0": 96.17098170391696,
+              "x1": 500.147667974707,
+              "y1": 122.1615455683912
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Glucose: 5.18 mmol/L",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 487.0724483328132,
+              "y0": 169.8112298956448,
+              "x1": 589.2260611940605,
+              "y1": 225.2834623695689
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Creatinine: 0.84 mg/dL",
+          "confidence": 89,
+          "location": {
+            "box": {
+              "x0": 72.41345489584432,
+              "y0": 155.73467499425504,
+              "x1": 165.87014707009058,
+              "y1": 213.6980862128506
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "TSH: 2.47 miu/L",
+          "confidence": 35,
+          "location": {
+            "box": {
+              "x0": 482.84770716341154,
+              "y0": 279.73026106906434,
+              "x1": 574.9934519557869,
+              "y1": 334.4537422451558
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Urea: 25.7 mg/dL",
+          "confidence": 71,
+          "location": {
+            "box": {
+              "x0": 68.58847005725022,
+              "y0": 265.66766596635557,
+              "x1": 162.03120243281546,
+              "y1": 323.2313208541435
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "ALT: 21.6 UL",
+          "confidence": 51,
+          "location": {
+            "box": {
+              "x0": 64.46144747861547,
+              "y0": 375.58669713977514,
+              "x1": 137.8046849243508,
+              "y1": 429.2543114470519
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "FT4: 1.23 ng/dL",
+          "confidence": 88,
+          "location": {
+            "box": {
+              "x0": 479.6826369996227,
+              "y0": 390.09092796933453,
+              "x1": 568.7420095349848,
+              "y1": 447.90078140243907
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Comment: Use printed source for review",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 475.45789583022093,
+              "y0": 499.6102028119464,
+              "x1": 705.6312531406795,
+              "y1": 562.347865179444
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Bilirubin: 0.76 mg/dL",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61.29637731482666,
+              "y0": 485.5476077092377,
+              "x1": 154.75306948907286,
+              "y1": 543.5110189278332
+            },
+            "page": 1
+          }
+        }
+      ],
+      "reviewText": "CHEMISTRY REPORT -  SYNTHETIC\nCHEMISTRY REPORT - SYNTHETIC\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\nGlucose: 5.18 mmol/L\nCreatinine: 0.84 mg/dL\nTSH: 2.47 miu/L\nUrea: 25.7 mg/dL\nALT: 21.6 UL\nFT4: 1.23 ng/dL\nComment: Use printed source for review\nBilirubin: 0.76 mg/dL"
+    },
+    {
+      "id": "unknown-screenshot",
+      "variant": "original",
+      "ms": 11378,
+      "rawText": "UNFAMILIAR LABORATORY NOTE\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIE\n\nLumora assay:\n\nIndeterminate\n\nComment:\n\nRepeat sample requested\n\nDate issued:\n\n2026-12-22\n\n“NT RECORD\n\nFirst Name:\n\n[First Name]\n\nEmail:\n\nsample@example.com\n\nSpecimen code:\n\nSYN-402\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "UNFAMILIAR LABORATORY NOTE",
+        "category": "Unknown document",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-3",
+            "label": "First Name",
+            "value": "[First Name]",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 93,
+            "sourceText": "First Name: [First Name]",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.8,
+                "y0": 168.7,
+                "x1": 575,
+                "y1": 223.1
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Lumora assay",
+            "value": "Indeterminate",
+            "unit": "",
+            "kind": "qualitative",
+            "group": "result",
+            "confidence": 91,
+            "sourceText": "Lumora assay: Indeterminate",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 169.1,
+                "x1": 171.4,
+                "y1": 220.3
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "Comment",
+            "value": "Repeat sample requested",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Comment: Repeat sample requested",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.60000000000002,
+                "y0": 278.7,
+                "x1": 261.8,
+                "y1": 333.1
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-6",
+            "label": "Email",
+            "value": "sample@example.com",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 88,
+            "sourceText": "Email: sample@example.com",
+            "sourceLocation": {
+              "box": {
+                "x0": 475.8,
+                "y0": 278.7,
+                "x1": 655.4,
+                "y1": 334.3
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-7",
+            "label": "Date issued",
+            "value": "2026-12-22",
+            "unit": "",
+            "kind": "date",
+            "group": "metadata",
+            "confidence": 95,
+            "sourceText": "Date issued: 2026-12-22",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 388.7,
+                "x1": 154.2,
+                "y1": 440.3
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-8",
+            "label": "Specimen code",
+            "value": "SYN-402",
+            "unit": "",
+            "kind": "finding",
+            "group": "patient",
+            "confidence": 89,
+            "sourceText": "Specimen code: SYN-402",
+            "sourceLocation": {
+              "box": {
+                "x0": 476.6,
+                "y0": 388.7,
+                "x1": 588.6,
+                "y1": 440.3
+              },
+              "page": 1
+            }
+          }
+        ],
+        "retainedLines": [
+          "UNFAMILIAR LABORATORY NOTE",
+          "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIE",
+          "“NT RECORD",
+          "First Name: [First Name]",
+          "Lumora assay: Indeterminate",
+          "Comment: Repeat sample requested",
+          "Email: sample@example.com",
+          "Date issued: 2026-12-22",
+          "Specimen code: SYN-402"
+        ],
+        "narrative": [
+          "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIE",
+          "“NT RECORD"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 92.5,
+      "ocrMode": "prepared-columns",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "UNFAMILIAR LABORATORY NOTE\n‘SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\nLumora assay:                         First Name:\nIndeterminate                                                              [First Name]\nComment:                            Email:\nRepeat sample requested                  sample@example.com\nDate issued:                                                                  Specimen code:\n2026-12-22                           SYN-402\n",
+          "confidence": 92
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "UNFAMILIAR LABORATORY NOTE\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nLumora assay:                                                            First Name:\nIndeterminate                                                    [First Name]\nComment:                                                             Email:\nRepeat sample requested                                     sample@example.com\nDate issued:                                                           Specimen code:\n\n2026-12-22                                                                                  SYN-402\n",
+          "confidence": 94
+        },
+        {
+          "mode": "prepared-columns",
+          "text": "UNFAMILIAR LABORATORY NOTE\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIE\n\nLumora assay:\n\nIndeterminate\n\nComment:\n\nRepeat sample requested\n\nDate issued:\n\n2026-12-22\n\n“NT RECORD\n\nFirst Name:\n\n[First Name]\n\nEmail:\n\nsample@example.com\n\nSpecimen code:\n\nSYN-402\n",
+          "confidence": 92.5
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIE",
+          "confidence": 88,
+          "location": {
+            "box": {
+              "x0": 60.60000000000002,
+              "y0": 109.9,
+              "x1": 397.4,
+              "y1": 120.30000000000001
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "“NT RECORD",
+          "confidence": 69,
+          "location": {
+            "box": {
+              "x0": 397.4,
+              "y0": 109.9,
+              "x1": 485,
+              "y1": 120.30000000000001
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "First Name: [First Name]",
+          "confidence": 93,
+          "location": {
+            "box": {
+              "x0": 475.8,
+              "y0": 168.7,
+              "x1": 575,
+              "y1": 223.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Lumora assay: Indeterminate",
+          "confidence": 91,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 169.1,
+              "x1": 171.4,
+              "y1": 220.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Comment: Repeat sample requested",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.60000000000002,
+              "y0": 278.7,
+              "x1": 261.8,
+              "y1": 333.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Email: sample@example.com",
+          "confidence": 88,
+          "location": {
+            "box": {
+              "x0": 475.8,
+              "y0": 278.7,
+              "x1": 655.4,
+              "y1": 334.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Date issued: 2026-12-22",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 388.7,
+              "x1": 154.2,
+              "y1": 440.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Specimen code: SYN-402",
+          "confidence": 89,
+          "location": {
+            "box": {
+              "x0": 476.6,
+              "y0": 388.7,
+              "x1": 588.6,
+              "y1": 440.3
+            },
+            "page": 1
+          }
+        }
+      ],
+      "reviewText": "UNFAMILIAR LABORATORY NOTE\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIE\n“NT RECORD\nFirst Name: [First Name]\nLumora assay: Indeterminate\nComment: Repeat sample requested\nEmail: sample@example.com\nDate issued: 2026-12-22\nSpecimen code: SYN-402"
+    },
+    {
+      "id": "geometry-table",
+      "variant": "original",
+      "ms": 6308,
+      "rawText": "LABORATORY RESULTS - SYNTHETIC\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nTest Name                                   Result              Unit\nCreatinine                                         0.84                    mg/dL\nGlucose                                            5.18                    mmol/L\n\nALT                                         21.6                U/L\n\nReference Range\n\n0.5-1.1\n\n3.5-5.5\n\n7-35\n",
+      "fields": [
+        {
+          "id": "table-4",
+          "label": "Creatinine",
+          "originalLabel": "Creatinine",
+          "value": "0.84",
+          "rawValue": "0.84",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "referenceRange": "0.5-1.1",
+          "sourceText": "Creatinine  0.84  mg/dL  0.5-1.1",
+          "sourceLocation": {
+            "line": 4
+          },
+          "reportDate": "",
+          "observedAt": "",
+          "destination": "",
+          "reviewStatus": "pending",
+          "category": "laboratory_tests",
+          "laboratory": {
+            "originalTestLabel": "Creatinine",
+            "referenceIntervalUnit": "mg/dL"
+          },
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "0.84"
+          }
+        },
+        {
+          "id": "field-2",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "5.18",
+          "rawValue": "5.18",
+          "unit": "mmol/L",
+          "originalUnit": "mmol/L",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 5
+          },
+          "referenceRange": "3.5-5.5",
+          "sourceText": "Glucose  5.18  mmol/L  3.5-5.5",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "5.18"
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "ALT",
+          "originalLabel": "ALT",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "ALT  21.6  U/L  7-35",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "ALT"
+          }
+        }
+      ],
+      "document": {
+        "version": 1,
+        "title": "LABORATORY RESULTS - SYNTHETIC",
+        "category": "Glucose / mixed laboratory",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-3",
+            "label": "Creatinine",
+            "value": "0.84",
+            "unit": "mg/dL",
+            "referenceRange": "0.5-1.1",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Creatinine                                         0.84                    mg/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 215.5,
+                "x1": 539.4,
+                "y1": 235.9
+              },
+              "page": 1
+            },
+            "referenceUnit": "mg/dL"
+          },
+          {
+            "id": "text-4",
+            "label": "Glucose",
+            "value": "5.18",
+            "unit": "mmol/L",
+            "referenceRange": "3.5-5.5",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Glucose                                            5.18                    mmol/L",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 281.9,
+                "x1": 548.6,
+                "y1": 295.1
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "ALT",
+            "value": "21.6",
+            "unit": "U/L",
+            "kind": "numeric",
+            "group": "uncertain",
+            "confidence": 77,
+            "sourceText": "ALT                                         21.6                U/L",
+            "sourceLocation": {
+              "box": {
+                "x0": 60.19999999999999,
+                "y0": 347.1,
+                "x1": 517.4,
+                "y1": 360.3
+              },
+              "page": 1
+            }
+          }
+        ],
+        "retainedLines": [
+          "LABORATORY RESULTS - SYNTHETIC",
+          "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD",
+          "Test Name                                   Result              Unit",
+          "Creatinine                                         0.84                    mg/dL",
+          "Glucose                                            5.18                    mmol/L",
+          "ALT                                         21.6                U/L",
+          "Reference Range",
+          "0.5-1.1",
+          "3.5-5.5",
+          "7-35"
+        ],
+        "narrative": [
+          "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD",
+          "Test Name                                   Result              Unit",
+          "Reference Range",
+          "0.5-1.1",
+          "3.5-5.5",
+          "7-35"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": true
+      },
+      "confidence": 92,
+      "ocrMode": "prepared-auto",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "LABORATORY RESULTS - SYNTHETIC\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nTest Name                                   Result              Unit                      Reference Range\nCreatinine                                                     0.84                         mg/dL                            0.5-1.1\n\nGlucose                                              5.18                    mmol/L                    35-55\n\nALT                                                                  216                         ui                                 7-35\n",
+          "confidence": 88
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "LABORATORY RESULTS - SYNTHETIC\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nTest Name                                   Result              Unit\nCreatinine                                         0.84                    mg/dL\nGlucose                                            5.18                    mmol/L\n\nALT                                         21.6                U/L\n\nReference Range\n\n0.5-1.1\n\n3.5-5.5\n\n7-35\n",
+          "confidence": 92
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "LABORATORY RESULTS - SYNTHETIC",
+          "confidence": 91,
+          "location": {
+            "box": {
+              "x0": 61.80000000000001,
+              "y0": 71.9,
+              "x1": 517.8,
+              "y1": 90.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "SYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD",
+          "confidence": 92,
+          "location": {
+            "box": {
+              "x0": 60.60000000000002,
+              "y0": 109.9,
+              "x1": 485,
+              "y1": 120.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Test Name                                   Result              Unit",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 60.60000000000002,
+              "y0": 165.5,
+              "x1": 521.8,
+              "y1": 184.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Reference Range",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 651.4,
+              "y0": 167.1,
+              "x1": 790.2,
+              "y1": 184.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Creatinine                                         0.84                    mg/dL",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 215.5,
+              "x1": 539.4,
+              "y1": 235.9
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "0.5-1.1",
+          "confidence": 80,
+          "location": {
+            "box": {
+              "x0": 650.6,
+              "y0": 217.1,
+              "x1": 703,
+              "y1": 230.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Glucose                                            5.18                    mmol/L",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 281.9,
+              "x1": 548.6,
+              "y1": 295.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "3.5-5.5",
+          "confidence": 58,
+          "location": {
+            "box": {
+              "x0": 651,
+              "y0": 281.9,
+              "x1": 705.4,
+              "y1": 295.1
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "ALT                                         21.6                U/L",
+          "confidence": 77,
+          "location": {
+            "box": {
+              "x0": 60.19999999999999,
+              "y0": 347.1,
+              "x1": 517.4,
+              "y1": 360.3
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "7-35",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 651,
+              "y0": 347.1,
+              "x1": 685.4,
+              "y1": 360.3
+            },
+            "page": 1
+          }
+        }
+      ],
+      "reviewText": "LABORATORY RESULTS - SYNTHETIC\n\nSYNTHETIC ENGINEERING FIXTURE - NOT A PATIENT RECORD\n\nTest Name                                   Result              Unit\nCreatinine                                         0.84                    mg/dL\nGlucose                                            5.18                    mmol/L\n\nALT                                         21.6                U/L\n\nReference Range\n\n0.5-1.1\n\n3.5-5.5\n\n7-35\n"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+﻿.processing {display:grid;gap:1rem;align-content:start;min-width:0;color:var(--pro-text);padding-block:.25rem 1rem;}
+.processing h1,.processing h3,.processing p {margin:0;}
+.processing .reading {display:grid;justify-items:center;gap:1rem;padding:1rem;}
+.illustration {justify-self:center;margin-block:.5rem;}
+.progress {width:min(100%,24rem);height:.6rem;accent-color:var(--pro-primary);}
+.cancel {justify-self:start;min-height:var(--pro-control-h,3rem);display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--pro-control-border);border-radius:var(--pro-radius-control);padding:.75rem 1rem;background:var(--pro-elevated);color:var(--pro-text);font-weight:600;}
+.cancel:focus-visible {outline:3px solid var(--pro-focus);outline-offset:3px;}
+.status {text-align:center;max-width:50ch;}
+/* Stop the decorative pseudo-element too; the old wildcard rule misses it. */
+:global(html[data-motion="reduce"]) .processing .reading :global(.scan)::after {animation:none;top:45%;}
+@media(prefers-reduced-motion:reduce){.processing .reading :global(.scan)::after {animation:none;top:45%;}}

@@ -1,0 +1,825 @@
+{
+  "partition": "holdout",
+  "predictions": [
+    {
+      "file": "held-thyroid.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "c7bb3852-171a-4126-b435-10508d120331",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "c7bb3852-171a-4126-b435-10508d120331-field-3",
+              "label": "TSH",
+              "originalLabel": "TSH",
+              "value": "2.13",
+              "rawValue": "2.13",
+              "unit": "mIU/L",
+              "originalUnit": "mIU/L",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "TSH: 2.13 mIU/L",
+              "reviewStatus": "pending",
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "2.13"
+              },
+              "laboratory": {
+                "originalTestLabel": "TSH"
+              },
+              "reportId": "c7bb3852-171a-4126-b435-10508d120331",
+              "sourcePageId": "c7bb3852-171a-4126-b435-10508d120331",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "c7bb3852-171a-4126-b435-10508d120331-field-4",
+              "label": "FT4",
+              "originalLabel": "FT4",
+              "value": "1.19",
+              "rawValue": "1.19",
+              "unit": "ng/dL",
+              "originalUnit": "ng/dL",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "FT4: 1.19 ng/dL",
+              "reviewStatus": "pending",
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "1.19"
+              },
+              "laboratory": {
+                "originalTestLabel": "FT4"
+              },
+              "reportId": "c7bb3852-171a-4126-b435-10508d120331",
+              "sourcePageId": "c7bb3852-171a-4126-b435-10508d120331",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "THYROID LABORATORY NOTE",
+            "category": "Thyroid",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "TSH",
+                "value": "2.13",
+                "unit": "mIU/L",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "TSH: 2.13 mIU/L",
+                "sourceLocation": {
+                  "line": 4
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "FT4",
+                "value": "1.19",
+                "unit": "ng/dL",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "FT4: 1.19 ng/dL",
+                "sourceLocation": {
+                  "line": 5
+                }
+              }
+            ],
+            "retainedLines": [
+              "THYROID LABORATORY NOTE",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TSH: 2.13 mIU/L",
+              "FT4: 1.19 ng/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "THYROID LABORATORY NOTE  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTSH: 2.13 mIU/L\nFT4: 1.19 ng/dL  "
+        }
+      ]
+    },
+    {
+      "file": "held-thyroid.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "4b1690b5-2934-4487-81a3-bd4fcf4d4b2d",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "4b1690b5-2934-4487-81a3-bd4fcf4d4b2d-field-6",
+              "label": "TSH",
+              "originalLabel": "TSH",
+              "value": "2.13",
+              "rawValue": "2.13",
+              "unit": "mIU/L",
+              "originalUnit": "mIU/L",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "TSH: 2.13 mIU/L",
+              "reviewStatus": "pending",
+              "parsingReliability": "recognized",
+              "ocrConfidence": 92,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "2.13"
+              },
+              "laboratory": {
+                "originalTestLabel": "TSH"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-bab14205ab2df707b83fe90b795aa4a0d00e009d80a063b4804b658e5238aee2",
+              "sourcePageId": "4b1690b5-2934-4487-81a3-bd4fcf4d4b2d"
+            },
+            {
+              "id": "4b1690b5-2934-4487-81a3-bd4fcf4d4b2d-field-8",
+              "label": "FT4",
+              "originalLabel": "FT4",
+              "value": "1.19",
+              "rawValue": "1.19",
+              "unit": "ng/dL",
+              "originalUnit": "ng/dL",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "FT4: 1.19 ng/dL",
+              "reviewStatus": "pending",
+              "parsingReliability": "recognized",
+              "ocrConfidence": 92,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "1.19"
+              },
+              "laboratory": {
+                "originalTestLabel": "FT4"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-bab14205ab2df707b83fe90b795aa4a0d00e009d80a063b4804b658e5238aee2",
+              "sourcePageId": "4b1690b5-2934-4487-81a3-bd4fcf4d4b2d"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "THYROID LABORATORY NOTE",
+            "category": "Thyroid",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "TSH",
+                "value": "2.13",
+                "unit": "mIU/L",
+                "kind": "numeric",
+                "group": "result",
+                "confidence": 91,
+                "sourceText": "TSH: 2.13 mIU/L",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 60,
+                    "y0": 225.1,
+                    "x1": 244.8,
+                    "y1": 247.9
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "FT4",
+                "value": "1.19",
+                "unit": "ng/dL",
+                "kind": "numeric",
+                "group": "result",
+                "confidence": 90,
+                "sourceText": "FT4: 1.19 ng/dL",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 60.80000000000001,
+                    "y0": 297.1,
+                    "x1": 228.8,
+                    "y1": 320.3
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "THYROID LABORATORY NOTE",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TSH: 2.13 mIU/L",
+              "FT4: 1.19 ng/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "THYROID LABORATORY NOTE\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nTSH: 2.13 mIU/L\n\nFT4: 1.19 ng/dL\n",
+          "confidence": 93
+        }
+      ]
+    },
+    {
+      "file": "held-urine.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "9bb459a2-9413-4aea-ba5c-31450abeaaa5-field-4",
+              "label": "Glucose",
+              "originalLabel": "Glucose",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "Glucose: Absent",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "Glucose"
+              },
+              "reportId": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+              "sourcePageId": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "9bb459a2-9413-4aea-ba5c-31450abeaaa5-9bb459a2-9413-4aea-ba5c-31450abeaaa5:text-3",
+              "label": "Protein",
+              "value": "Negative",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "sourceText": "Protein: Negative",
+              "rawValue": "Negative",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Protein"
+              },
+              "sourcePageId": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "9bb459a2-9413-4aea-ba5c-31450abeaaa5-9bb459a2-9413-4aea-ba5c-31450abeaaa5:text-5",
+              "label": "Appearance",
+              "value": "Clear",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "sourceText": "Appearance: Clear",
+              "rawValue": "Clear",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Appearance"
+              },
+              "sourcePageId": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "9bb459a2-9413-4aea-ba5c-31450abeaaa5",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "URINE SAMPLE FINDINGS",
+            "category": "Urine report",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Protein",
+                "value": "Negative",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "sourceText": "Protein: Negative",
+                "sourceLocation": {
+                  "line": 4
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Glucose",
+                "value": "Absent",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "sourceText": "Glucose: Absent",
+                "sourceLocation": {
+                  "line": 5
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "Appearance",
+                "value": "Clear",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "sourceText": "Appearance: Clear",
+                "sourceLocation": {
+                  "line": 6
+                }
+              }
+            ],
+            "retainedLines": [
+              "URINE SAMPLE FINDINGS",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "Protein: Negative",
+              "Glucose: Absent",
+              "Appearance: Clear"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE SAMPLE FINDINGS  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nProtein: Negative\nGlucose: Absent\nAppearance: Clear  "
+        }
+      ]
+    },
+    {
+      "file": "held-urine.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "e2868068-0d17-4dbf-b50d-223433306118",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "e2868068-0d17-4dbf-b50d-223433306118-field-4",
+              "label": "Glucose",
+              "originalLabel": "Glucose",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "Glucose: Absent",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "Glucose"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1de2ecb336248077fa071e4e7f65266d2b8c066838bbcf7d138a43e51588fe1a",
+              "sourcePageId": "e2868068-0d17-4dbf-b50d-223433306118"
+            },
+            {
+              "id": "e2868068-0d17-4dbf-b50d-223433306118-ocr-1de2ecb336248077fa071e4e7f65266d2b8c066838bbcf7d138a43e51588fe1a:text-3",
+              "label": "Protein",
+              "value": "Negative",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "sourceText": "Protein: Negative",
+              "rawValue": "Negative",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Protein"
+              },
+              "ocrConfidence": 96,
+              "sourcePageId": "e2868068-0d17-4dbf-b50d-223433306118",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "ocr-1de2ecb336248077fa071e4e7f65266d2b8c066838bbcf7d138a43e51588fe1a",
+              "extractionMethod": "ocr"
+            },
+            {
+              "id": "e2868068-0d17-4dbf-b50d-223433306118-ocr-1de2ecb336248077fa071e4e7f65266d2b8c066838bbcf7d138a43e51588fe1a:text-5",
+              "label": "Appearance",
+              "value": "Clear",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "sourceText": "Appearance: Clear",
+              "rawValue": "Clear",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Appearance"
+              },
+              "ocrConfidence": 96,
+              "sourcePageId": "e2868068-0d17-4dbf-b50d-223433306118",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "ocr-1de2ecb336248077fa071e4e7f65266d2b8c066838bbcf7d138a43e51588fe1a",
+              "extractionMethod": "ocr"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "URINE SAMPLE FINDINGS",
+            "category": "Urine report",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Protein",
+                "value": "Negative",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "confidence": 96,
+                "sourceText": "Protein: Negative",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 142,
+                    "y0": 307,
+                    "x1": 323,
+                    "y1": 329
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Glucose",
+                "value": "Absent",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "confidence": 96,
+                "sourceText": "Glucose: Absent",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 141,
+                    "y0": 380,
+                    "x1": 315,
+                    "y1": 397
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "Appearance",
+                "value": "Clear",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "confidence": 96,
+                "sourceText": "Appearance: Clear",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 140,
+                    "y0": 453,
+                    "x1": 341,
+                    "y1": 475
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "URINE SAMPLE FINDINGS",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "Protein: Negative",
+              "Glucose: Absent",
+              "Appearance: Clear"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE SAMPLE FINDINGS\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\nPatient: Synthetic Example Email: sample@example.com\nProtein: Negative\n\nGlucose: Absent\n\nAppearance: Clear\n",
+          "confidence": 94
+        }
+      ]
+    },
+    {
+      "file": "held-written.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41-scan-3-findings",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Findings",
+              "rawValue": "Placenta described as posterior",
+              "value": "Placenta described as posterior",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Findings: Placenta described as posterior",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Findings",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Placenta described as posterior"
+              },
+              "reportId": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41",
+              "sourcePageId": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41-0efc67aa-c632-4e4a-8c52-3dcb8d68fc41:text-4",
+              "label": "Recommendation",
+              "value": "Bring original images to the appointment",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "general_notes",
+              "sourceText": "Recommendation: Bring original images to the appointment",
+              "rawValue": "Bring original images to the appointment",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Recommendation"
+              },
+              "sourcePageId": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "0efc67aa-c632-4e4a-8c52-3dcb8d68fc41",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "ULTRASOUND WRITTEN FINDINGS",
+            "category": "Written ultrasound",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Findings",
+                "value": "Placenta described as posterior",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Findings: Placenta described as posterior",
+                "sourceLocation": {
+                  "line": 4
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Recommendation",
+                "value": "Bring original images to the appointment",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Recommendation: Bring original images to the appointment",
+                "sourceLocation": {
+                  "line": 5
+                }
+              }
+            ],
+            "retainedLines": [
+              "ULTRASOUND WRITTEN FINDINGS",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "Findings: Placenta described as posterior",
+              "Recommendation: Bring original images to the appointment"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "ULTRASOUND WRITTEN FINDINGS  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nFindings: Placenta described as posterior\nRecommendation: Bring original images to the appointment  "
+        }
+      ]
+    },
+    {
+      "file": "held-written.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "e015fe36-09ee-42b4-ab1c-a35ef08703af",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "e015fe36-09ee-42b4-ab1c-a35ef08703af-scan-3-findings",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Findings",
+              "rawValue": "Placenta described as posterior",
+              "value": "Placenta described as posterior",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Findings: Placenta described as posterior",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Findings",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Placenta described as posterior"
+              },
+              "ocrConfidence": 95,
+              "extractionMethod": "ocr",
+              "reportId": "ocr-74477fc5400205568cb900d3cbbfe8804a14c5df814dc9fa44f03133953d700d",
+              "sourcePageId": "e015fe36-09ee-42b4-ab1c-a35ef08703af"
+            },
+            {
+              "id": "e015fe36-09ee-42b4-ab1c-a35ef08703af-ocr-74477fc5400205568cb900d3cbbfe8804a14c5df814dc9fa44f03133953d700d:text-4",
+              "label": "Recommendation",
+              "value": "Bring original images to the appointment",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "general_notes",
+              "sourceText": "Recommendation: Bring original images to the appointment",
+              "rawValue": "Bring original images to the appointment",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Recommendation"
+              },
+              "ocrConfidence": 96,
+              "sourcePageId": "e015fe36-09ee-42b4-ab1c-a35ef08703af",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "ocr-74477fc5400205568cb900d3cbbfe8804a14c5df814dc9fa44f03133953d700d",
+              "extractionMethod": "ocr"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "ULTRASOUND WRITTEN FINDINGS",
+            "category": "Written ultrasound",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Findings",
+                "value": "Placenta described as posterior",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "confidence": 95,
+                "sourceText": "Findings: Placenta described as posterior",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 101,
+                    "y0": 265,
+                    "x1": 536,
+                    "y1": 288
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Recommendation",
+                "value": "Bring original images to the appointment",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "confidence": 96,
+                "sourceText": "Recommendation: Bring original images to the appointment",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 101,
+                    "y0": 337,
+                    "x1": 738,
+                    "y1": 360
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "ULTRASOUND WRITTEN FINDINGS",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "Findings: Placenta described as posterior",
+              "Recommendation: Bring original images to the appointment"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "ULTRASOUND WRITTEN FINDINGS\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nFindings: Placenta described as posterior\n\nRecommendation: Bring original images to the appointment\n",
+          "confidence": 94
+        }
+      ]
+    }
+  ]
+}

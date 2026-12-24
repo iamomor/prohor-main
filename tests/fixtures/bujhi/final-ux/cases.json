@@ -1,0 +1,179 @@
+[
+  {
+    "id": "cbc-no-date",
+    "title": "COMPLETE BLOOD COUNT - CBC",
+    "rows": [
+      [
+        "Hemoglobin",
+        "15.2",
+        "g/dL",
+        "13-17"
+      ],
+      [
+        "WBC",
+        "6200",
+        "/mm3",
+        "4000-10000"
+      ],
+      [
+        "MCV",
+        "88.4",
+        "fL",
+        "82-98"
+      ],
+      [
+        "MCH",
+        "29.6",
+        "pg",
+        "27-31"
+      ]
+    ],
+    "personal": [
+      "First Name: FirstName",
+      "Email: example@example.com",
+      "Website: www.synthetic.invalid"
+    ],
+    "facts": [
+      [
+        "Hemoglobin",
+        "15.2",
+        "g/dL"
+      ],
+      [
+        "WBC",
+        "6200",
+        "/mm3"
+      ],
+      [
+        "MCV",
+        "88.4",
+        "fL"
+      ],
+      [
+        "MCH",
+        "29.6",
+        "pg"
+      ]
+    ]
+  },
+  {
+    "id": "urine-qualitative",
+    "title": "URINALYSIS - URINE REPORT",
+    "rows": [
+      [
+        "Appearance",
+        "Clear",
+        "",
+        ""
+      ],
+      [
+        "Protein",
+        "Negative",
+        "",
+        ""
+      ],
+      [
+        "Glucose",
+        "Negative",
+        "",
+        ""
+      ]
+    ],
+    "personal": [
+      "Patient: Synthetic Fixture"
+    ],
+    "facts": [
+      [
+        "Appearance",
+        "Clear",
+        ""
+      ],
+      [
+        "Protein",
+        "Negative",
+        ""
+      ],
+      [
+        "Glucose",
+        "Negative",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "written-ultrasound",
+    "title": "WRITTEN ULTRASOUND REPORT",
+    "lines": [
+      "Findings: Placenta described as anterior",
+      "Impression: See original scan images",
+      "Recommendation: Discuss the report at the next visit"
+    ],
+    "facts": [
+      [
+        "Findings",
+        "Placenta described as anterior",
+        ""
+      ],
+      [
+        "Impression",
+        "See original scan images",
+        ""
+      ],
+      [
+        "Recommendation",
+        "Discuss the report at the next visit",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "verification",
+    "title": "PREGNANCY VERIFICATION",
+    "lines": [
+      "Documented status: Pregnancy recorded by clinic",
+      "Verification method: Documented clinic test",
+      "First Name: FirstName",
+      "Email: example@example.com"
+    ],
+    "facts": [
+      [
+        "Documented status",
+        "Pregnancy recorded by clinic",
+        ""
+      ],
+      [
+        "Verification method",
+        "Documented clinic test",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "unclear-lab",
+    "title": "LABORATORY REPORT",
+    "rows": [
+      [
+        "Hemoglobin",
+        "13.7",
+        "g/dL",
+        "12-16"
+      ],
+      [
+        "RBC",
+        "IlO?",
+        "",
+        ""
+      ]
+    ],
+    "personal": [
+      "Patient: Synthetic Fixture"
+    ],
+    "facts": [
+      [
+        "Hemoglobin",
+        "13.7",
+        "g/dL"
+      ]
+    ]
+  }
+]

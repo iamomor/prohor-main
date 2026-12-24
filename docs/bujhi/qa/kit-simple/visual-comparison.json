@@ -1,0 +1,12 @@
+{
+  "raw": 30657,
+  "maskedDockAndBadge": "x<750,y>=936",
+  "outside": 2368,
+  "remainingBounds": [
+    411,
+    857,
+    1071,
+    1016
+  ],
+  "note": "Unmasked raw differences retained; no pixel-identity claim. Source hashes and visual inspection are separate preservation evidence."
+}

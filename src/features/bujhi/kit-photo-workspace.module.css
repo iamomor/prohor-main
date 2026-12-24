@@ -1,0 +1,22 @@
+﻿.workspace { display:grid; gap:var(--pro-gap-group,1.5rem); width:100%; max-width:48rem; margin-inline:auto; padding-block:1rem 3rem; color:var(--pro-text); line-height:var(--pro-leading-body,1.6); min-width:0; }
+.workspace:lang(bn) { line-height:var(--pro-leading-body-bn,1.75); }
+.stack { display:grid;gap:1rem;min-width:0; }
+.entry { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem; }
+.entry button { display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.75rem;min-height:8rem;text-align:start;white-space:normal; }
+.actions { display:flex;flex-wrap:wrap;gap:.75rem;align-items:center; }
+.workspace button, .stack button { min-height:var(--pro-control-h,3rem);height:auto;white-space:normal;max-width:100%;overflow-wrap:anywhere; }
+.workspace button:focus-visible,.stack button:focus-visible { outline:3px solid var(--pro-focus);outline-offset:3px; }
+.notice { padding:1rem;border:1px solid var(--pro-border);border-radius:var(--pro-radius-card,1rem);background:var(--pro-surface);display:grid;gap:.75rem; }
+.preview { width:100%;height:clamp(12rem,40vh,25rem);object-fit:contain;background:var(--pro-bg);border:1px solid var(--pro-border);border-radius:var(--pro-radius-card,1rem); }
+.video { width:100%;max-height:50dvh;object-fit:contain; }
+.consent { display:flex;align-items:flex-start;gap:.75rem;min-height:3rem; }
+.consent input { margin-top:.35rem;flex-shrink:0; }
+.links { display:flex;flex-wrap:wrap;gap:1rem; }
+@media(max-width:26rem){.entry{grid-template-columns:1fr}.entry button{min-height:5rem;flex-direction:row;align-items:center;justify-content:flex-start}.workspace{padding-block:.5rem 2rem}}
+.workspace .consent input[type="checkbox"] { width:1.375rem;height:1.375rem;min-height:1.375rem;flex:0 0 auto;accent-color:var(--pro-primary); }
+.workspace :global(button.btn),.stack :global(button.btn) { min-height:var(--pro-control-h,3rem);height:auto;white-space:normal; }
+.workspace p,.workspace h1,.workspace h2 { margin:0; }
+
+.cameraContent { padding:1.25rem; }
+.cameraContent h2,.cameraContent p {margin:0;}
+.workspace button:disabled {opacity:.6;cursor:not-allowed;}

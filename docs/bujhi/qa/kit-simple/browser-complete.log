@@ -1,0 +1,23 @@
+node : node:internal/modules/run_main:107
+At line:4 char:110
++ ... n-test.cjs; node tests/fixtures/bujhi/acceptance/kit-simple.browser.m ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3000/demo/bujhi/qa-preview?kit=1
+Call log:
+[2m  - navigating to "http://127.0.0.1:3000/demo/bujhi/qa-preview?kit=1", waiting until "domcontentloaded"[22m
+
+    at open (F:\prohor-main\tests\fixtures\bujhi\acceptance\kit-simple.browser.mjs:6:76)
+    at async file:///F:/prohor-main/tests/fixtures/bujhi/acceptance/kit-simple.browser.mjs:10:13 {
+  log: [
+    '  - navigating to "http://127.0.0.1:3000/demo/bujhi/qa-preview?kit=1", waiting until "domcontentloaded"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.13.0

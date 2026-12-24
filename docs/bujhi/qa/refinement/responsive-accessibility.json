@@ -1,0 +1,152 @@
+[
+  {
+    "theme": "quiet-garden",
+    "width": 360,
+    "language": "en",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "quiet-garden",
+    "width": 390,
+    "language": "bn",
+    "adapt": true,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "quiet-garden",
+    "width": 768,
+    "language": "en",
+    "adapt": true,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "quiet-garden",
+    "width": 1366,
+    "language": "bn",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "quiet-garden",
+    "width": 1440,
+    "language": "en",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "morning-mist",
+    "width": 360,
+    "language": "en",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "morning-mist",
+    "width": 390,
+    "language": "bn",
+    "adapt": true,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "morning-mist",
+    "width": 768,
+    "language": "en",
+    "adapt": true,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "morning-mist",
+    "width": 1366,
+    "language": "bn",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "morning-mist",
+    "width": 1440,
+    "language": "en",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "original-rose",
+    "width": 360,
+    "language": "en",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "original-rose",
+    "width": 390,
+    "language": "bn",
+    "adapt": true,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "original-rose",
+    "width": 768,
+    "language": "en",
+    "adapt": true,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "original-rose",
+    "width": 1366,
+    "language": "bn",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  },
+  {
+    "theme": "original-rose",
+    "width": 1440,
+    "language": "en",
+    "adapt": false,
+    "axe": 0,
+    "overflow": false,
+    "writes": [],
+    "zoom": "100% Chromium context; no page scale override"
+  }
+]
