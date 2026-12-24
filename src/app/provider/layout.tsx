@@ -5,6 +5,7 @@ export default async function ProviderLayout({ children }: { children: React.Rea
   const profile = await requireWorkspace("provider");
   // Doctor and স্বাস্থ্যকর্মী share the provider workspace; name the kind(s)
   // the account actually holds, with a plain fallback before approval data.
+
   const kinds = profile.providerKinds ?? [];
   const roleLabel = kinds.includes("doctor") && kinds.includes("chw")
     ? { en: "Doctor & community health worker", bn: "ডাক্তার ও স্বাস্থ্যকর্মী" }
@@ -14,4 +15,5 @@ export default async function ProviderLayout({ children }: { children: React.Rea
         ? { en: "Community health worker", bn: "স্বাস্থ্যকর্মী" }
         : { en: "Care provider", bn: "সেবাদাতা" };
   return <AuthShell nav="provider" userName={profile.display_name} roleLabel={roleLabel} multiRole={(profile.roles?.length ?? 1) > 1}>{children}</AuthShell>;
+
 }

@@ -765,7 +765,7 @@
      999 line) can always scroll clear. The dock never prints. */
 .planDock { z-index: 35; }
 .viewSwitch { z-index: 36; }
-.root:has(.planDock) { padding-block-end: 6.25rem; }
+.root:has(.planDock) { padding-block-end: 7.5rem; scroll-padding-block-end: 7.5rem; }
 @media (min-width: 64rem) {
   .planDock { padding-inline-end: 13rem; }
 }

@@ -101,9 +101,13 @@ const AMBULANCE_NAME = /field ambulance|ambulance\s+(station|service|stand|point
 // directory they must not sit at the top dressed as general hospitals. They
 // stay searchable (searching "eye" finds them first); ordering demotes them
 // and a maternity/midwife match is never inferred for them.
-const SPECIALTY_ONLY_NAME = /\beye\b|চক্ষু|\bdental\b|ডেন্টাল|দন্ত|veterinary|পশু\s*(হাসপাতাল|চিকিৎসা)|animal\s+(hospital|clinic)/iu;
+const SPECIALTY_ONLY_NAME = /\beye\b|চক্ষু|\bdental\b|ডেন্টাল|দন্ত|দাঁত|\btooth\b|orthodont|veterinary|পশু\s*(হাসপাতাল|চিকিৎসা)|animal\s+(hospital|clinic)|dermatolog|\bskin\b|চর্ম|ত্বক|\blaser\b|লেজার|aesthetic|cosmetic|hair\s*(transplant|care)|rehabilitation|physiotherap|ফিজিওথেরাপি|পুনর্বাসন|drug\s*(addiction|rehabilitation)|de-?addiction|মাদকাসক্তি/iu;
 const GENERAL_CARE_NAME = /maternity|ম্যাটারনিটি|মাতৃ|mother|মা ও শিশু|general hospital|medical college|সদর হাসপাতাল/iu;
-const SPECIALTY_ONLY_TAGS = new Set(["ophthalmology", "dentist", "dentistry", "veterinary"]);
+// Every mapped speciality is a narrow one (dental variants included:
+// "dental_oral_maxillo_facial_surgery", "paediatric_dentistry", …), so the
+// place is specialty-only. One general/maternal/paediatric speciality in
+// the list keeps it general care.
+const SPECIALTY_ONLY_TAG = /ophthalm|dent|orthodont|veterinary|dermatolog|cosmetic|aesthetic|physiotherap|rehabilitation|laser/iu;
 
 export type CategoryMatch = { kind: CareCategory; alsoKinds: CareCategory[]; kindInferred: boolean; specialtyOnly: boolean };
 
@@ -131,7 +135,7 @@ export function categoriesFromTags(tags: Record<string, string>): CategoryMatch 
   const maternalTag = specialities.some(part => MATERNAL_SPECIALITY.has(part));
   const specialtyOnly = !maternalTag && !GENERAL_CARE_NAME.test(name) &&
     (SPECIALTY_ONLY_NAME.test(name) ||
-      (specialities.length > 0 && specialities.every(part => SPECIALTY_ONLY_TAGS.has(part))));
+      (specialities.length > 0 && specialities.every(part => SPECIALTY_ONLY_TAG.test(part))));
   const also = new Set<CareCategory>();
   let inferred = false;
   const finish = (kind: CareCategory): CategoryMatch => {
@@ -210,13 +214,58 @@ export type DedupeFields = {
 const GENERIC_NAMES = new Set(["hospital", "clinic", "pharmacy", "doctor", "medical", "হাসপাতাল", "ক্লিনিক", "ফার্মেসি",
   "unnamed community-mapped place", "unnamed community-mapped healthcare place"]);
 function dedupeName(value: string): string {
-  return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // Split joined camelCase ("RedCrescent") before lower-casing, so it matches
+  // the spaced spelling of the same name.
+  return value.normalize("NFKC").replace(/([a-z])([A-Z])/g, "$1 $2").toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 function hasBengali(value: string): boolean { return /[\u0980-\u09ff]/.test(value); }
 const NAME_STOPWORDS = new Set(["hospital", "clinic", "pharmacy", "doctor", "medical", "centre", "center", "general",
-  "হাসপাতাল", "ক্লিনিক", "ফার্মেসি", "মেডিকেল", "সেন্টার", "জেনারেল", "the", "and", "of"]);
+  "college", "collage", "ltd", "limited", "pvt", "private", "হাসপাতাল", "ক্লিনিক", "ফার্মেসি", "মেডিকেল", "মেডিক্যাল",
+  "সেন্টার", "জেনারেল", "কলেজ", "লিমিটেড", "প্রাইভেট", "the", "and", "of", "ও", "এবং"]);
+// Spelling / script variants of the same name word, folded to one token so a
+// Bangla card and an English card of one place share a core name.
+const TOKEN_ALIASES: Record<string, string> = {
+  chittagong: "chattogram", comilla: "cumilla", barisal: "barishal", bogra: "bogura", jessore: "jashore",
+  metarnity: "maternity", materniti: "maternity",
+  "ম্যাটারনিটি": "maternity", "মেটারনিটি": "maternity", "মেটার্নিটি": "maternity", "ম্যাটার্নিটি": "maternity",
+  "ঢাকা": "dhaka", "চট্টগ্রাম": "chattogram", "কুমিল্লা": "cumilla", "বরিশাল": "barishal",
+  "ব্র্যাক": "brac", "ব্রাক": "brac", "হলি": "holy", "ফ্যামিলি": "family", "রেড": "red", "ক্রিসেন্ট": "crescent",
+  "গ্রিন": "green", "লাইফ": "life", "ইউনিভার্সাল": "universal",
+};
+/**
+ * The identity-bearing tokens of a name: generic care words ("hospital",
+ * "medical college", "Ltd", হাসপাতাল…) and a trailing address after a comma
+ * are dropped, variants folded, and initials joined ("M.A.G" → "mag").
+ * "Universal Medical College Hospital Ltd." and "Universal Medical College
+ * Hospital" therefore share the core {universal}; "Green Life College" and
+ * "Green Life Medical College Hospital, Bir Uttam…Road, Dhaka" share
+ * {green, life} as a subset.
+ */
+const coreTokenCache = new Map<string, Set<string>>();
+export function coreNameTokens(name: string): Set<string> {
+  const cached = coreTokenCache.get(name);
+  if (cached) return cached;
+  if (coreTokenCache.size > 20_000) coreTokenCache.clear();
+  const head = name.split(/[,;|]/)[0];
+  const raw = dedupeName(head).split(" ").filter(Boolean)
+    .map(token => TOKEN_ALIASES[token] ?? token)
+    .filter(token => !NAME_STOPWORDS.has(token));
+  const tokens: string[] = [];
+  let previousWasInitial = false;
+  for (const token of raw) {
+    // Join a run of single letters into one initials token ("M.A.G" → "mag"),
+    // never onto a real word ("City Hospital A" keeps "city").
+    if (token.length === 1 && previousWasInitial) tokens[tokens.length - 1] += token;
+    else tokens.push(token);
+    previousWasInitial = token.length === 1;
+  }
+  const core = new Set(tokens.filter(token => token.length > 1));
+  coreTokenCache.set(name, core);
+  return core;
+}
 function significantTokens(name: string): Set<string> {
-  return new Set(dedupeName(name).split(" ").filter(token => token.length > 2 && !NAME_STOPWORDS.has(token)));
+  return new Set([...coreNameTokens(name)].filter(token => token.length > 2));
 }
 function sharesNameToken(a: string[], b: string[]): boolean {
   const tokensB = new Set(b.flatMap(name => [...significantTokens(name)]));
@@ -231,37 +280,112 @@ function specificAddressSubset(a: string | null, b: string | null): boolean {
   const [shorter, longer] = tokensA.length <= tokensB.size ? [tokensA, tokensB] : [[...tokensB], new Set(tokensA)];
   return shorter.length >= 3 && shorter.some(t => /\d/.test(t)) && shorter.every(t => longer.has(t));
 }
+const phoneDigits = (phone: string | null) => phone?.replace(/\D/g, "").slice(-11) ?? "";
 /**
- * Conservative duplicate test. Two cards merge only when they are the same
- * kind (or cross-match through alsoKinds), within 60 m, AND share an identity
- * signal that distinct neighbours would not share:
- * - the same specific name in either language, or
- * - the same phone / specific street address together with a shared name
- *   token (a shared call-centre number or a shared building address alone
- *   never merges two differently named branches/facilities), or
- * - one pure-Bangla and one pure-Latin name at almost the same spot together
- *   with a shared phone or specific address (the Bangla+English double-map).
- * Same name in the same district is NOT enough: chains have branches.
+ * Evidence the two cards are DIFFERENT branches of one chain: both carry a
+ * phone and the numbers differ, or both carry a specific address and the
+ * addresses do not agree. A duplicate copy usually repeats the same phone /
+ * address or leaves one blank; a branch has its own.
+ */
+function conflictingIdentity(a: DedupeFields, b: DedupeFields): boolean {
+  const [phoneA, phoneB] = [phoneDigits(a.phone), phoneDigits(b.phone)];
+  if (phoneA.length >= 9 && phoneB.length >= 9 && phoneA !== phoneB) return true;
+  if (a.address && b.address && a.kind !== "pharmacy" && b.kind !== "pharmacy") {
+    const tokensA = new Set(dedupeName(a.address).split(" ").filter(t => t.length > 2));
+    const tokensB = new Set(dedupeName(b.address).split(" ").filter(t => t.length > 2));
+    const shared = [...tokensA].filter(t => tokensB.has(t)).length;
+    const specific = (tokens: Set<string>) => [...tokens].some(t => /\d/.test(t));
+    if (specific(tokensA) && specific(tokensB) && shared === 0) return true;
+  }
+  return false;
+}
+function genericNameTokens(name: string): Set<string> {
+  return new Set(dedupeName(name.split(/[,;|]/)[0]).split(" ")
+    .filter(token => NAME_STOPWORDS.has(token)));
+}
+/**
+ * How strongly two names say "same place": 2 core-equal, 1 core-subset, 0 no.
+ * A one-token core ("dhaka" in "Dhaka Medical College Hospital", where every
+ * other word is generic) is not an identity by itself — "Dhaka Hospital" is
+ * a different place — so it only agrees when the generic words also mostly
+ * agree ("Chittagong Medical College" / "Chattogram Medical College
+ * Hospital", "Universal Medical College Hospital Ltd." / "…Hospital").
+ * An identical full name always agrees.
+ */
+export function coreNamesAgree(nameA: string, nameB: string): number {
+  if (/^unnamed/i.test(nameA.trim()) || /^unnamed/i.test(nameB.trim()) ||
+      GENERIC_NAMES.has(dedupeName(nameA)) || GENERIC_NAMES.has(dedupeName(nameB))) return 0;
+  if (dedupeName(nameA) === dedupeName(nameB)) return 2;
+  const [coreA, coreB] = [coreNameTokens(nameA), coreNameTokens(nameB)];
+  if (!coreA.size || !coreB.size) return 0;
+  // Joined/spaced spelling of one name ("EverCare"/"Evercare",
+  // "RedCrescent"/"Red Crescent") is the same core.
+  if (coreA.size !== coreB.size && [...coreA].join("") === [...coreB].join("") &&
+      [...coreA].join("").length >= 6) return 2;
+  const [smaller, larger] = coreA.size <= coreB.size ? [coreA, coreB] : [coreB, coreA];
+  if (![...smaller].every(token => larger.has(token))) return 0;
+  if (smaller.size === 1 && [...smaller][0].length < 4) return 0;
+  if (coreA.size === coreB.size) {
+    if (coreA.size >= 2) return 2;
+    const [genericA, genericB] = [genericNameTokens(nameA), genericNameTokens(nameB)];
+    const shared = [...genericA].filter(token => genericB.has(token)).length;
+    return shared >= 2 ? 2 : 0;
+  }
+  // Subset: the extra tokens are an address / descriptor tail, so the
+  // shorter core must still carry most of the longer one.
+  return smaller.size >= 2 && smaller.size / larger.size >= 0.5 ? 1 : 0;
+}
+function coreNameMatch(namesA: string[], namesB: string[]): number {
+  let best = 0;
+  for (const nameA of namesA) for (const nameB of namesB) {
+    best = Math.max(best, coreNamesAgree(nameA, nameB));
+    if (best === 2) return best;
+  }
+  return best;
+}
+/**
+ * Duplicate test. The same real place is often mapped two or three times —
+ * a node on the gate, a way around the building, a Bangla card beside an
+ * English one — with name variants ("…Ltd.", "…and Hospital", "RedCrescent",
+ * an address glued after a comma) and points a few hundred metres apart on
+ * one campus. Cards merge when the core name agrees (see coreNameTokens)
+ * within a distance that identity strength allows, and nothing says they
+ * are different branches (conflicting phone/address never merges):
+ * - core-equal names: up to 1 km for hospital/clinic/maternity/midwife
+ *   (campus copies), 60 m for pharmacy/doctor (same-name shops/chambers
+ *   are common neighbours);
+ * - core-subset names: up to 300 m;
+ * - the same phone / specific address with a shared name token: 300 m;
+ * - one pure-Bangla and one pure-Latin name with a shared phone/address.
+ * Kinds cross-match among hospital/clinic/maternity/midwife for a core-equal
+ * name (one place tagged clinic on one card, maternity on another), but a
+ * pharmacy/doctor card never merges into a facility card on name alone.
+ * Same name far apart is a branch and stays.
  */
 export function isSamePlace(a: DedupeFields, b: DedupeFields): boolean {
-  const kindMatch = a.kind === b.kind ||
-    (a.alsoKinds?.includes(b.kind) ?? false) || (b.alsoKinds?.includes(a.kind) ?? false);
-  if (!kindMatch) return false;
   const distanceKm = distanceInKm(a, b);
-  if (distanceKm > 0.06) return false;
+  if (distanceKm > 1) return false;
   const namesA = [a.name, a.nameBn].filter((n): n is string => Boolean(n));
   const namesB = [b.name, b.nameBn].filter((n): n is string => Boolean(n));
-  const normalizedA = namesA.map(dedupeName);
-  const normalizedB = namesB.map(dedupeName);
-  if (normalizedA.some(n => n.length > 3 && !GENERIC_NAMES.has(n) && normalizedB.includes(n))) return true;
-  const digits = (phone: string | null) => phone?.replace(/\D/g, "").slice(-11) ?? "";
-  const samePhone = distanceKm <= 0.03 && digits(a.phone).length >= 9 && digits(a.phone) === digits(b.phone);
+  const facilityKinds: CareCategory[] = ["hospital", "clinic", "maternity", "midwife"];
+  const kindMatch = a.kind === b.kind ||
+    (a.alsoKinds?.includes(b.kind) ?? false) || (b.alsoKinds?.includes(a.kind) ?? false);
+  const crossFacility = facilityKinds.includes(a.kind) && facilityKinds.includes(b.kind);
+  if (!kindMatch && !crossFacility) return false;
+  if (conflictingIdentity(a, b)) return false;
+  const core = coreNameMatch(namesA, namesB);
+  const smallKind = a.kind === "pharmacy" || a.kind === "doctor" || b.kind === "pharmacy" || b.kind === "doctor";
+  if (core === 2 && (kindMatch || crossFacility) &&
+      distanceKm <= (smallKind ? 0.06 : 1)) return true;
+  if (core === 1 && kindMatch && distanceKm <= 0.3) return true;
+  if (distanceKm > 0.3) return false;
+  const samePhone = phoneDigits(a.phone).length >= 9 && phoneDigits(a.phone) === phoneDigits(b.phone);
   // Address alone never merges pharmacies/doctors: many distinct shops share
   // one market or building address.
   const sameAddress = a.kind !== "pharmacy" && a.kind !== "doctor" &&
     b.kind !== "pharmacy" && b.kind !== "doctor" && specificAddressSubset(a.address, b.address);
   if ((samePhone || sameAddress) && sharesNameToken(namesA, namesB)) return true;
-  if (distanceKm <= 0.03 && (samePhone || sameAddress)) {
+  if ((samePhone || sameAddress) && kindMatch) {
     const pureBangla = (name: string) => hasBengali(name) && !/[a-z]/i.test(name);
     const pureLatin = (name: string) => !hasBengali(name) && /[a-z]/i.test(name);
     const named = (name: string) => dedupeName(name).split(" ").filter(Boolean).length >= 2 &&
@@ -283,13 +407,16 @@ export function dedupePlaces<T>(
 ): T[] {
   const kept: T[] = [];
   const buckets = new Map<string, number[]>();
+  // ~1.1 km cells with the 8 neighbours cover the widest duplicate distance
+  // isSamePlace allows (1 km campus copies), not just the old 60 m.
+  const cell = 0.01;
   for (const item of items) {
     const f = fields(item);
     if (!f) { kept.push(item); continue; }
     let duplicateIndex = -1;
     for (let dLat = -1; dLat <= 1 && duplicateIndex < 0; dLat++) {
       for (let dLon = -1; dLon <= 1; dLon++) {
-        const key = `${Math.floor(f.lat / 0.001) + dLat}:${Math.floor(f.lon / 0.001) + dLon}`;
+        const key = `${Math.floor(f.lat / cell) + dLat}:${Math.floor(f.lon / cell) + dLon}`;
         for (const index of buckets.get(key) ?? []) {
           const other = fields(kept[index]);
           if (other && isSamePlace(f, other)) { duplicateIndex = index; break; }
@@ -298,7 +425,7 @@ export function dedupePlaces<T>(
       }
     }
     if (duplicateIndex < 0) {
-      const key = `${Math.floor(f.lat / 0.001)}:${Math.floor(f.lon / 0.001)}`;
+      const key = `${Math.floor(f.lat / cell)}:${Math.floor(f.lon / cell)}`;
       buckets.set(key, [...(buckets.get(key) ?? []), kept.length]);
       kept.push(item);
     } else if (richness(item) > richness(kept[duplicateIndex])) {

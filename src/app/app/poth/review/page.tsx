@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PothAccessReviewer } from "@/features/poth/PothAccessReviewer";
+import { PothFacilityClaim } from "@/features/poth/PothFacilityClaim";
 import { getPothPlace } from "@/features/poth/discoveryStore";
-import { pothReviewerStatus } from "@/features/poth/reviewer-access";
+import { pothReviewPageAccess } from "@/features/poth/reviewer-access";
 
 export const metadata: Metadata = {
   title: "প্রবেশ-তথ্য যাচাই | পথ · Access evidence review | Poth",
@@ -10,20 +11,22 @@ export const metadata: Metadata = {
 };
 
 /**
- * Reviewer page. Membership comes from the database list, not the account
- * role. Note: this route sits inside the mother shell (/app layout), so a
- * supporter/provider reviewer reaches the form through /account/poth instead;
- * moving this page under /account needs a shell decision outside Poth.
+ * Review/claim page. Reviewer membership comes from the database list, not
+ * the account role; a provider account can claim/edit/withdraw a facility
+ * here even when it is not a reviewer, and only the reviewer parts stay
+ * reviewer-only. Note: this route sits inside the mother shell (/app
+ * layout), so a supporter/provider reaches the form through /account/poth
+ * instead; moving this page under /account needs a shell decision outside Poth.
  */
 export default async function PothReviewPage({ searchParams }: { searchParams: Promise<{ place?: string }> }) {
-  const status = await pothReviewerStatus();
+  const status = await pothReviewPageAccess();
   const { place } = await searchParams;
   const valid = typeof place === "string" && /^(?:dghs|node|way|relation)\/[A-Za-z0-9_-]{1,80}$/.test(place);
   const facility = valid ? getPothPlace(place) : null;
   return <section className="mx-auto grid max-w-2xl gap-4 py-4">
     <h1 className="text-2xl font-bold">পথ: প্রবেশ-তথ্য যাচাই · Poth access evidence review</h1>
     <Link href="/app/poth" className="pro-link">পথে ফিরুন · Return to Poth</Link>
-    {!status.reviewer ? (
+    {!status.reviewer && !status.provider ? (
       <p role="status">
         {status.reason === "not-reviewer"
           ? "আপনার অ্যাকাউন্ট পথের যাচাইকারীর তালিকায় নেই, তাই যাচাইয়ের ফর্ম দেখানো হচ্ছে না। যাচাইকারী হতে হলে ডাটাবেস প্রশাসককে আপনার অ্যাকাউন্ট তালিকায় যোগ করতে হবে। · Your account is not listed as a Poth access reviewer, so the review form is not shown. A database administrator must add your account to the reviewer list."
@@ -35,7 +38,9 @@ export default async function PothReviewPage({ searchParams }: { searchParams: P
       facility ? (
         <>
           <p>জায়গা · Facility: <strong>{facility.nameBn ?? facility.name}</strong> ({place})</p>
-          <PothAccessReviewer facilityId={place} facilityName={facility.nameBn ?? facility.name} />
+          {status.reviewer
+            ? <PothAccessReviewer facilityId={place} facilityName={facility.nameBn ?? facility.name} />
+            : <PothFacilityClaim facilityId={place} facilityName={facility.nameBn ?? facility.name} />}
         </>
       ) : (
         <p role="status">
@@ -44,7 +49,7 @@ export default async function PothReviewPage({ searchParams }: { searchParams: P
         </p>
       )
     ) : (
-      <p>যাচাইয়ের জন্য পথ থেকে একটি জায়গা বাছুন। · Open a facility in Poth to select it for review.</p>
+      <p>যাচাই বা সেবাকেন্দ্র দাবির জন্য পথ থেকে একটি জায়গা বাছুন। · Open a facility in Poth to select it for review or a facility claim.</p>
     )}
   </section>;
 }
