@@ -528,6 +528,22 @@ export function VoiceDictationButton({
     setConsentPrompt(false);
     focusTargetRef?.current?.focus();
   };
+  // Escape must dismiss the consent/failure prompt wherever focus is:
+  // after tapping বলুন focus stays on the mic button, outside the panel,
+  // so a panel-local key handler never sees the key.
+  useEffect(() => {
+    if (!consentPrompt && !needsRemote && !offerRecorder) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setNeedsRemote(false);
+      setOfferRecorder(false);
+      setConsentPrompt(false);
+      focusTargetRef?.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [consentPrompt, needsRemote, offerRecorder, focusTargetRef]);
   const consentPanel = consentPrompt ? (
     <div
       role="alertdialog"
