@@ -261,6 +261,7 @@ export function BartaChatStarter({
   const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[] | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
   const [deletingConversation, setDeletingConversation] = useState<string | null>(null);
+  const [historyDeleteNotice, setHistoryDeleteNotice] = useState("");
   const conversation = useRef<string | null>(null);
   const savedRequest = useRef<{ key: string; text: string; language: string } | null>(null);
   const loadHistory = useCallback(async (signal?: AbortSignal) => {
@@ -663,6 +664,8 @@ export function BartaChatStarter({
     setPrefillDone(true);
     void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text);
     // submit is re-created each render; the latest closure is what we want.
+    // webConsent must be a dependency: without it a chip tap after she
+    // toggles internet search off could send the stale captured consent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs, webConsent, siteLanguage]);
 
@@ -729,6 +732,7 @@ export function BartaChatStarter({
     // Optimistic: the row leaves at once; a failure puts it back and
     // says honestly that nothing was deleted.
     setDeletingConversation(id);
+    setHistoryDeleteNotice("");
     setSavedTurns(turnsNow => turnsNow?.filter(turn => turn.conversation_id !== id) ?? turnsNow);
     if (wasOpen) {
       conversation.current = null;
@@ -748,12 +752,12 @@ export function BartaChatStarter({
       });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) throw new Error(readErrorMessage(body));
-      setHistoryNotice(bn ? "কথোপকথনটি মুছে ফেলা হয়েছে।" : "Conversation deleted.");
+      setHistoryDeleteNotice(bn ? "কথোপকথনটি মুছে ফেলা হয়েছে।" : "Conversation deleted.");
     } catch {
       setSavedTurns(previous);
       await loadHistory();
       // After the refetch, so its notice-clearing cannot erase this.
-      setHistoryNotice(bn
+      setHistoryDeleteNotice(bn
         ? "মুছে ফেলা যায়নি। কথোপকথনটি আগের মতোই আছে।"
         : "Could not delete. The conversation is still saved.");
     } finally {
@@ -771,7 +775,7 @@ export function BartaChatStarter({
         <ul className={workspaceStyles.plainList}>
           {recentConversations.map(turn => (
             <li key={turn.conversation_id}>
-              <button type="button" className={workspaceStyles.historyRow} disabled={busy || deletingConversation === turn.conversation_id} onClick={() => openConversation(turn.conversation_id)}>
+              <button type="button" className={workspaceStyles.historyRow} style={{ flex: "1 1 auto", minWidth: 0 }} disabled={busy || deletingConversation === turn.conversation_id} onClick={() => openConversation(turn.conversation_id)}>
                 <History size={16} aria-hidden="true" />
                 <span><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleDateString(siteLanguage === "bn" ? "bn-BD" : "en", { dateStyle: "medium" })}</time> · <span lang={turn.language}>{turn.question.slice(0, 80)}</span></span>
               </button>
@@ -779,7 +783,9 @@ export function BartaChatStarter({
                 disabled={busy || deletingConversation !== null}
                 aria-label={siteLanguage === "bn" ? `সংরক্ষিত কথোপকথন মুছুন: ${turn.question.slice(0, 80)}` : `Delete saved conversation: ${turn.question.slice(0, 80)}`}
                 onClick={() => void deleteConversation(turn.conversation_id, turn.question.slice(0, 80))}>
-                <Trash2 size={16} aria-hidden="true" />{siteLanguage === "bn" ? "মুছুন" : "Delete"}
+                <Trash2 size={16} aria-hidden="true" />{deletingConversation === turn.conversation_id
+                  ? (siteLanguage === "bn" ? "মোছা হচ্ছে…" : "Deleting…")
+                  : (siteLanguage === "bn" ? "মুছুন" : "Delete")}
               </button>
             </li>
           ))}
@@ -789,6 +795,7 @@ export function BartaChatStarter({
           ? (siteLanguage === "bn" ? "এখনও কোনো কথোপকথন রাখা হয়নি।" : "No saved conversations yet.")
           : (siteLanguage === "bn" ? "ইতিহাস আনা হচ্ছে…" : "Loading history…")}</p>
       )}
+      {historyDeleteNotice && <p role="status">{historyDeleteNotice}</p>}
       {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
     </div>
   ) : null;

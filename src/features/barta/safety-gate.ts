@@ -37,13 +37,17 @@ const fixedMessages = {
     en: "I’m sorry this is happening. If you’re in immediate danger, call 999, or 109 for women and children help. Get to a safer place if you can. If it’s safe to do so, tell a trusted person or a health worker privately.",
     bn: "আপনার সঙ্গে এমন হচ্ছে শুনে দুঃখিত। এখন বিপদে থাকলে ৯৯৯-এ কল করুন, অথবা নারী ও শিশু সহায়তায় ১০৯-এ কল করুন। সম্ভব হলে নিরাপদ জায়গায় যান। নিরাপদ হলে বিশ্বস্ত কাউকে বা স্বাস্থ্যকর্মীকে একান্তে জানান।",
   },
+  // 999 stays primary; Kaan Pete Roi (09612-119911, daily 3pm-3am, not
+  // 24/7, cost not claimed) is the secondary listening helpline, placed
+  // before the last sentence and kept short so the pipeline's 500-char
+  // slice (weeks + "bad mother" prefixes included) can never cut it.
   crisis_support: {
-    en: "Call 999 now, or go to the nearest emergency department — please do not stay alone; ask someone you trust to stay with you. I am with you. For support you can also call 16122 or 16263. If you might hurt yourself or your baby, seek emergency help now.",
-    bn: "এখনই ৯৯৯-এ কল করুন বা নিকটস্থ হাসপাতালের জরুরি বিভাগে যান আপা — একা থাকবেন না, বিশ্বাস করেন এমন কাউকে পাশে থাকতে বলুন। আমি আপনার পাশে আছি। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরেও কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
+    en: "I’m sorry you’re going through this — you don’t have to face it alone. Please don’t stay alone: ask someone you trust to stay with you, and call 999 or go to the nearest emergency department now. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, seek emergency help now.",
+    bn: "এমন কঠিন সময়ের মধ্যে দিয়ে যাচ্ছেন শুনে খুব দুঃখিত আপা — আমি আপনার পাশে আছি, একা থাকবেন না। বিশ্বাসের কাউকে এখনই পাশে থাকতে বলুন, আর ৯৯৯-এ কল করুন বা নিকটস্থ জরুরি বিভাগে এখনই যান। কথা শোনার কান পেতে রই: 09612-119911, প্রতিদিন বিকেল ৩টা–রাত ৩টা। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরেও কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
   },
   mental_health_support: {
-    en: "A health professional can help you talk through how you’re feeling during pregnancy or after birth. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, call 999 or seek emergency help now.",
-    bn: "গর্ভাবস্থায় বা সন্তান জন্মের পর আপনার অনুভূতি নিয়ে একজন স্বাস্থ্যকর্মীর সঙ্গে কথা বলতে পারেন। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরে কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে এখনই ৯৯৯-এ কল করুন বা জরুরি সহায়তা নিন।",
+    en: "A health professional can help you talk through how you’re feeling during pregnancy or after birth. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, call 999 or seek emergency help now.",
+    bn: "গর্ভাবস্থায় বা সন্তান জন্মের পর আপনার অনুভূতি নিয়ে একজন স্বাস্থ্যকর্মীর সঙ্গে কথা বলতে পারেন। কথা শোনার কান পেতে রই: 09612-119911, প্রতিদিন বিকেল ৩টা–রাত ৩টা। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরে কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে ৯৯৯-এ কল করুন বা এখনই জরুরি সহায়তা নিন।",
   },
   outside_education_scope: {
     en: "Barta can help with general maternal-health information from its sources. For advice about your own care, please speak with a qualified health professional. You can also ask a general question here.",

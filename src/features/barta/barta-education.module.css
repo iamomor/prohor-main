@@ -1589,7 +1589,6 @@ details.sources[open] > summary {
   color: var(--pro-muted);
   font-size: 0.78rem;
 }
-.wTrace a,
 .wLink {
   color: var(--pro-primary);
   font-weight: 600;
@@ -2161,6 +2160,9 @@ details.sources[open] > summary {
   border-radius: 24px;
   box-shadow: var(--pro-shadow-1), 0 18px 48px -24px color-mix(in srgb,var(--pro-text) 28%,transparent);
 }
+/* Empty welcome only: leave room for the page header, title and tabs, so the question box is on the
+   first screen. A conversation or the open picture board gets the taller window above. */
+.wChat:where(:has(.wWelcome):not(:has(.wTray[data-open]))) { height: clamp(480px, calc(100svh - 310px), 980px); }
 .wHead { padding: .75rem 1rem .75rem 1.1rem; gap: .8rem; flex-wrap: nowrap; }
 .wWho { flex: 1; min-width: 0; gap: .8rem; }
 .wWho > div { min-width: 0; }
@@ -2339,11 +2341,18 @@ details.sources[open] > summary {
    the tile grid scroll instead. */
 .wTrayBody [data-aac="sentence"] { flex: none; min-height: 0; max-height: none; overflow: visible; margin-bottom: 0; }
 .wTrayBody [data-aac="categories"] { flex: none; min-width: 0; }
-.wTrayBody [data-aac="tiles"] { flex: 1; min-height: 11rem; overflow-y: auto; align-content: start; scrollbar-width: thin; padding-bottom: .25rem; }
+/* Floor of 11rem keeps at least one full 88px tile row (plus the next
+   row's start) visible and tappable even when the sentence box and tabs
+   take their full height; the grid scrolls internally beyond that. */
+.wTrayBody [data-aac="tiles"] { flex: 1; min-height: 11rem; overflow-y: auto; align-content: start; scrollbar-width: thin; padding-bottom: .25rem; overscroll-behavior: contain; }
 .wTrayBody [data-aac="sentence-actions"] > button:first-child { border: 1px solid var(--w-line); background: var(--pro-elevated); border-radius: 999px; font-weight: 500; }
 
-.wTrayBody [data-aac="categories"] [role="tablist"] { padding: .25rem; background: var(--pro-surface); border-radius: 16px; }
-.wTrayBody [data-aac="categories"] [role="tab"] { flex: 1 0 auto; justify-content: center; padding-inline: .65rem; border-color: transparent; background: transparent; }
+/* Tabs wrap (the AACComposer default) instead of clipping off the tray's
+   right edge in a narrow card: every category stays visible and tappable
+   with no horizontal scrolling. Same pills, same order. */
+.wTrayBody [data-aac="categories"] [role="tablist"] { padding: .25rem; background: var(--pro-surface); border-radius: 16px; flex-wrap: wrap; max-width: 100%; }
+.wTrayBody [data-aac="categories"] [role="tab"] { flex: 1 1 auto; min-width: 0; justify-content: center; padding-inline: .65rem; border-color: transparent; background: transparent; }
+.wTrayBody [data-aac="categories"] [role="tab"] > span { min-width: 0; overflow-wrap: anywhere; }
 .wTrayBody [data-aac="categories"] [role="tab"][aria-selected="true"] { background: var(--pro-elevated); color: var(--pro-primary); border-color: transparent; }
 .wTrayBody [data-aac="tiles"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wTrayBody [data-aac="tiles"] > button { display: flex; flex-direction: row; justify-content: start; gap: .6rem; min-height: 88px; padding: .6rem .7rem; text-align: start; border-radius: 18px; }
@@ -2369,6 +2378,10 @@ details.sources[open] > summary {
   color: var(--pro-text);
   animation: bartaSheetIn .4s cubic-bezier(.2,.8,.2,1) both;
 }
+/* Board sheet gets a definite height (the menu sheet stays content-sized):
+   with only max-height, the tile grid's flex sizing was indefinite and
+   could collapse on phones. */
+.mobileSheet[open]:has(.wTray[data-open]) { height: 92dvh; }
 .mobileSheet::before { content: ""; flex: none; width: 40px; height: 5px; border-radius: 4px; background: var(--pro-border); margin: 0 auto; }
 .mobileSheet::backdrop { background: color-mix(in srgb, var(--pro-text) 45%, transparent); }
 @keyframes bartaSheetIn { from { transform: translateY(100%); } }
@@ -2385,6 +2398,7 @@ details.sources[open] > summary {
 .mobileMenu select { min-height: 44px; max-width: 100%; padding-inline: .55rem; border: 1px solid var(--pro-border); border-radius: 12px; }
 .mobileMenu > a { display: flex; align-items: center; min-height: 44px; color: var(--pro-primary); }
 .mobileSheet .wTray[data-open] { flex: 1 1 auto; min-height: 0; }
+.mobileSheet .wTrayBody { flex: 1 1 auto; min-height: 0; }
 .mobileSheet .wTrayHead h2 small { display: block; }
 .mobileSheet .wTrayClose { display: grid; place-items: center; width: 44px; padding: 0; border: 0; }
 .mobileSheet .wTrayBody > section { gap: .6rem; }

@@ -161,8 +161,15 @@ export const currentApiContracts = {
   },
   "DELETE /api/barta/history": {
     source: "src/app/api/barta/history/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "confirmed-user",
+    // Own-conversation delete only (user_id filter + RLS delete policy from
+    // migration 20261225010000); idempotent count 0, honest 503 until the
+    // migration is applied.
     request: z.strictObject({ conversationId: z.uuid() }),
-    responses: { 200: z.strictObject({ deleted: z.literal(true), conversationId: z.uuid(), count: z.number().int().nonnegative() }), 400: z.strictObject({ code: z.literal("invalid-conversation"), message: z.string() }), 401: z.strictObject({ code: z.literal("session-required"), message: z.string() }), 403: z.strictObject({ code: z.literal("request-rejected"), message: z.string() }), 503: z.strictObject({ code: z.enum(["session-required", "history-delete-not-available", "history-unavailable"]), message: z.string() }) },
+    responses: { 200: z.strictObject({ deleted: z.literal(true), conversationId: z.uuid(), count: z.number().int().min(0) }),
+      400: z.strictObject({ code: z.literal("invalid-conversation"), message: z.string() }),
+      401: z.strictObject({ code: z.literal("session-required"), message: z.string() }),
+      403: z.strictObject({ code: z.literal("request-rejected"), message: z.string() }),
+      503: z.strictObject({ code: z.enum(["session-required", "history-delete-not-available", "history-unavailable"]), message: z.string() }) },
   },
   "GET /api/module-drafts": {
     source: "src/app/api/module-drafts/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",

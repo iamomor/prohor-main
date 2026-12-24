@@ -14,8 +14,8 @@ const educationCss = read("src/features/barta/barta-education.module.css");
 const workspaceCss = read("src/features/barta/barta-workspace.module.css");
 
 test("selector AI runs only with explicit web consent, and the toggle says so", () => {
-  assert.match(route, /select: webConsent === true \? getBartaGlobalSelector\(\) : undefined/);
-  assert.doesNotMatch(route, /select: getBartaGlobalSelector\(\),/);
+  assert.match(route, /select: webConsent === true \? getBartaGlobalSelector\(true\) : undefined/);
+  assert.doesNotMatch(route, /select: getBartaGlobalSelector\(/);
   assert.match(starter, /Question may go to AI matching\/web search/);
   assert.match(starter, /When off, only the dataset is searched/);
   // Chip sends must see the current consent and site language.

@@ -240,14 +240,15 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
             <h2 id="barta-help-title" className={styles.railHead}>{t.help}</h2>
             {help}
           </section>
-          <div className={styles.guide}>
-            <h2 className={styles.guideTitle}>{t.guide}</h2>
+          <details className={styles.guide}>
+            <summary className={styles.guideTitle}>{t.guide}</summary>
             <p>{language === "bn" ? "প্রশ্ন লিখুন, মুখে বলুন বা ছবি বেছে নিন। তথ্যের সূত্র দেখতে উত্তরের নিচে ‘উৎস’ খুলুন।" : "Type, speak or choose pictures to ask a question. Open “Sources” below the answer to see where the information comes from."}</p>
             <div ref={setGuideEl} />
-          </div>
-          <section>
+          </details>
+          {/* Phones hide the header pill, so this is their only way to share a stage; wider screens never show both. */}
+          <section className={styles.stagePhone}>
             <h2 className={styles.railHead}>{lang === "bn" ? "আপনার ধাপ" : "Your stage"}</h2>
-            <Link className={styles.railLink} href="/accessibility#context-wallet"><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.railLink} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
         </aside>
       </div>

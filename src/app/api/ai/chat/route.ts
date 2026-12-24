@@ -127,10 +127,10 @@ async function answerRequest(request: Request) {
       followUpContext,
       knowledge,
       retentionMode: retention.mode,
-      // The selector is an external AI service: her question may go to it
-      // only when she explicitly turned internet/AI help on for this tab.
-      // Without that consent the reviewed dataset alone answers.
-      select: webConsent === true ? getBartaGlobalSelector() : undefined,
+      // Dataset-selection AI is behind the same consent as web answers:
+      // consent off (or absent) means no question text to Gemini/OpenRouter,
+      // only deterministic dataset matching. Server-side, whatever the client sent.
+      select: webConsent === true ? getBartaGlobalSelector(true) : undefined,
       shadow: retention.mode === "ephemeral" ? getBartaShadowObserver(corpusRevision, after) : undefined,
       onBeforeKnowledge: async () => {
         const retryAfter = await getBartaChatRetryAfter(request);

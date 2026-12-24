@@ -366,14 +366,15 @@
 .helpList a { padding: .6rem 0; border-bottom: 1px solid color-mix(in srgb,var(--pro-border) 45%,transparent); border-radius: 0; }
 .helpText small { font-size: .8rem; }
 .helpIcon { width: 34px; height: 34px; border-radius: 10px; }
-.guide { padding: 1rem; border-radius: 16px; background: var(--pro-surface); }
-@container (min-width: 58rem) { .grid { grid-template-columns: minmax(0,1fr) 18.75rem; } }
+.guide { padding: .3rem 1rem; border-radius: 16px; background: var(--pro-surface); }
+@container (min-width: 58rem) { .grid { grid-template-columns: minmax(0,1fr) 16rem; } }
 @container (max-width: 40rem) { .workspace .header .title { font-size: 1.5rem; } .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; } .tab { flex: none; } .panel { padding: 1rem; } }
 @container (max-width: 40rem) { .tab:focus-visible { outline-offset: -2px; } }
-.mobileBack { display: none; }
+.mobileBack, .stagePhone { display: none; }
 
 @media (max-width: 40rem) {
   .workspace > .tabs, .workspace > .header > .stage { display: none; }
+  .stagePhone { display: block; }
   .workspace > .header > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mobileBack { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin-bottom: .65rem; color: var(--pro-primary); font-weight: 600; }
   .publicHeader > div > a { min-width: 0; max-width: 100%; }
@@ -390,7 +391,7 @@
   }
 }
 
-.workspace .guideTitle { font-family: var(--pro-font-body); font-size: .92rem; font-weight: 700; line-height: 1.6; }
+.workspace .guideTitle { min-height: 44px; align-content: center; cursor: pointer; font-family: var(--pro-font-body); font-size: .92rem; font-weight: 700; line-height: 1.6; }
 .guide > p { margin: .3rem 0 .7rem; color: var(--pro-muted); font-size: .88rem; }
 .workspace .panel > h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 .8rem; }
 .panelIntro { margin: 0 0 .9rem; }
