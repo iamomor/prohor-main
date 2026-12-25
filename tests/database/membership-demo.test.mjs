@@ -39,9 +39,11 @@ test("membership migration has a locked definer and restricted grants", async ()
   assert.ok(rows.every(row => row.relrowsecurity && !row.client));
 });
 
-test("demo is owner scoped, role checked and unavailable without enrollment", async () => {
+test("demo is owner scoped and role checked, with no allowlist gate", async () => {
   await assert.rejects(rpc("missing", "mother", "activate", "mother_plus", true, "anon"), { code: "42501" });
-  await assert.rejects(rpc("other", "mother", "activate", "mother_plus", true), { code: "42501" });
+  // "other" is an approved mother who was never enrolled: open demo allows her.
+  assert.equal((await rpc("other", "mother", "activate", "mother_plus", true)).record.planId, "mother_plus");
+  await rpc("other", "mother", "downgrade");
   await assert.rejects(rpc("mother", "doctor", "activate", "doctor_pro", true), { code: "42501" });
   await assert.rejects(rpc("pending", "doctor", "activate", "doctor_pro", true), { code: "42501" });
   await assert.rejects(rpc("mother", "mother", "activate", "mother_plus", false), { code: "22023" });
@@ -52,7 +54,7 @@ test("demo is owner scoped, role checked and unavailable without enrollment", as
   await assert.rejects(asUser("other", tx => tx.query("insert into public.membership_demo_accounts values ($1)", [ids.other])), { code: "42501" });
 });
 
-test("one 24-hour demo is persisted, repeatable without extension, and downgrade preserves records", async () => {
+test("24-hour demo is persisted, idempotent, switchable, re-triable after downgrade, records preserved", async () => {
   const record = await asUser("mother", async tx => (await tx.query(
     "insert into public.pregnancy_records(label) values ('Synthetic membership QA') returning id",
   )).rows[0].id);
@@ -60,12 +62,14 @@ test("one 24-hour demo is persisted, repeatable without extension, and downgrade
   assert.deepEqual(repeat.record, first.record);
   assert.equal(Date.parse(first.record.expiresAt) - Date.parse(first.record.startsAt), 86_400_000);
   assert.equal(resolveMembership("mother", await rpc("mother", "mother")).entitlement, "mother-premium");
-  assert.equal((await rpc("other", "mother", "downgrade")).record, null);
+  assert.equal((await rpc("other", "mother", "downgrade")).record.status, "ended");
   assert.equal((await rpc("mother", "mother")).record.status, "active");
-  await assert.rejects(rpc("mother", "mother", "activate", "motherhood_pass", true), { code: "PT409" });
+  assert.equal((await rpc("mother", "mother", "activate", "motherhood_pass", true)).record.planId, "motherhood_pass");
   assert.equal(resolveMembership("mother", await rpc("mother", "mother", "downgrade")).planId, "mother_free");
   assert.equal((await rpc("mother", "mother", "downgrade")).record.status, "ended");
-  await assert.rejects(rpc("mother", "mother", "activate", "care_pass", true), { code: "PT409" });
+  // Return to Free is not the end: she can try the demo again.
+  assert.equal((await rpc("mother", "mother", "activate", "care_pass", true)).record.status, "active");
+  await rpc("mother", "mother", "downgrade");
   assert.equal(await asUser("mother", async tx => (await tx.query("select id from public.pregnancy_records where id=$1", [record])).rows[0]?.id), record);
   assert.equal(await asUser("doctor", async tx => (await tx.query("select id from public.pregnancy_records where id=$1", [record])).rows.length), 0);
 });
@@ -74,7 +78,7 @@ test("database time enforces expiry and approved doctors retain their original a
   await db.query(`insert into public.account_demo_memberships(user_id,audience,plan_id,starts_at,expires_at)
       values ($1,'mother','mother_plus',now()-interval '25 hours',now()-interval '1 hour')`, [ids.expired]);
   assert.equal(resolveMembership("mother", await rpc("expired", "mother")).status, "expired");
-  await assert.rejects(rpc("expired", "mother", "activate", "mother_plus", true), { code: "PT409" });
+  assert.equal((await rpc("expired", "mother", "activate", "mother_plus", true)).record.status, "active");
   const original = (await db.query("select status,kinds from public.provider_applications where user_id=$1", [ids.doctor])).rows[0];
   const result = await rpc("doctor", "doctor", "activate", "doctor_pro", true);
   assert.equal(resolveMembership("doctor", result).entitlement, "doctor-admin");

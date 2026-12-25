@@ -14,6 +14,7 @@ import { PothFind, readNeeds, type UpdatePothUrl } from "./PothFind";
 import { CallScript, ComparePlaces, phoneHref, PlaceDetail, placeName, PlaceRow, RoleActions, usePothEvidence } from "./PothPlace";
 import { PothPlan, type PothPreviousVisit } from "./PothPlan";
 import { PersonalOrganizer } from "./PersonalOrganizer";
+import { visitSteps } from "./PothVisitPreparation";
 import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { adoptLegacyPothDeviceData } from "./poth-device-storage";
@@ -831,7 +832,9 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
           <a className="pro-btn pro-btn-secondary" href="/app/bondhon#doctor-invitations">{t("Invite your doctor through Bondhon", "বন্ধনের মাধ্যমে আপনার চিকিৎসককে আমন্ত্রণ জানান")}</a>
           <a className="pro-btn pro-btn-secondary" href="/app/account#care-benefits">{t("Explore consultation savings", "পরামর্শের খরচে সম্ভাব্য সাশ্রয় দেখুন")}</a>
         </div>
-        <PersonalOrganizer account={account} />
+        <PersonalOrganizer account={account}
+          existingQuestions={plan.questions}
+          checklistItems={visitSteps.filter((_, index) => plan.checklist[index]).map(step => step[language === "en" ? 0 : 1])} />
       </div>}
       {tab !== "plan" && <div className={styles.planDock}>{planDock}</div>}
 

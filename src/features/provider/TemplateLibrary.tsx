@@ -196,6 +196,8 @@ export function TemplateLibrary({ account }: { account: string }) {
         <p>{words("Save reusable text for routine clinic administration. Your templates are private to your account.",
           "ক্লিনিকের নিয়মিত প্রশাসনিক কাজের লেখা আবার ব্যবহারের জন্য রাখুন। ছক শুধু আপনার অ্যাকাউন্টে দেখা যাবে।")}</p>
         <p className="text-pro-muted">{privacy}</p>
+        <p>{words("Doctor Free and Doctor Pro both receive invitations and essential consented requests. Pro adds these administrative templates in the no-charge demo; nonclinical filters and reminders are planned for later. Pro never sells privileged access, queue priority, ranking or referrals, and payment never grants doctor approval.",
+          "ডক্টর ফ্রি ও ডক্টর প্রো দুটোতেই আমন্ত্রণ ও অপরিহার্য সম্মতিভিত্তিক অনুরোধ পাওয়া যায়। বিনামূল্যের ডেমোতে প্রোতে এই প্রশাসনিক ছক বাড়ে; চিকিৎসার বাইরের ফিল্টার ও মনে করিয়ে দেওয়া পরের পরিকল্পনায়। প্রোতে বিশেষ প্রবেশ, সারিতে অগ্রাধিকার, র‍্যাংকিং বা রেফারেল বিক্রি হয় না, আর টাকা দিলে ডাক্তার অনুমোদন পাওয়া যায় না।")}</p>
       </div>
       {checking && <p role="status">{words("Checking template library…", "ছকের তালিকা দেখা হচ্ছে…")}</p>}
       {error && !draft && !deletion && <p role="alert">{errorText}</p>}
@@ -210,7 +212,16 @@ export function TemplateLibrary({ account }: { account: string }) {
             ? words("Doctor Free preview. Creating, editing and quick copy require an active Doctor Pro demo.", "ডক্টর ফ্রি পূর্বরূপ। ছক তৈরি, সম্পাদনা ও দ্রুত কপির জন্য ডক্টর প্রো ডেমো চালু থাকতে হবে।")
             : words("Your Doctor Pro demo has ended. You can still read, download and delete your saved templates.", "ডক্টর প্রো ডেমো শেষ। সেভ করা ছক দেখতে, নামাতে ও মুছতে পারবেন।")}</p>
         <div className="flex flex-wrap gap-2">
-          {premium ? <AppButton disabled={busy || !!draft} onClick={() => openDraft()}>{words("Create template", "ছক তৈরি করুন")}</AppButton>
+          {premium ? <><AppButton disabled={busy || !!draft} onClick={() => openDraft()}>{words("Create template", "ছক তৈরি করুন")}</AppButton>
+            <AppButton variant="secondary" disabled={busy || !!draft} onClick={() => {
+              draftOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              setError(""); setNotice("");
+              setDraft({ id: crypto.randomUUID(), category: "appointment",
+                title: words("Sample appointment preparation (synthetic)", "নমুনা সাক্ষাৎ প্রস্তুতি (কৃত্রিম)"),
+                content: words("Sample only — no real patient. Please bring your ANC card and previous reports. Note your questions before the visit.",
+                  "শুধু নমুনা — আসল রোগী নয়। ANC কার্ড ও আগের রিপোর্ট আনুন। সাক্ষাতের আগে প্রশ্ন লিখে রাখুন।") });
+              requestAnimationFrame(() => draftTitle.current?.focus());
+            }}>{words("Try sample template", "নমুনা ছক দেখুন")}</AppButton></>
             : <AppButton href="/account?membership=doctor_pro#membership" variant="secondary">{words("Manage Doctor Pro preview", "ডক্টর প্রো পূর্বরূপ দেখুন")}</AppButton>}
           <AppButton disabled={busy} variant="ghost" onClick={() => { setError(""); void load(); }}>{words("Refresh library", "তালিকা হালনাগাদ করুন")}</AppButton>
         </div>

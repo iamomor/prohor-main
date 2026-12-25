@@ -54,21 +54,21 @@ export const pricingPlans: readonly PricingPlan[] = [
       copy("Custom question and section organization", "প্রশ্ন ও বিভাগ নিজের মতো সাজানো"),
       copy("Future consultation savings you can explore in the free Care Benefits simulator", "ভবিষ্যতে পরামর্শে সম্ভাব্য সাশ্রয় ফ্রি কেয়ার বেনিফিটের হিসাবে দেখুন"),
     ],
-    cta: copy("Preview Mother Plus", "মাদার প্লাসের পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
+    cta: copy("Try Plus demo", "প্লাস ডেমো চেষ্টা করুন"), action: "preview", availability: "planned",
   },
   {
     id: "care_pass", audience: "mother", name: copy("Care Pass", "কেয়ার পাস"),
     price: 799, durationMonths: 6, billing: "upfront", entitlement: "mother-premium", featured: false,
     description: copy("Prepay for six months of Mother Plus.", "ছয় মাসের মাদার প্লাসের জন্য একবারে পরিশোধ।"),
     features: passFeatures(copy("Six-month membership", "ছয় মাসের সদস্যপদ")),
-    cta: copy("Preview Care Pass", "কেয়ার পাসের পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
+    cta: copy("Preview pass", "পাসের পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
   },
   {
     id: "motherhood_pass", audience: "mother", name: copy("Motherhood Pass", "মাদারহুড পাস"),
     price: 1499, durationMonths: 12, billing: "upfront", entitlement: "mother-premium", featured: false,
     description: copy("Prepay for twelve months of Mother Plus.", "বারো মাসের মাদার প্লাসের জন্য একবারে পরিশোধ।"),
     features: passFeatures(copy("Twelve-month membership", "বারো মাসের সদস্যপদ")),
-    cta: copy("Preview Motherhood Pass", "মাদারহুড পাসের পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
+    cta: copy("Preview pass", "পাসের পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
   },
   {
     id: "doctor_free", audience: "doctor", name: copy("Doctor Free", "ডাক্তার ফ্রি"),
@@ -90,10 +90,10 @@ export const pricingPlans: readonly PricingPlan[] = [
     features: [
       copy("Everything in Doctor Free", "ডাক্তার ফ্রির সব সুবিধা"),
       copy("Reusable administrative templates", "আবার ব্যবহার করা যায় এমন প্রশাসনিক ছক"),
-      copy("Additional administrative organization", "প্রশাসনিক কাজ সাজানোর বাড়তি সুবিধা"),
+      copy("Nonclinical filters and reminders (planned, later)", "চিকিৎসার বাইরের ফিল্টার ও মনে করিয়ে দেওয়া (পরিকল্পিত, পরে)"),
       copy("Same clinical access and consent requirements", "ক্লিনিক্যাল অ্যাক্সেস ও সম্মতির নিয়ম একই"),
     ],
-    cta: copy("Preview Doctor Pro", "ডাক্তার প্রোর পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
+    cta: copy("Preview Pro", "প্রোর পূর্বরূপ দেখুন"), action: "preview", availability: "planned",
   },
 ];
 

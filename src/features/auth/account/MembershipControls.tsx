@@ -4,9 +4,9 @@ import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from
 import { AppButton } from "@/components/ui/AppButton";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { Button } from "@/components/ui/button";
-import { demoPlan, membershipAccountPath, pricingPlans, type PricingAudience, type PricingPlan } from "@/lib/membership/catalog";
+import { demoPlan, membershipAccountPath, prepaidTerms, pricingPlans, type PricingAudience, type PricingPlan } from "@/lib/membership/catalog";
 import type { MembershipSummary } from "@/lib/membership/entitlements";
-import { commercialTerms } from "@/lib/membership/presentation";
+import { commercialTerms, formatBdt } from "@/lib/membership/presentation";
 import { MembershipDetails } from "./MembershipDetails";
 import { CareBenefits } from "./CareBenefits";
 
@@ -104,8 +104,10 @@ export function MembershipControls({ account, audience, initialPlan, locale, inP
       : t("An approved mother account is required.", "অনুমোদিত মা অ্যাকাউন্ট প্রয়োজন।");
     if (code === "unauthenticated" || code === "account_changed")
       return t("Your session changed. Sign in again and review your membership.", "সেশন বদলেছে। আবার সাইন ইন করে সদস্যপদ দেখুন।");
+    if (code === "demo_unavailable")
+      return t("Demo activation is not available on this deployment yet. Your Free plan and essential care are unchanged; please try again later.", "এই সংস্করণে ডেমো চালু করার সুবিধা এখনো আসেনি। আপনার ফ্রি পরিকল্পনা ও অপরিহার্য যত্ন আগের মতোই আছে; পরে আবার চেষ্টা করুন।");
     if (code === "already_used")
-      return t("This demo has already been used. Refresh to see its current status.", "এই ডেমো আগে ব্যবহার করা হয়েছে। বর্তমান অবস্থা দেখতে আবার লোড করুন।");
+      return t("Membership status changed. Refresh to see its current status.", "সদস্যপদের অবস্থা বদলেছে। বর্তমান অবস্থা দেখতে আবার লোড করুন।");
     if (code === "rate_limited")
       return t("Too many requests. Wait a moment and try again.", "অনেকবার অনুরোধ করা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।");
     return t("Membership could not be confirmed. Refresh its status before trying again.", "সদস্যপদ নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে বর্তমান অবস্থা দেখুন।");
@@ -159,7 +161,7 @@ export function MembershipControls({ account, audience, initialPlan, locale, inP
     <div ref={statusRef} tabIndex={-1} role="status" className="grid gap-2">
       {!result && <p>{t("Checking membership…", "সদস্যপদ দেখা হচ্ছে…")}</p>}
       {result && "code" in result && <p>{result.code === "unauthenticated" && inPreview
-        ? t("Sign in to see whether this account is eligible for a no-charge demo.", "আপনার অ্যাকাউন্ট বিনামূল্যের ডেমোর যোগ্য কি না দেখতে সাইন ইন করুন।")
+        ? t("Sign in to activate the no-charge demo on this account.", "এই অ্যাকাউন্টে বিনামূল্যের ডেমো চালু করতে সাইন ইন করুন।")
         : explanation(result.code)}</p>}
       {notice && <p className="font-semibold">{notice}</p>}
       {inPreview && membership && plan && <>
@@ -170,8 +172,8 @@ export function MembershipControls({ account, audience, initialPlan, locale, inP
         </time></p>}
         {(membership.status === "ended" || membership.status === "expired") &&
           <p>{t("Your demo has ended. Essential care remains available.", "আপনার ডেমো শেষ হয়েছে। অপরিহার্য যত্ন পাওয়া যাবে।")}</p>}
-        {!membership.canActivate && membership.status === "free" &&
-          <p>{t("Demo activation is unavailable for this account. Demo access is limited to enrolled accounts and can be used once per audience.", "এই অ্যাকাউন্টে ডেমো চালু করা যাবে না। শুধু তালিকাভুক্ত অ্যাকাউন্ট প্রতিটি ধরনের জন্য একবার ডেমো ব্যবহার করতে পারে।")}</p>}
+        {membership.canActivate &&
+          <p>{t("Every signed-in account can try the no-charge demo. No payment, no subscription, and you can return to Free at any time.", "সাইন-ইন করা প্রতিটি অ্যাকাউন্ট বিনামূল্যের ডেমো চেষ্টা করতে পারে। কোনো টাকা বা সাবস্ক্রিপশন নেই, আর যেকোনো সময় ফ্রি পরিকল্পনায় ফিরতে পারবেন।")}</p>}
       </>}
     </div>
 
@@ -186,7 +188,7 @@ export function MembershipControls({ account, audience, initialPlan, locale, inP
     {(membership || !inPreview) && <section className="grid gap-3">
       {!inPreview && <>
         <h3 className="font-semibold">{t("Manage membership", "সদস্যপদ ব্যবস্থাপনা")}</h3>
-        <AppButton href="/?view=plans#plans" variant="secondary" className="justify-self-start">{t("Explore pricing plans", "মূল্য পরিকল্পনা দেখুন")}</AppButton>
+        <AppButton href="/plans" variant="secondary" className="justify-self-start">{t("Explore pricing plans", "মূল্য পরিকল্পনা দেখুন")}</AppButton>
         {audience === "mother" && <AppButton href="#care-benefits" variant="secondary" className="justify-self-start">
           {t("Open Care Benefits simulator", "কেয়ার বেনিফিটের হিসাব খুলুন")}
         </AppButton>}
@@ -200,15 +202,22 @@ export function MembershipControls({ account, audience, initialPlan, locale, inP
             {availablePlans.map(item => <option key={item.id} value={item.id}>{item.name[locale]}</option>)}
           </select>
         </label>
-        {selectedPlan && <p><strong>{selectedPlan.name[locale]}</strong> · {commercialTerms(selectedPlan, locale)} {t("(proposed)", "(প্রস্তাবিত)")}</p>}
-        {!membership.canActivate && <p>{membership.status === "free"
-          ? t("Demo activation is available only to enrolled accounts.", "শুধু তালিকাভুক্ত অ্যাকাউন্টে ডেমো চালু করা যায়।")
-          : t("This audience’s one-demo allowance has been used.", "এই ধরনের সদস্যপদের একবারের ডেমোর সুযোগ ব্যবহার হয়েছে।")}</p>}
+        {selectedPlan && <div className="grid gap-1">
+          <p><strong>{selectedPlan.name[locale]}</strong> · {commercialTerms(selectedPlan, locale)} {t("(proposed)", "(প্রস্তাবিত)")}</p>
+          {prepaidTerms(selectedPlan) && <p>{t(
+            `Equivalent to ${formatBdt(prepaidTerms(selectedPlan)!.monthlyEquivalent, locale)} per month; saves ${formatBdt(prepaidTerms(selectedPlan)!.savings, locale)} against monthly Mother Plus.`,
+            `মাসে ${formatBdt(prepaidTerms(selectedPlan)!.monthlyEquivalent, locale)}-এর সমান; মাসিক মাদার প্লাসের তুলনায় ${formatBdt(prepaidTerms(selectedPlan)!.savings, locale)} সাশ্রয়।`,
+          )}</p>}
+          <p className="text-pro-muted">{t(
+            "Proposed future terms: no payment today, no automatic renewal, and you can return to Free at any time. The demo below is free and is not a subscription.",
+            "ভবিষ্যতের প্রস্তাবিত শর্ত: আজ কোনো টাকা নয়, স্বয়ংক্রিয় নবায়ন নেই, আর যেকোনো সময় ফ্রি পরিকল্পনায় ফিরতে পারবেন। নিচের ডেমোটি বিনামূল্যের, সাবস্ক্রিপশন নয়।",
+          )}</p>
+        </div>}
       </>}
       {membership?.canActivate && <>
         {selectedPlan && <p>{t(
-          `One ${membership.demoHours}-hour demo. No charge or subscription.`,
-          `${new Intl.NumberFormat("bn-BD").format(membership.demoHours)} ঘণ্টার একবারের ডেমো। কোনো টাকা বা সাবস্ক্রিপশন নেই।`,
+          `${membership.demoHours}-hour no-charge demo. No payment or subscription; return to Free at any time, and try again after it ends.`,
+          `${new Intl.NumberFormat("bn-BD").format(membership.demoHours)} ঘণ্টার বিনামূল্যের ডেমো। কোনো টাকা বা সাবস্ক্রিপশন নেই; যেকোনো সময় ফ্রি পরিকল্পনায় ফিরুন, মেয়াদ শেষে আবার চেষ্টা করুন।`,
         )}</p>}
         <Action className="justify-self-start" disabled={!selectedPlan || pending} onClick={() => void change("activate")}>
           {pending ? t("Confirming…", "নিশ্চিত করা হচ্ছে…") : t("Activate no-charge demo", "বিনামূল্যের ডেমো চালু করুন")}
@@ -232,7 +241,7 @@ export function MembershipControls({ account, audience, initialPlan, locale, inP
           "Your demo will end. Essential health records, safety information, accessibility preferences and basic care tools remain available under your existing permissions.",
           "আপনার ডেমো শেষ হবে। বর্তমান অনুমতির আওতায় অপরিহার্য স্বাস্থ্য রেকর্ড, সুরক্ষার তথ্য, ব্যবহার-পছন্দ ও যত্নের প্রাথমিক টুল পাওয়া যাবে।",
         )}</p>
-        <p>{t("You can only use one demo for this audience.", "এই ধরনের সদস্যপদের জন্য শুধু একবার ডেমো ব্যবহার করা যায়।")}</p>
+        <p>{t("Layouts you created stay readable and exportable on Free; only creating new premium layouts pauses. You can try the demo again later.", "তৈরি করা ছক ফ্রি পরিকল্পনাতেও পড়া ও রপ্তানি করা যাবে; শুধু নতুন প্রিমিয়াম ছক তৈরি বন্ধ থাকবে। পরে আবার ডেমো চেষ্টা করতে পারবেন।")}</p>
         <div className="flex flex-wrap gap-2">
           <Action autoFocus variant="secondary" disabled={pending} onClick={() => setConfirmTarget(null)}>{t("Keep demo", "ডেমো রাখুন")}</Action>
           <Action disabled={pending} onClick={() => void change("downgrade")}>

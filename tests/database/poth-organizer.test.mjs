@@ -22,7 +22,7 @@ const rpc = (who, action, id = null, revision = null, name = null, sections = nu
 const membership = (who, plan, audience = "mother", action = "activate") =>
   as(who, tx => tx.query("select public.prohor_membership($1,$2,$3,true)", [audience, action, plan]));
 
-test("only approved enrolled mother demos can create custom structures", async () => {
+test("only approved mother demos can create custom structures", async () => {
   await assert.rejects(as("free", tx => tx.query("select public.prohor_poth_organizer('list')"), "anon"), { code: "42501" });
   await assert.rejects(rpc("free", "save", randomUUID(), 0, "Visit", [section]), { code: "42501" });
   await membership("doctor", "doctor_pro", "doctor");

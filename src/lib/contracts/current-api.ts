@@ -177,7 +177,7 @@ const feedbackErrorSchema = z.strictObject({
 
 const membershipErrorSchema = z.strictObject({
   code: z.enum(["forbidden", "unauthenticated", "unavailable", "account_changed",
-    "invalid_request", "rate_limited", "ineligible", "already_used"]),
+    "invalid_request", "rate_limited", "ineligible", "already_used", "demo_unavailable"]),
 });
 const membershipResponseSchema = z.strictObject({
   account: z.uuid(),

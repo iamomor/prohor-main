@@ -86,6 +86,10 @@ export function CareBenefits({ account, membership, locale }: {
       <h3 id="care-benefits" tabIndex={-1} className="scroll-mt-32 text-xl font-semibold">{t("Care Benefits", "কেয়ার বেনিফিট")}</h3>
       <p>{t("Explore potential consultation savings using illustrative fees and proposed plans. Available to Free and premium mothers.", "উদাহরণমূলক ফি ও প্রস্তাবিত পরিকল্পনা দিয়ে পরামর্শের খরচে সম্ভাব্য সাশ্রয় দেখুন। ফ্রি ও প্রিমিয়াম সদস্যরা এটি ব্যবহার করতে পারেন।")}</p>
       <p className="rounded-control bg-pro-surface p-3 font-semibold">{t("Simulation only. Actual discounts, payments and provider settlement are unavailable.", "শুধু অনুকরণ। প্রকৃত ছাড়, অর্থ পরিশোধ ও ডাক্তারের পাওনা মেটানোর সুবিধা এখন নেই।")}</p>
+      <p>{t(
+        "How the proposed benefit would work: 25 taka membership saving on one discounted consultation per paid membership month, plus 25 taka invitation saving once per verified doctor connection — 50 taka total cap per consultation. Extra consultations in the month are at the full fee. The doctor would receive the agreed fee and PROHOR would fund the subsidy; if the subsidy budget is exhausted, no discount applies and that is explained before booking. Essential care is never gated by this benefit.",
+        "প্রস্তাবিত সুবিধাটি যেভাবে কাজ করবে: প্রতি পরিশোধিত সদস্য-মাসে একটি ছাড়ের পরামর্শে সদস্যপদে ২৫ টাকা, আর যাচাইকৃত ডাক্তার-সংযোগে একবার আমন্ত্রণে ২৫ টাকা — প্রতি পরামর্শে মোট সর্বোচ্চ ৫০ টাকা। মাসের বাকি পরামর্শে পুরো ফি লাগবে। ডাক্তার সম্মত ফি পাবেন, ভর্তুকি দেবে প্রহর; ভর্তুকির বাজেট শেষ হলে ছাড় মিলবে না এবং বুকিংয়ের আগেই তা জানানো হবে। অপরিহার্য যত্ন এই সুবিধার ওপর নির্ভর করে না।",
+      )}</p>
       <p className="text-pro-muted">
         {currentPlan ? <>
           {t("Current account membership", "অ্যাকাউন্টের বর্তমান সদস্যপদ")} · {currentPlan.name[locale]}
@@ -125,8 +129,8 @@ export function CareBenefits({ account, membership, locale }: {
           <input id="care-benefits-visits" className={control} type="text" inputMode="numeric" autoComplete="off" maxLength={4}
             value={visits} onChange={event => setVisits(event.target.value)} onBlur={() => announce()} aria-invalid={count === null} aria-describedby="care-benefits-visits-hint" />
           <p id="care-benefits-visits-hint" className={count === null ? "text-pro-danger" : "text-pro-muted"}>
-            {t(`Enter a whole number from 0 to ${number.format(careAssumptions.maxVisits)}. Consult based on medical need.`,
-              `০ থেকে ${number.format(careAssumptions.maxVisits)} পর্যন্ত পূর্ণসংখ্যা লিখুন। চিকিৎসার প্রয়োজন অনুযায়ী পরামর্শ নিন।`)}
+            {t(`Enter a whole number from 0 to ${number.format(careAssumptions.maxVisits)}. Only one consultation per month can carry the simulated saving. Consult based on medical need.`,
+              `০ থেকে ${number.format(careAssumptions.maxVisits)} পর্যন্ত পূর্ণসংখ্যা লিখুন। মাসে একটি পরামর্শেই উদাহরণমূলক সাশ্রয় ধরা হয়। চিকিৎসার প্রয়োজন অনুযায়ী পরামর্শ নিন।`)}
           </p>
         </div>
         <label className="flex min-h-12 items-center gap-3">
@@ -165,8 +169,8 @@ export function CareBenefits({ account, membership, locale }: {
       {result.plan.billing === "upfront" && <p>{t("The monthly equivalent is for comparison. The proposed price is paid upfront.", "মাসিক সমতুল্য মূল্য শুধু তুলনার জন্য। প্রস্তাবিত মূল্য একবারে পরিশোধযোগ্য।")}</p>}
       <Breakdown rows={monthlyRows} />
       <p className="text-pro-muted">{t(
-        "The Free comparison uses the same fee, number of consultations and invitation assumption. A negative net membership cost means the extra simulated savings exceed the proposed membership cost.",
-        "ফ্রি পরিকল্পনার তুলনায় একই ফি, পরামর্শের সংখ্যা ও আমন্ত্রণের শর্ত ধরা হয়েছে। নিট সদস্যপদের খরচ ঋণাত্মক হলে বাড়তি উদাহরণমূলক সাশ্রয় প্রস্তাবিত সদস্যপদের খরচের চেয়ে বেশি।",
+        "The Free comparison uses the same fee, number of consultations and invitation assumption. Simulated saving applies to one consultation per month only, capped at 50 taka in total. A negative net membership cost means the extra simulated savings exceed the proposed membership cost.",
+        "ফ্রি পরিকল্পনার তুলনায় একই ফি, পরামর্শের সংখ্যা ও আমন্ত্রণের শর্ত ধরা হয়েছে। উদাহরণমূলক সাশ্রয় মাসে একটি পরামর্শেই প্রযোজ্য, মোট সর্বোচ্চ ৫০ টাকা। নিট সদস্যপদের খরচ ঋণাত্মক হলে বাড়তি উদাহরণমূলক সাশ্রয় প্রস্তাবিত সদস্যপদের খরচের চেয়ে বেশি।",
       )}</p>
     </section>}
   </AppCard>;

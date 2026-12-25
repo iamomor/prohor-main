@@ -40,22 +40,28 @@ export function calculateCareBenefits(fee: number, visits: number, planId: strin
   const savings = membership + invitation;
   const payment = fee - savings;
   const freeInvitation = withInvitation ? Math.min(fee, careAssumptions.invitation) : 0;
-  const extraSavings = (savings - freeInvitation) * visits;
+  // Blueprint cap: one discounted consultation per paid membership month and
+  // the invitation component once per verified connection, total cap BDT 50.
+  // Extra consultations in the month are at the full illustrative fee.
+  const eligible = Math.min(visits, 1);
+  const extraSavings = (savings - freeInvitation) * eligible;
+  const gross = fee * visits;
+  const consultation = gross - savings * eligible;
   const months = plan.durationMonths ?? 1;
   const price = plan.price * 100;
   // Keep prepaid costs as numerator/denominator pairs until formatting.
   return {
     plan, months, fee, membership, invitation, savings, payment,
     monthly: {
-      gross: fee * visits,
-      membership: membership * visits,
-      invitation: invitation * visits,
-      savings: savings * visits,
-      consultation: payment * visits,
-      freeConsultation: (fee - freeInvitation) * visits,
+      gross,
+      membership: membership * eligible,
+      invitation: invitation * eligible,
+      savings: savings * eligible,
+      consultation,
+      freeConsultation: gross - freeInvitation * eligible,
       extraSavings,
       price,
-      combined: payment * visits * months + price,
+      combined: consultation * months + price,
       netPrice: price - extraSavings * months,
     },
   };

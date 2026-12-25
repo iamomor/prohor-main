@@ -46,6 +46,10 @@ async function handle(request: Request, write: boolean) {
 
     const result = await readEffectiveMembership(db, audience, operation);
     if (result.membership) return jsonNoStore({ membership: result.membership, account }, 200);
+    // A deployment whose open-demo migration has not run yet still has the
+    // old allowlist RPC: say so honestly instead of blaming the account.
+    if (result.error === "42501" && result.message?.includes("enrollment"))
+      return jsonNoStore({ code: "demo_unavailable" }, 503);
     if (result.error === "42501") return jsonNoStore({ code: "ineligible" }, 403);
     if (result.error === "PT409") return jsonNoStore({ code: "already_used" }, 409);
     if (result.error === "22023") return jsonNoStore({ code: "invalid_request" }, 400);

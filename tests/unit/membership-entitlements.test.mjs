@@ -17,10 +17,9 @@ test("all six plans resolve to the four effective groups", () => {
   assert.equal(resolveMembership("mother", base).planId, "mother_free");
 });
 
-test("expiry at the boundary, future start, ended demo, revoked enrollment or mismatched plan resolve to Free", () => {
+test("expiry at the boundary, future start, ended demo or mismatched plan resolve to Free and can re-try", () => {
   const invalid = [
     { ...base, observedAt: active.expiresAt, record: active },
-    { ...base, allowed: false, record: active },
     { ...base, record: { ...active, status: "ended" } },
     { ...base, record: { ...active, planId: "doctor_pro" } },
     { ...base, record: { ...active, planId: "invalid" } },
@@ -30,8 +29,13 @@ test("expiry at the boundary, future start, ended demo, revoked enrollment or mi
     const result = resolveMembership("mother", value);
     assert.equal(result.entitlement, "mother-essential");
     assert.equal(result.demo, false);
-    assert.equal(result.canActivate, false);
+    assert.equal(result.canActivate, true);
   }
+  // No allowlist: an active record resolves even if a legacy snapshot
+  // still reports allowed=false, and a fresh account can activate.
+  assert.equal(resolveMembership("mother", { ...base, allowed: false, record: active }).entitlement, "mother-premium");
+  assert.equal(resolveMembership("mother", { ...base, allowed: false }).canActivate, true);
+  assert.equal(resolveMembership("mother", { ...base, record: active }).canActivate, false);
   assert.equal(demoPlan("invalid"), undefined);
 });
 
