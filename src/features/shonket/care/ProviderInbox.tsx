@@ -278,7 +278,9 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
         ]} />
       </OverviewRow>
     </OverviewRoot>
-    <h2 className="h-l" id="h1" tabIndex={-1} style={{ marginTop: "1.5rem" }}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
+    {/* Hero above already carries this title; keep the heading for screen
+        readers and the #h1 anchor, visually hidden to avoid duplication. */}
+    <h2 className="sr-only" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
     <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "closed", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => {
         setFilter(f);
         if (f !== "all" && current && bucket(current.status) !== f) { setSelected(null); setShowDetail(false); }

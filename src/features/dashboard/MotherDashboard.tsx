@@ -617,7 +617,7 @@ export function MotherDashboard({
     hero = (
       <OverviewHero
         title={t({ en: "Loading…", bn: "আনা হচ্ছে…" })}
-        sub={t({ en: "Your overview is being prepared.", bn: "আপনার ওভারভিউ সাজানো হচ্ছে।" })}
+        sub={t({ en: "Loading your readings and notes…", bn: "আপনার রিডিং ও নোট আনা হচ্ছে…" })}
         ringNum="—"
         ringUnit=""
         ringPct={0}

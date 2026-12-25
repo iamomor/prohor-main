@@ -60,6 +60,10 @@ test("doctor/CHW and supporter landings use the same design with real counts", (
   // Existing work surfaces stay: queue chips/detail and task lanes.
   assert.match(provider, /className="chips"/);
   assert.match(supporter, /supporterStatusWords/);
+  // Hero carries the title; the old section heading stays only for screen
+  // readers / anchors, never as a visible duplicate.
+  assert.match(provider, /<h2 className="sr-only" id="h1"/);
+  assert.match(supporter, /role === "supporter" && tasks !== null \? "sr-only"/);
 });
 
 test("no sample prototype values are hardcoded", () => {

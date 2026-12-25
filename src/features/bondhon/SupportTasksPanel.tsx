@@ -390,7 +390,10 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     <section aria-labelledby={`${id}-title`} className={`${styles.familySection} ${role === "supporter" ? "jr-role-prototype" : ""}`} lang={language}>
       {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={connections.filter(c => c.status === "active")} now={now} anchorId={`${id}-title`} />}
       <header className={styles.familyHead}>
-        <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
+        {/* Supporter hero above already carries the title; keep this heading
+            for screen readers and the hero CTA anchor, visually hidden then.
+            While tasks load (no hero yet) it stays visible as before. */}
+        <h2 id={`${id}-title`} className={role === "supporter" && tasks !== null ? "sr-only" : undefined}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
         {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => { setMessage(null); setEditing(null); resetAskForm(); setAsking(true); }}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
         {role === "supporter" && <span className={styles.meta}>{t({ en: "Newest first", bn: "নতুনগুলো আগে" })}</span>}
       </header>
