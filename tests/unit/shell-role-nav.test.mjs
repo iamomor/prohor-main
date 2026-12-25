@@ -55,7 +55,7 @@ test("layouts pass role nav into the shell (sidebar + logout for all roles)", ()
 test("shell renders sidebar + visible SignOutButton whenever nav is set", () => {
   const shell = read("src/features/auth/AuthShell.tsx");
   assert.match(shell, /if \(nav\) \{/);
-  assert.match(shell, /<SignOutButton variant="icon" className="grid size-11/);
+  assert.match(shell, /<SignOutButton variant="icon" className="side-user-card-signout" \/>/);
   assert.match(shell, /roleNav\.sections\.map/);
   assert.match(shell, /roleNav\.mobile\.map/);
   // Accessibility panel + language + urgent help stay in the header for all roles.
@@ -129,7 +129,7 @@ test("logout is pinned at sidebar bottom: nav scrolls, footer shrink-0 outside n
   const shell = read("src/features/auth/AuthShell.tsx");
   assert.match(shell, /className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"/);
   const navEnd = shell.indexOf("</nav>");
-  const footer = shell.indexOf('<div className="grid shrink-0 gap-2">');
+  const footer = shell.indexOf('<div className="shrink-0">');
   const signOut = shell.indexOf("<SignOutButton");
   assert.ok(navEnd > 0 && footer > navEnd && signOut > footer, "sign-out pinned below scrolling nav");
   // Whole sidebar no longer scrolls (that put logout below the fold).

@@ -2,9 +2,11 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { useL } from "../use-l";
+import { headerNumber, lifelineSegmentLabels, nowSuffix, trimesterBarLabels, type HeaderLanguage } from "./pregnancy-header-labels";
 
 /** Same header layout as Shusthota and Bondhon: eyebrow, serif title, lede, meta row between rules, optional left-ruled notice. */
-export function ModuleHeader({ title, lede, meta, notice, headingRef, eyebrow = "আমার গর্ভকাল" }: {
+export function ModuleHeader({ title, lede, meta, notice, headingRef, eyebrow }: {
   title: string;
   lede: string;
   meta?: ReactNode;
@@ -12,8 +14,9 @@ export function ModuleHeader({ title, lede, meta, notice, headingRef, eyebrow = 
   eyebrow?: string;
   headingRef?: React.Ref<HTMLHeadingElement>;
 }) {
+  const t = useL();
   return <header className="jr-header">
-    <p className="jr-eyebrow font-semibold text-pro-primary">{eyebrow} <span className="font-medium text-pro-muted">· জীবনরেখা</span></p>
+    <p className="jr-eyebrow font-semibold text-pro-primary">{eyebrow ?? t("My pregnancy", "আমার গর্ভকাল")} <span className="font-medium text-pro-muted">· {t("Jibonrekha", "জীবনরেখা")}</span></p>
     <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold leading-tight focus-visible:outline-3 focus-visible:outline-pro-focus sm:text-4xl">{title}</h1>
     <p className="max-w-[65ch] text-pro-muted">{lede}</p>
     {meta && <div className="jr-meta flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[0.92rem]">{meta}</div>}
@@ -24,7 +27,6 @@ export function ModuleHeader({ title, lede, meta, notice, headingRef, eyebrow = 
 export type LifeStage = "pre" | "pregnancy" | "after_birth";
 
 const segmentEnds = [8, 38, 70, 100];
-const labels = ["আগে", "১ম ত্রৈমাসিক", "২য় ত্রৈমাসিক", "৩য় ত্রৈমাসিক · জন্ম"];
 const bn = (n: number) => new Intl.NumberFormat("bn-BD").format(n);
 
 /** Position on the bar: before 0–8%, T1 8–38, T2 38–70, T3 70–100. Exported for tests. */
@@ -39,24 +41,28 @@ export function lifelinePosition(stage: LifeStage, weeks: number, days: number) 
 
 /** Slim life line. Placed only from the recorded dates and today's device date; it is never moved by hand. */
 export function LifelineBar({ stage, weeks = 0, days = 0, joinedWeek, dueDatePassed = false }: { stage: LifeStage; weeks?: number; days?: number; joinedWeek?: number; dueDatePassed?: boolean }) {
+  const t = useL();
+  const language: HeaderLanguage = t.bn ? "bn" : "en";
+  const num = (n: number) => headerNumber(language, n);
+  const labels = lifelineSegmentLabels(language);
   const pos = dueDatePassed ? 100 : lifelinePosition(stage, weeks, days);
-  const label = dueDatePassed ? "তারিখ পেরিয়েছে" : stage === "pre" ? "এখন: প্রস্তুতি" : stage === "after_birth" ? "শিশু জন্মেছে" : `আজ · সপ্তাহ ${bn(weeks)}`;
+  const label = dueDatePassed ? t("Date passed", "তারিখ পেরিয়েছে") : stage === "pre" ? t("Now: preparing", "এখন: প্রস্তুতি") : stage === "after_birth" ? t("Baby born", "শিশু জন্মেছে") : t(`Today · week ${num(weeks)}`, `আজ · সপ্তাহ ${num(weeks)}`);
   const current = stage === "pre" ? 0 : stage === "after_birth" || dueDatePassed ? 3 : weeks < 14 ? 1 : weeks < 28 ? 2 : 3;
   const cols = "grid-cols-[8%_30%_32%_30%]";
   const joinPosition = stage !== "pre" && joinedWeek !== undefined ? Math.min(pos, lifelinePosition("pregnancy", joinedWeek, 0)) : null;
-  const joinLabel = joinPosition === null || joinedWeek === undefined ? "" : `নথি শুরু: সপ্তাহ ${bn(joinedWeek)}`;
+  const joinLabel = joinPosition === null || joinedWeek === undefined ? "" : t(`Record started: week ${num(joinedWeek)}`, `নথি শুরু: সপ্তাহ ${num(joinedWeek)}`);
   if (stage === "pregnancy" && !dueDatePassed) {
-    return <div className="jr-trimester" role="img" aria-label={`জীবনরেখা: ${label}, ${labels[current]}${joinLabel ? ` · ${joinLabel}` : ""}`}>
+    return <div className="jr-trimester" role="img" aria-label={`${t("Lifeline", "জীবনরেখা")}: ${label}, ${labels[current]}${joinLabel ? ` · ${joinLabel}` : ""}`}>
       <div className="jr-trimester-track" aria-hidden="true">
         <span style={{ width: `${Math.min(100, (weeks * 7 + days) / 2.8)}%` }} />
         <i /><i /><i />
       </div>
       <div className="jr-trimester-labels" aria-hidden="true">
-        {["১ম ত্রৈমাসিক", "২য় ত্রৈমাসিক", "৩য় ত্রৈমাসিক"].map((text, index) => index + 1 === current ? <b key={text}>{text} · এখন</b> : <span key={text}>{text}</span>)}
+        {trimesterBarLabels(language).map((text, index) => index + 1 === current ? <b key={text}>{text}{nowSuffix(language)}</b> : <span key={text}>{text}</span>)}
       </div>
     </div>;
   }
-  return <div className="jr-lifeline relative" role="img" aria-label={`জীবনরেখা: ${label}${joinLabel ? ` · ${joinLabel}` : ""}`}>
+  return <div className="jr-lifeline relative" role="img" aria-label={`${t("Lifeline", "জীবনরেখা")}: ${label}${joinLabel ? ` · ${joinLabel}` : ""}`}>
     <span className="jr-lifeline-label absolute bottom-full mb-2 -translate-x-1/2 rounded-pill bg-pro-text px-2.5 py-0.5 text-center text-xs text-pro-bg transition-[left] duration-500 motion-reduce:transition-none" style={{ left: `clamp(min(4rem, 50%), ${pos}%, max(50%, calc(100% - 4rem)))` }}>{label}</span>
     <div className={`jr-lifeline-track relative grid h-1.5 rounded-pill ${cols}`}>
       {segmentEnds.map((end) => <i key={end} className={`block h-full border-r-2 border-pro-bg ${pos > end ? "jr-past" : ""}`} />)}

@@ -33,6 +33,7 @@ import { PregnancyHero } from "./PregnancyHero";
 import { DateField } from "./DateField";
 import { FeelingRow, TodayHero } from "./studio/TodayParts";
 import { AreaGrid, LifelineBar, ModuleHeader, RailBlock, RailRow, RailSoft, RailSteps, useDeviceDay, type LifeStage } from "./studio/ModuleShell";
+import { babyArrivesLine, headerListenText, headerNumber, listenLabel, trimesterName as localizedTrimesterName, weeksDaysHeading, type HeaderLanguage } from "./studio/pregnancy-header-labels";
 import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { SmartwatchCard } from "./SmartwatchCard";
@@ -840,23 +841,26 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     if (nextBabyId) setBabyViewId(nextBabyId);
     changeArea(nextBabyId ? "journey" : "today");
   }
-  const trimesterName = journey ? (journey.weeks < 14 ? "প্রথম ত্রৈমাসিক" : journey.weeks < 28 ? "দ্বিতীয় ত্রৈমাসিক" : "তৃতীয় ত্রৈমাসিক") : "";
+  const headerLanguage: HeaderLanguage = L.bn ? "bn" : "en";
+  const headerNum = (value: number) => headerNumber(headerLanguage, value);
+  const headerDate = (value: string) => new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(value));
+  const trimesterName = journey ? localizedTrimesterName(headerLanguage, journey.weeks) : "";
   const headerLede = shellStage === "pre"
     ? L("The time before pregnancy. Keep your own health here; once you add pregnancy dates this page changes by itself.", "গর্ভধারণের আগের সময়। নিজের স্বাস্থ্য রাখুন — গর্ভকালের তারিখ দিলে এই পাতা নিজে বদলে যাবে।")
     : shellStage === "after_birth"
       ? L(`${daysSinceBirth ?? 0} days since birth. Your recovery and your baby's day are kept on two separate lines.`, `শিশুর জন্মের পর ${bengaliNumber(daysSinceBirth ?? 0)} দিন। আপনার সেরে ওঠা আর শিশুর দিন — দুটো আলাদা রেখায়।`)
       : L("Your day at a glance. Your week is worked out every day from the date you wrote.", "আজকের দিনটা এক নজরে। সপ্তাহ আপনার লেখা তারিখ থেকে প্রতিদিন নিজে হিসাব হয়।");
   const headerMeta = !records ? null : shellStage === "pregnancy" && journey && daysToDue !== null ? <>
-    <span><b className="font-semibold">সপ্তাহ {bengaliNumber(journey.weeks)} + {bengaliNumber(journey.days)} দিন · {trimesterName}</b> <span className="text-pro-muted">· জীবনরেখা</span></span>
-    <span><b className="font-semibold">{daysToDue >= 0 ? `আর ${bengaliNumber(daysToDue)} দিন` : `তারিখ ${bengaliNumber(-daysToDue)} দিন পেরিয়েছে`}</b> <span className="text-pro-muted">· সম্ভাব্য তারিখ {formatBnDate(journey.dueDate)} (আপনার লেখা)</span></span>
+    <span><b className="font-semibold">{L(`Week ${headerNum(journey.weeks)} + ${headerNum(journey.days)} days`, `সপ্তাহ ${headerNum(journey.weeks)} + ${headerNum(journey.days)} দিন`)} · {trimesterName}</b> <span className="text-pro-muted">· {L("Jibonrekha", "জীবনরেখা")}</span></span>
+    <span><b className="font-semibold">{daysToDue >= 0 ? L(`${headerNum(daysToDue)} days to go`, `আর ${headerNum(daysToDue)} দিন`) : L(`Date passed ${headerNum(-daysToDue)} days ago`, `তারিখ ${headerNum(-daysToDue)} দিন পেরিয়েছে`)}</b> <span className="text-pro-muted">· {L(`estimated date ${headerDate(journey.dueDate)} (as you wrote it)`, `সম্ভাব্য তারিখ ${headerDate(journey.dueDate)} (আপনার লেখা)`)}</span></span>
   </> : shellStage === "pregnancy" && dueDate && daysToDue !== null && daysToDue < 0 ? <>
-    <span><b className="font-semibold">সম্ভাব্য তারিখ পেরিয়েছে</b> · {formatBnDate(dueDate)}</span>
+    <span><b className="font-semibold">{L("Estimated date passed", "সম্ভাব্য তারিখ পেরিয়েছে")}</b> · {headerDate(dueDate)}</span>
   </> : shellStage === "after_birth" && latestBaby?.birth_date ? <>
-    <span><b className="font-semibold">জন্মের পর {bengaliNumber(daysSinceBirth ?? 0)} দিন</b> <span className="text-pro-muted">· জন্ম {formatBnDate(latestBaby.birth_date)}</span></span>
-    <span className="text-pro-muted">আজ {formatBnDate(`${deviceDay}T12:00:00+06:00`)}</span>
+    <span><b className="font-semibold">{L(`${headerNum(daysSinceBirth ?? 0)} days since birth`, `জন্মের পর ${headerNum(daysSinceBirth ?? 0)} দিন`)}</b> <span className="text-pro-muted">· {L(`born ${headerDate(latestBaby.birth_date)}`, `জন্ম ${headerDate(latestBaby.birth_date)}`)}</span></span>
+    <span className="text-pro-muted">{L(`Today ${headerDate(`${deviceDay}T12:00:00+06:00`)}`, `আজ ${headerDate(`${deviceDay}T12:00:00+06:00`)}`)}</span>
   </> : <>
-    <span><b className="font-semibold">তারিখ দেওয়া নেই</b> <span className="text-pro-muted">· প্রস্তুতির সময়</span></span>
-    <span className="text-pro-muted">আজ {formatBnDate(`${deviceDay}T12:00:00+06:00`)}</span>
+    <span><b className="font-semibold">{L("No date given", "তারিখ দেওয়া নেই")}</b> <span className="text-pro-muted">· {L("preparing", "প্রস্তুতির সময়")}</span></span>
+    <span className="text-pro-muted">{L(`Today ${headerDate(`${deviceDay}T12:00:00+06:00`)}`, `আজ ${headerDate(`${deviceDay}T12:00:00+06:00`)}`)}</span>
   </>;
   const headerNotice = shellStage === "pregnancy" && daysToDue !== null && daysToDue < 0
     ? <div className="grid gap-2">
@@ -1490,13 +1494,13 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             {area === "care" ? L("Preparation", "প্রস্তুতি")
               : area === "history" || area === "wellbeing" ? (isBabyHealth ? L("Baby’s health", "শিশুর স্বাস্থ্য") : L("My health", "আমার স্বাস্থ্য"))
               : area === "journey" ? onBabyPage ? L("My baby", "আমার শিশু") : L("Baby growth", "শিশুর বৃদ্ধি")
-              : journey && shellStage === "pregnancy" ? <><strong className="jr-ink-clay">{bengaliNumber(journey.weeks)} সপ্তাহ</strong> <small>{bengaliNumber(journey.days)} দিন</small></>
-              : afterBirth && daysSinceBirth !== null ? <>{L("Baby's age", "শিশুর বয়স")} <strong className="jr-ink-clay">{bengaliNumber(daysSinceBirth)} দিন</strong></>
+              : journey && shellStage === "pregnancy" ? <><strong className="jr-ink-clay">{weeksDaysHeading(headerLanguage, journey.weeks, journey.days).weeks}</strong> <small>{weeksDaysHeading(headerLanguage, journey.weeks, journey.days).days}</small></>
+              : afterBirth && daysSinceBirth !== null ? <>{L("Baby's age", "শিশুর বয়স")} <strong className="jr-ink-clay">{L(`${headerNum(daysSinceBirth)} ${daysSinceBirth === 1 ? "day" : "days"}`, `${headerNum(daysSinceBirth)} দিন`)}</strong></>
               : afterBirth ? L("Mother and baby today", "মা ও শিশুর আজ")
               : L("Preparing for a baby", "শিশুর জন্য প্রস্তুতি")}
           </h1>
           {area === "today" && journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0 &&
-            <ReadAloudButton compact language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive />}
+            <ReadAloudButton compact language={headerLanguage} text={headerListenText(headerLanguage, heroWeeksLabel ?? "", journey.weeks, daysToDue)} label={listenLabel(headerLanguage)} sensitive />}
           </div>
           {healthArea && <div className="jr-health-context">
             <p className="text-pro-muted">{(isBabyHealth ? bornBabyHealth : afterBirth) && healthBabyAge !== null
@@ -1521,7 +1525,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
           {area === "today" && <>
             <div className="flex w-full flex-wrap items-start justify-between gap-x-3 gap-y-2 text-pro-muted">
               {journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0
-                ? <p className="min-w-0 flex-1">{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p>
+                ? <p className="min-w-0 flex-1">{trimesterName} · {babyArrivesLine(headerLanguage, daysToDue).before}<b>{babyArrivesLine(headerLanguage, daysToDue).bold}</b></p>
                 : <p className="min-w-0 flex-1">{headerLede}</p>}
             </div>
             {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}

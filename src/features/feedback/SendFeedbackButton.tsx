@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { MessageSquarePlus, X } from "lucide-react";
+import { MessageSquare, X } from "lucide-react";
+import "./feedback.css";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
 import {
@@ -21,7 +22,8 @@ const CATEGORY_LABELS: Record<FeedbackCategory, { en: string; bn: string }> = {
   other: { en: "Other", bn: "অন্য কিছু" },
 };
 
-/** Small sidebar entry + dialog for sending feedback to the PROHOR team.
+/** Send feedback row (inside the sidebar bottom card) + dialog for sending
+ * feedback to the PROHOR team.
  * The draft lives in component state only (never localStorage): closing the
  * dialog keeps it for this session, signing out or reloading drops it.
  * Identity is attached server-side from the session, never typed here. */
@@ -124,60 +126,61 @@ export function SendFeedbackButton({ className }: { className?: string }) {
         ref={setTrigger}
         type="button"
         onClick={() => setOpen(true)}
-        className={className ?? "inline-flex min-h-11 w-fit items-center gap-1.5 rounded-pill border border-pro-border bg-pro-elevated px-3 text-sm font-semibold text-pro-primary hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"}
+        className={className ?? "feedback-trigger-row"}
       >
-        <MessageSquarePlus size={16} aria-hidden="true" />
+        <MessageSquare size={15} strokeWidth={1.75} aria-hidden="true" />
         {t({ en: "Send feedback", bn: "মতামত পাঠান" })}
       </button>
-      <AppDialog open={open} onClose={close} labelledBy={titleId} returnFocusTo={trigger}>
-        <div className="grid gap-4 p-5 sm:p-6">
-          <header className="flex items-start justify-between gap-3">
-            <h2 id={titleId} className="text-xl font-semibold leading-snug">
-              {t({ en: "Send feedback", bn: "মতামত পাঠান" })}
-            </h2>
+      <AppDialog bare open={open} onClose={close} labelledBy={titleId} returnFocusTo={trigger} className="feedback-dialog">
+        <div className="feedback-modal">
+          <header className="feedback-modal-header">
+            <div>
+              <h2 id={titleId} className="feedback-modal-title">
+                {t({ en: "Send feedback", bn: "মতামত পাঠান" })}
+              </h2>
+              {state !== "sent" && (
+                <p className="feedback-modal-subtitle">
+                  {t({
+                    en: "Tell us what works, what doesn't, or what you'd like next.",
+                    bn: "যা ভালো লাগে, যা কাজ করে না, বা এরপর যা চান — আমাদের জানান।",
+                  })}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               onClick={close}
               disabled={state === "sending"}
               aria-label={t({ en: "Close", bn: "বন্ধ করুন" })}
-              className="grid size-11 shrink-0 place-items-center rounded-control text-pro-muted hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus disabled:opacity-60"
+              className="feedback-modal-close"
             >
-              <X size={20} aria-hidden="true" />
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </header>
           {state === "sent" ? (
             <>
-              <p role="status" className="rounded-card border border-pro-border bg-pro-surface p-4 leading-relaxed">
+              <p role="status" className="feedback-sent">
                 {t({
                   en: "Thank you — your feedback reached the PROHOR team. We read every message; we may not be able to reply to each one.",
                   bn: "ধন্যবাদ — আপনার মতামত প্রহর টিমের কাছে পৌঁছেছে। আমরা প্রতিটি বার্তা পড়ি; তবে প্রতিটির উত্তর দেওয়া সম্ভব নাও হতে পারে।",
                 })}
               </p>
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={close}
-                  className="inline-flex min-h-11 items-center rounded-control bg-pro-primary px-4 font-semibold text-pro-on-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
-                >
-                  {t({ en: "Done", bn: "ঠিক আছে" })}
-                </button>
-              </div>
+              <button type="button" onClick={close} className="feedback-send">
+                {t({ en: "Done", bn: "ঠিক আছে" })}
+              </button>
             </>
           ) : (
             <>
-              <fieldset className="grid gap-2">
-                <legend className="mb-1 font-semibold">
+              <fieldset className="feedback-categories">
+                <legend className="sr-only">
                   {t({ en: "What is this about?", bn: "এটি কী বিষয়ে?" })}
                 </legend>
-                <div className="flex flex-wrap gap-2">
+                <div className="feedback-category-row">
                   {FEEDBACK_CATEGORIES.map((value) => (
                     <label
                       key={value}
-                      className={`inline-flex min-h-11 cursor-pointer items-center rounded-pill border px-4 font-semibold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus ${
-                        category === value
-                          ? "border-pro-primary bg-pro-surface text-pro-primary"
-                          : "border-pro-border text-pro-text hover:bg-pro-surface/60"
-                      }`}
+                      data-selected={category === value}
+                      className="feedback-category"
                     >
                       <input
                         type="radio"
@@ -192,11 +195,13 @@ export function SendFeedbackButton({ className }: { className?: string }) {
                   ))}
                 </div>
               </fieldset>
-              <div className="grid gap-1.5">
-                <label htmlFor={messageId} className="font-semibold">
+              <div className="feedback-message-field">
+                <label htmlFor={messageId} className="feedback-message-label">
                   {t({ en: "Your message", bn: "আপনার বার্তা" })}
                 </label>
-                <p id={hintId} className="text-sm leading-relaxed text-pro-muted">
+                {/* Kept for screen readers: who receives it, and the
+                    no-medical-details / urgent-help boundary. */}
+                <p id={hintId} className="sr-only">
                   {t({
                     en: "It goes to the PROHOR team with your name, email, role and the page you are on. Please do not include medical details or anything urgent — use Urgent help for that.",
                     bn: "আপনার নাম, ইমেইল, পরিচয় ও এই পাতার নামসহ এটি প্রহর টিমের কাছে যাবে। অনুগ্রহ করে চিকিৎসার বিবরণ বা জরুরি কিছু এখানে লিখবেন না — সেজন্য জরুরি সাহায্য ব্যবহার করুন।",
@@ -209,20 +214,21 @@ export function SendFeedbackButton({ className }: { className?: string }) {
                     setMessage(event.target.value);
                     if (state === "error") setState("idle");
                   }}
-                  rows={5}
+                  rows={4}
                   aria-invalid={overLimit || undefined}
                   aria-describedby={`${hintId} ${counterId}${state === "error" ? ` ${errorId}` : ""}`}
                   placeholder={t({
-                    en: "What worked, what did not, or what you wish PROHOR had…",
-                    bn: "কী ভালো লেগেছে, কী কাজ করেনি, বা প্রহরে আর কী থাকলে ভালো হতো…",
+                    en: "What would make PROHOR better for you?",
+                    bn: "প্রহর আরও ভালো করতে কী করা যায়?",
                   })}
-                  className="w-full rounded-field border border-pro-border bg-pro-elevated p-3 leading-relaxed text-pro-text placeholder:text-pro-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+                  className="feedback-message-input"
                 />
                 <p
                   id={counterId}
-                  className={`text-sm ${overLimit ? "font-semibold text-pro-danger" : "text-pro-muted"}`}
+                  data-over={overLimit || undefined}
+                  className="feedback-counter"
                 >
-                  <span aria-hidden="true">{feedbackCounter(message, language)}</span>
+                  <span aria-hidden="true">{feedbackCounter(message, language).replace("/", " / ")}</span>
                   <span className="sr-only">
                     {overLimit
                       ? t({ en: "Message is too long to send.", bn: "বার্তাটি পাঠানোর জন্য বেশি লম্বা।" })
@@ -231,34 +237,25 @@ export function SendFeedbackButton({ className }: { className?: string }) {
                 </p>
               </div>
               {state === "error" && (
-                <p id={errorId} role="alert" className="rounded-card border border-pro-danger bg-pro-danger-soft p-3 leading-relaxed text-pro-danger">
+                <p id={errorId} role="alert" className="feedback-error">
                   {errorText}
                 </p>
               )}
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={close}
-                  disabled={state === "sending"}
-                  className="inline-flex min-h-11 items-center rounded-control border border-pro-border px-4 font-semibold hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60"
-                >
-                  {t({ en: "Cancel", bn: "বাতিল" })}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void send()}
-                  disabled={!canSend}
-                  className="inline-flex min-h-11 items-center rounded-control bg-pro-primary px-4 font-semibold text-pro-on-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {state === "sending"
-                    ? t({ en: "Sending…", bn: "পাঠানো হচ্ছে…" })
-                    : t({ en: "Send", bn: "পাঠান" })}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => void send()}
+                disabled={!canSend}
+                className="feedback-send"
+              >
+                {state === "sending"
+                  ? t({ en: "Sending…", bn: "পাঠানো হচ্ছে…" })
+                  : t({ en: "Send", bn: "পাঠান" })}
+              </button>
             </>
           )}
         </div>
       </AppDialog>
     </>
   );
+
 }

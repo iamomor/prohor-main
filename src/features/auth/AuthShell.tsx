@@ -397,10 +397,11 @@ export function AuthShell({
         </Link>
       );
     };
-    // Nav scrolls; the footer (feedback + bottom user card + sign out) is
-    // pinned below it, identical for every role and module. The old top
-    // account card and privacy/share panel are gone: account lives in the
-    // bottom user card, sharing stays in Bondhon where it belongs.
+    // Nav scrolls; the footer is one pinned bottom card — avatar/name/email
+    // + sign-out row, a divider, then the Send feedback row inside the same
+    // card — identical for every role and module. The old top account card
+    // and privacy/share panel are gone: account lives in this card, sharing
+    // stays in Bondhon where it belongs.
     const sidebar = (onNavigate?: (href: string) => void) => (
       <>
       <nav
@@ -419,27 +420,31 @@ export function AuthShell({
           </div>
         ))}
       </nav>
-      <div className="grid shrink-0 gap-2">
-        <SendFeedbackButton />
-        <div className="flex items-center gap-2">
-          <Link
-            href={roleNav.accountHref}
-            onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
-            aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-            className="side-user-card"
-          >
-            <span className="side-user-card-avatar" aria-hidden="true">{initial || "•"}</span>
-            <span className="side-user-card-text">
-              <span className="side-user-card-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
-              <span className="side-user-card-sub" title={userEmail?.trim() || undefined}>{userEmail?.trim() || t(roleLabel ?? shellRoleLabel(nav))}</span>
-              <span className="sr-only">
-                {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}
-                {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
-                {multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}
+      <div className="shrink-0">
+        <div className="side-user-card">
+          <div className="side-user-card-row">
+            <Link
+              href={roleNav.accountHref}
+              onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
+              aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
+              className="side-user-card-main"
+            >
+              <span className="side-user-card-avatar" aria-hidden="true">
+                <UserRound size={16} strokeWidth={1.75} />
               </span>
-            </span>
-          </Link>
-          <SignOutButton variant="icon" className="grid size-11 shrink-0 place-items-center rounded-control text-pro-muted hover:bg-pro-surface hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
+              <span className="side-user-card-text">
+                <span className="side-user-card-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+                <span className="side-user-card-sub" title={userEmail?.trim() || undefined}>{userEmail?.trim() || t(roleLabel ?? shellRoleLabel(nav))}</span>
+                <span className="sr-only">
+                  {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}
+                  {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
+                  {multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}
+                </span>
+              </span>
+            </Link>
+            <SignOutButton variant="icon" className="side-user-card-signout" />
+          </div>
+          <SendFeedbackButton />
         </div>
       </div>
       </>

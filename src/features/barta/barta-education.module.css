@@ -2160,9 +2160,12 @@ details.sources[open] > summary {
   border-radius: 24px;
   box-shadow: var(--pro-shadow-1), 0 18px 48px -24px color-mix(in srgb,var(--pro-text) 28%,transparent);
 }
-/* Empty welcome only: leave room for the page header, title and tabs, so the question box is on the
-   first screen. A conversation or the open picture board gets the taller window above. */
-.wChat:where(:has(.wWelcome):not(:has(.wTray[data-open]))) { height: clamp(480px, calc(100svh - 310px), 980px); }
+/* One height in every state — welcome, history still loading, night note,
+   conversation, picture board. A shorter welcome-only height made the card
+   land squashed on first paint/refresh and then jump taller as soon as a
+   conversation or the board appeared. The flex column above already pins
+   the header and composer (flex: none) and gives the thread the rest
+   (flex: 1 1 auto, min-height: 0), so the tall height is safe empty too. */
 .wHead { padding: .75rem 1rem .75rem 1.1rem; gap: .8rem; flex-wrap: nowrap; }
 .wWho { flex: 1; min-width: 0; gap: .8rem; }
 .wWho > div { min-width: 0; }
@@ -2186,7 +2189,9 @@ details.sources[open] > summary {
 .settingsMenu select { min-height: 44px; max-width: 100%; padding: .25rem .4rem; border: 1px solid var(--pro-control-border); border-radius: 10px; background: var(--pro-elevated); }
 .settingsMenu a { padding: .6rem; color: var(--pro-primary); font-weight: 600; }
 .wThread { padding: 0; background: radial-gradient(120% 70% at 50% 0%,var(--pro-elevated),transparent 60%),radial-gradient(60% 50% at 85% 100%,color-mix(in srgb,var(--pro-primary) 16%,transparent),transparent 70%),radial-gradient(50% 45% at 10% 90%,color-mix(in srgb,var(--pro-accent) 22%,transparent),transparent 70%),var(--w-canvas); }
-.wWelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.25rem 1.4rem; gap: .75rem; }
+/* flex: 1 fills the thread (or what the night note leaves of it) instead of
+   min-height: 100%, which overflowed past the note and clipped the avatar. */
+.wWelcome { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.25rem 1.4rem; gap: .75rem; }
 .wWelcome > .wAva { width: 76px; height: 76px; font-size: 1.9rem; }
 .wWelcome > .wAva {
   box-shadow: 0 0 0 12px color-mix(in srgb, var(--pro-primary) 12%, transparent), 0 10px 26px -8px var(--pro-primary);
