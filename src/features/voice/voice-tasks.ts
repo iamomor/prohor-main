@@ -22,7 +22,7 @@ export type TaskContext = {
   requests: { id: string; status: string; recipientName: string; active: boolean }[];
 };
 export type ApiRequest = { method: "GET" | "POST"; url: string; body?: unknown; idempotencyKey?: string };
-type Slot = "pregnancy" | "provider" | "when" | "request" | "name" | "email" | "emailOk" | "password" | "password2" | "confirm";
+type Slot = "pregnancy" | "provider" | "when" | "request" | "name" | "email" | "emailOk" | "password" | "password2" | "message" | "confirm";
 /** spell: she said the read-back email was wrong, so the next ask is for it spelled letter by letter. */
 export type TaskState = { action: VoiceAction; slots: Partial<Record<Exclude<Slot, "confirm">, string>>; turns: number; awaiting?: Slot; requests?: ApiRequest[]; spell?: boolean };
 export type TaskStep =
@@ -57,6 +57,7 @@ export function statusWords(status: string): Words {
 }
 
 export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" || action.type === "read_record" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
+  : action.type === "note_activity" || action.type === "save_mood" || action.type === "save_diary" ? "/app/shusthota"
   : action.type === "create_account" ? "/sign-up" : "/app/bondhon";
 
 export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now: number, newKey: () => string): TaskStep {
@@ -117,7 +118,7 @@ function fill(slot: Exclude<Slot, "confirm">, reply: string, ctx: TaskContext): 
   }
   const said = clean(reply);
   if (!said || UNCLEAR.test(said)) return null;
-  if (slot === "when") return reply.trim();
+  if (slot === "when" || slot === "message") return reply.trim().slice(0, 1000) || null;
   if (slot === "name") return reply.replace(/[।?!.,]+$/u, "").trim().slice(0, 120) || null;
   if (slot === "email") return spokenEmail(reply);
   const options = slot === "pregnancy" ? ctx.pregnancies.map(p => ({ id: p.id, name: p.label }))
@@ -174,6 +175,34 @@ function next(state: TaskState, ctx: TaskContext, lang: Lang, now: number, newKe
         ? w(`Share your latest hemoglobin (value, date and source) with ${name} for 7 days? Nothing else is shared. Say yes or no.`, `${name}-কে আপনার সর্বশেষ হিমোগ্লোবিন (মান, তারিখ ও উৎস) ৭ দিনের জন্য দেখাব? আর কিছু শেয়ার হবে না। হ্যাঁ বা না বলুন।`)
         : w(`Ask ${name} for a visit, ${when}? The request stays open 7 days and shares no records. Say yes or no.`, `${name}-এর কাছে সাক্ষাতের অনুরোধ পাঠাব, সময়: ${when}? অনুরোধটি ৭ দিন খোলা থাকবে, কোনো রেকর্ড শেয়ার হবে না। হ্যাঁ বা না বলুন।`);
       return confirm(state, say, [{ method: "POST", url: "/api/care-requests", body, idempotencyKey: newKey() }]);
+    }
+    case "note_activity": {
+      const body = { occurredAt: new Date(now).toISOString(), mood: null, energy: null, activityNote: action.text.slice(0, 1000), restNote: null };
+      return confirm(state, w(`Note this activity in Shusthota: "${action.text}"? Say yes or no.`, `সুস্থতায় এই কাজটা নোট রাখব: "${action.text}"? হ্যাঁ বা না বলুন।`),
+        [{ method: "POST", url: "/api/wellness", body, idempotencyKey: newKey() }]);
+    }
+    case "save_mood": {
+      const moodWord = action.mood === "difficult" ? w("a difficult day", "কঠিন দিন") : action.mood === "comfortable" ? w("a comfortable day", "স্বস্তির দিন") : w("a mixed day", "মিশ্র দিন");
+      const body = { occurredAt: new Date(now).toISOString(), mood: action.mood, energy: null, activityNote: null, restNote: null };
+      return confirm(state, w(`Save today's check-in as ${moodWord.en} in Shusthota? Say yes or no.`, `আজকের চেক-ইন সুস্থতায় ${moodWord.bn} হিসেবে রাখব? হ্যাঁ বা না বলুন।`),
+        [{ method: "POST", url: "/api/wellness", body, idempotencyKey: newKey() }]);
+    }
+    case "save_diary": {
+      const body = { text: action.text.slice(0, 10000), occurredAt: new Date(now).toISOString() };
+      return confirm(state, w(`Save this in your private diary: "${action.text}"? Say yes or no.`, `আপনার ব্যক্তিগত ডায়েরিতে রাখব: "${action.text}"? হ্যাঁ বা না বলুন।`),
+        [{ method: "POST", url: "/api/diary", body, idempotencyKey: newKey() }]);
+    }
+    case "message_doctor": {
+      if (!ctx.providers.length) return { kind: "form", href: "/app/bondhon", say: w("No approved provider is on your list yet. Opening Bondhon.", "আপনার তালিকায় এখনো কোনো অনুমোদিত সেবাদাতা নেই। বন্ধন খুলছি।") };
+      const provider = slots.provider ?? (ctx.providers.length === 1 ? ctx.providers[0].userId : undefined);
+      if (!provider) return ask(state, "provider", w("Which provider should I message?", "কোন সেবাদাতাকে বার্তা পাঠাব?"), ctx.providers.map(p => p.name), again);
+      const message = slots.message ?? action.text ?? undefined;
+      if (!message) return ask(state, "message", w("What would you like to ask your doctor?", "আপনি ডাক্তারকে কী জিজ্ঞেস করতে চান?"), [], again);
+      const name = ctx.providers.find(p => p.userId === provider)?.name ?? "";
+      const body = { recipientUserId: provider, message, method: "text", purpose: lang === "bn" ? "ডাক্তারকে প্রশ্ন" : "Question for my doctor", consentGrantIds: [], reviewConfirmed: true,
+        coordination: { termsVersion: bondhonTermsVersion, expiresAt: new Date(now + WEEK).toISOString(), allowReplies: true, language: lang, accommodations: [], records: [] } };
+      return confirm(state, w(`Send this to ${name}: "${message}"? Nothing else is shared. Say yes or no.`, `${name}-কে এই বার্তা পাঠাব: "${message}"? আর কিছু শেয়ার হবে না। হ্যাঁ বা না বলুন।`),
+        [{ method: "POST", url: "/api/care-requests", body, idempotencyKey: newKey() }]);
     }
     case "stop_sharing": {
       const active = ctx.requests.filter(r => r.active);

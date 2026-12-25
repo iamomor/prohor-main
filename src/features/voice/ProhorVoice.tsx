@@ -88,7 +88,7 @@ type Pending =
   /** "Turn on Hey Prohor" by voice: what standby means was read to her; it starts only on her yes. */
   | { type: "wake_consent"; say: Words; cloud: boolean };
 type TaskCtx = TaskContext & { accountId: string | null };
-const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account", "sign_in", "read_record"]);
+const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account", "sign_in", "read_record", "note_activity", "save_mood", "save_diary", "message_doctor"]);
 const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
 /** A task step asking for her password: never shown, never read back. */
@@ -100,9 +100,9 @@ const asksForAnswer = (p: Pending | null): boolean => p !== null && ["confirm", 
 function readSettings(): Settings {
   try {
     const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as Partial<Settings> | null;
-    return { speak: value?.speak !== false, slow: value?.slow === true, ai: value?.ai === true, wake: value?.wake === true, longPause: value?.longPause === true, wakeOffer: value?.wakeOffer !== false, cloudWake: value?.cloudWake === true };
+    return { speak: value?.speak !== false, slow: value?.slow === true, ai: value?.ai !== false, wake: value?.wake === true, longPause: value?.longPause === true, wakeOffer: value?.wakeOffer !== false, cloudWake: value?.cloudWake === true };
   } catch {
-    return { speak: true, slow: false, ai: false, wake: false, longPause: false, wakeOffer: true, cloudWake: false };
+    return { speak: true, slow: false, ai: true, wake: false, longPause: false, wakeOffer: true, cloudWake: false };
   }
 }
 
@@ -186,7 +186,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const [placed, setPlaced] = useState(""); // the exact words just put in Barta, to check at a glance
   const [status, setStatus] = useState("");
   const [pending, setPendingState] = useState<Pending | null>(null);
-  const [settings, setSettings] = useState<Settings>({ speak: true, slow: false, ai: false, wake: false, longPause: false, wakeOffer: true, cloudWake: false });
+  const [settings, setSettings] = useState<Settings>({ speak: true, slow: false, ai: true, wake: false, longPause: false, wakeOffer: true, cloudWake: false });
   const [busy, setBusy] = useState(false);
   const panelId = useId();
   const inputId = useId();
@@ -1052,13 +1052,20 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         const call = data?.call;
         if (data?.reason === "urgent") action = { type: "urgent" };
         else if (call?.name === "open_module") action = { type: "open", module: call.args.module as ModuleId };
-        else if (call?.name === "start_draft") action = { type: "write", text: String(call.args.text ?? ""), module: "barta" };
+        else if (call?.name === "start_draft") action = { type: "write", text: String(call.args.text ?? ""), module: call.args.module === "shusthota" ? "shusthota" : "barta" };
         else if (call?.name === "search_poth") action = { type: "search_poth", text: String(call.args.text ?? "") };
         else if (call?.name === "show_help") action = { type: "help" };
         else if (call?.name === "read_aloud") action = { type: "read_aloud" };
         else if (call) action = toVoiceAction(call as VoiceToolCall) ?? action;
         // "What can I say" is caught by the rules; the model's help is its "no command here", so Barta gets the words.
         if (action.type === "help") action = { type: "unknown", text };
+        // The model asking her to choose is a real clarify, never a silent Barta dump.
+        if (call?.name === "clarify" && action.type === "unknown") {
+          const options = ((call.args.optionKeys as ModuleId[] | undefined) ?? ["barta", "poth", "shonket"]).filter((m) => m !== "home");
+          const ask = { en: "I want to do the right thing. Which one did you mean?", bn: "ঠিক কাজটাই করতে চাই। কোনটা বোঝাতে চেয়েছেন?" };
+          setPending({ type: "clarify", options: options.length ? options : ["barta", "poth", "shonket"], say: ask });
+          say(ask); dispatch({ e: "done", id }); afterTurn(); return;
+        }
         fromModel = data?.source === "model" && action.type !== "unknown";
       } catch {
         if (session.current !== id) { afterTurn(); return; } // aborted by Stop or a route change

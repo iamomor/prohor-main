@@ -67,12 +67,14 @@ test("unknown words ask her to choose rather than guess", () => {
   assert.equal(plan("banana purple").kind, "clarify");
 });
 
-test("diary commands open the private page without carrying the spoken text", () => {
+test("diary commands carry her words into her own diary draft, never through sign-in", () => {
+  // 2026-12-26 owner direction: a personal assistant notes it for her; the draft stays on her device
+  // (in-memory handoff) and she saves it herself. Signed out, nothing is carried.
   const result = plan("write in my diary I feel low", "/");
   assert.equal(result.kind, "clarify");
   assert.doesNotMatch(JSON.stringify(result), /I feel low/);
   const mine = plan("write in my diary I feel low", "/app");
-  assert.equal(mine.kind, "navigate");
-  assert.equal(mine.href, "/app/shusthota#diary");
-  assert.doesNotMatch(JSON.stringify(mine), /I feel low/);
+  assert.equal(mine.kind, "handoff");
+  assert.equal(mine.step.module, "shusthota");
+  assert.match(JSON.stringify(mine), /I feel low/);
 });

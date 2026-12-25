@@ -5,11 +5,11 @@
 // Bangla digits, Banglish aliases and Shonket's spoken emergency phrases (Final Edition PDF 03 V5).
 
 export type ModuleId =
-  | "adapt" | "barta" | "shonket" | "jibonrekha"
+  | "home" | "adapt" | "barta" | "shonket" | "jibonrekha"
   | "bujhi" | "shusthota" | "poth" | "bondhon";
 
 export const MODULE_IDS: readonly ModuleId[] = [
-  "adapt", "barta", "shonket", "jibonrekha", "bujhi", "shusthota", "poth", "bondhon",
+  "home", "adapt", "barta", "shonket", "jibonrekha", "bujhi", "shusthota", "poth", "bondhon",
 ];
 
 export type VoiceAction =
@@ -43,6 +43,14 @@ export type VoiceAction =
   /** Keep listening for "Hey Prohor": the panel reads what that means and waits for her yes. */
   | { type: "hands_free" }
   | { type: "call_place"; index: number | null }
+  /** "আজকে দশ হাজার স্টেপ হেঁটেছি": her activity words saved as a well-being activity note, after her yes. */
+  | { type: "note_activity"; text: string }
+  /** "মন ভালো না, অ্যাড করে রাখো": a mood check-in in Shusthota, after her yes. */
+  | { type: "save_mood"; mood: "comfortable" | "mixed" | "difficult"; text: string }
+  /** Diary words she dictated: saved to her private diary only after read-back and her yes; never a model. */
+  | { type: "save_diary"; text: string }
+  /** "ডাক্তারকে জিজ্ঞেস করতে চাই …": her own words to her provider via Bondhon; asks what to say if missing. */
+  | { type: "message_doctor"; text: string | null }
   | { type: "unknown"; text: string };
 
 import { asciiDigits, parseMeasurement, type ParsedMeasurement } from "./voice-numbers";
@@ -54,14 +62,15 @@ const nf = (s: string) => s.normalize("NFKC");
 
 // Alias lists are hand-made; extend them from consented recordings in testing week (PDF 09 V7).
 const MODULE_ALIASES: Record<ModuleId, string[]> = {
-  adapt: ["adapt", "settings", "accessibility", "অ্যাডাপ্ট", "এডাপ্ট", "সেটিংস"],
-  barta: ["barta", "bartha", "barta te", "ask prohor", "বার্তা"],
-  shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "warning signs", "danger signs", "danger sign", "সংকেত", "বিপদ চিহ্ন", "লক্ষণ", "বিপদের লক্ষণ"],
-  jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "pregnancy records", "my journey", "baby records", "my baby records", "জীবনরেখা", "জীবন রেখা", "রেকর্ড", "গর্ভাবস্থার রেকর্ড", "আমার যাত্রা", "শিশুর রেকর্ড", "বাচ্চার রেকর্ড"],
+  home: ["home", "overview", "dashboard", "হোম", "সংক্ষিপ্ত বিবরণ", "ড্যাশবোর্ড", "মূল পেজ", "প্রথম পেজ"],
+  adapt: ["adapt", "settings", "accessibility", "অ্যাডাপ্ট", "এডাপ্ট", "সেটিংস", "অ্যাক্সেসিবিলিটি", "সহজে ব্যবহার"],
+  barta: ["barta", "bartha", "barta te", "ask prohor", "বার্তা", "প্রহরকে জিজ্ঞাসা"],
+  shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "warning signs", "danger signs", "danger sign", "সংকেত", "বিপদ চিহ্ন", "লক্ষণ", "বিপদের লক্ষণ", "সতর্কতার লক্ষণ", "সেবা ও সহায়তা"],
+  jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "pregnancy records", "my journey", "baby records", "my baby records", "জীবনরেখা", "জীবন রেখা", "রেকর্ড", "গর্ভাবস্থার রেকর্ড", "আমার যাত্রা", "শিশুর রেকর্ড", "বাচ্চার রেকর্ড", "আমার গর্ভাবস্থা"],
   bujhi: ["bujhi", "buji", "report", "my report", "বুঝি", "রিপোর্ট"],
-  shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "my diary", "check-in", "check in", "my check-in", "my check in", "সুস্থতা", "ডায়েরি", "আমার ডায়েরি", "চেক-ইন"],
-  poth: ["poth", "path", "find care", "hospital", "clinic", "health centre", "health center", "community clinic", "পথ", "হাসপাতাল", "ক্লিনিক", "স্বাস্থ্য কেন্দ্র", "স্বাস্থ্যকেন্দ্র", "মাতৃসেবা কেন্দ্র", "কমিউনিটি ক্লিনিক"],
-  bondhon: ["bondhon", "bandhan", "family", "prepare a message", "message my family", "বন্ধন", "পরিবার"],
+  shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "my diary", "check-in", "check in", "my check-in", "my check in", "সুস্থতা", "ডায়েরি", "আমার ডায়েরি", "চেক-ইন", "সুস্থতা ও ডায়েরি"],
+  poth: ["poth", "path", "find care", "hospital", "clinic", "health centre", "health center", "community clinic", "পথ", "হাসপাতাল", "ক্লিনিক", "স্বাস্থ্য কেন্দ্র", "স্বাস্থ্যকেন্দ্র", "মাতৃসেবা কেন্দ্র", "কমিউনিটি ক্লিনিক", "সেবা খুঁজুন"],
+  bondhon: ["bondhon", "bandhan", "family", "prepare a message", "message my family", "বন্ধন", "পরিবার", "শেয়ার ও সহায়ক", "সহায়ক"],
 };
 
 // Optional Bangla case endings after a module name: বার্তায়, পথে, সংকেতের ...
@@ -153,6 +162,27 @@ const WHERE_WORDS = new RegExp(nf(String.raw`কোথায়|কোথা|ক
 const LOW_MOOD = /(?:^|\s)(?:মন(?:টা)? (?:ভালো নেই|খারাপ)|mon(?:ta)? (?:bhalo nei|kharap)|i (?:feel|am feeling|am) (?:sad|low|down)|feeling (?:sad|low|down))(?=\s|$)/iu;
 const FAMILY_PLAN = /(?:^|\s)(?:ভাই|স্বামী|মা|বাবা|husband|brother|mother|family|bhai|shami)\S*\s(?:.*\s)?(?:আমার |my |amar )?(?:পরিকল্পনা|plan|porikolpona)\s?(?:টা )?(?:দেখাও|জানাও|dekhao|janao)|(?:^|\s)(?:show|share)\s(?:my\s)?(?:husband|brother|mother|family)\S*\s(?:my\s)?plan/iu;
 
+const ACTIVITY = new RegExp(nf(String.raw`স্টেপ|steps?|কিলোমিটার|kilomet|হেঁটেছি|হাঁটলাম|হাঁটা হয়েছে|ব্যায়াম করেছি|walked|exercise`), "iu");
+const NOTE_WORD = new RegExp(nf(String.raw`নোট|লিখে রাখ|অ্যাড কর|যোগ কর|রেখে দাও|note|save|add`), "iu");
+const MOOD_BAD = new RegExp(nf(String.raw`মন(?:টা)? (?:ভালো নেই|ভালো না|খারাপ)|মন খারাপ লাগছে|feeling (?:sad|low|down)|i feel (?:sad|low|down)`), "iu");
+const MOOD_GOOD = new RegExp(nf(String.raw`মন(?:টা)? ভালো(?: লাগছে| আছে)?|ভালো লাগছে আজ|feeling (?:good|happy|better)`), "iu");
+const DOCTOR_MESSAGE = new RegExp(nf(String.raw`(?:ডাক্তার|doctor|সেবাদাতা)\S*\s*(?:কে|এর কাছে)?\s*(?:জিজ্ঞেস|জিজ্ঞাসা|বলতে|জানাতে|message|মেসেজ)\S*\s*(?:করতে)?\s*(?:চাই|চাচ্ছি|চাইছি)?`), "iu");
+const DOCTOR_TALK = new RegExp(nf(String.raw`(?:ডাক্তার|doctor)\S*\s*(?:সাথে|সঙ্গে|with)\s*(?:কথা বলতে|talk|speak)\s*(?:চাই|চাচ্ছি|চাইছি)`), "iu");
+
+/** Activity / mood / diary / doctor-message by meaning; null when none of these is what she said. */
+function noteAction(lower: string, said: string): VoiceAction | null {
+  if (DOCTOR_TALK.test(lower)) return { type: "message_doctor", text: null };
+  const dm = lower.match(DOCTOR_MESSAGE);
+  if (dm && /(?:জিজ্ঞেস|বলতে|জানাতে|message|মেসেজ)/iu.test(lower)) {
+    const rest = said.slice((dm.index ?? 0) + dm[0].length).replace(/^[\s,;:।]+/u, "").trim();
+    return { type: "message_doctor", text: rest || null };
+  }
+  if (ACTIVITY.test(lower) && (NOTE_WORD.test(lower) || /হেঁটেছি|হাঁটলাম|walked/iu.test(lower))) return { type: "note_activity", text: said };
+  if ((MOOD_BAD.test(lower) || MOOD_GOOD.test(lower)) && NOTE_WORD.test(lower))
+    return { type: "save_mood", mood: MOOD_BAD.test(lower) ? "difficult" : "comfortable", text: said };
+  return null;
+}
+
 export const parseVoiceCommand = (raw: string): VoiceAction => {
   const original = nf(raw).replace(/\s+/g, " ").trim();
   // Dictated words keep her punctuation and digit script; commands match on a normalised copy.
@@ -187,6 +217,9 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   }
   // Phase 1 tasks come after explicit English dictation; Bangla dictation into a named module ("বার্তায় লেখো …") stays dictation.
   // Question detection sees her own "?", which the command copy above drops.
+  // Her own day, noted by meaning: activity, mood and diary words are saved (after her yes), never Barta drafts.
+  const noted = noteAction(lower, withoutWake);
+  if (noted) return noted;
   const dictatesToModule = WRITE_BN.some((w) => lower.includes(nf(w))) && findModule(lower) !== undefined;
   const phase1 = dictatesToModule ? null : phase1Action(lower, text, withoutWake, isQuestion(original.replace(WAKE, "").trim()));
   if (phase1) return phase1;
@@ -312,7 +345,7 @@ const HEMOGLOBIN = rx(String.raw`হিমোগ্লোবিন|hemoglobin|(?
 const BOOK = rx(String.raw`অ্যাপয়েন্টমেন্ট|এপয়েন্টমেন্ট|appointment|সিরিয়াল|serial|ভিজিট|(?:^|\s)visit|চেকআপ|checkup|ডাক্তার দেখা|see (?:the|a|my) doctor|(?:^|\s)বুক(?:\s|$)|বুকিং|(?:^|\s)book|schedule`);
 // A visit by meaning: the doctor plus any meet / see / visit / time verb ("ডাক্তারের সাথে দেখা করতে চাই", "doctor dekhate chai").
 const DOCTOR = rx(String.raw`ডাক্তার\S*|doctor|daktar|চিকিৎসক\S*|provider|সেবাদাতা\S*`);
-const MEET = rx(String.raw`দেখা কর|কথা বলতে চাই|talk to|speak (?:to|with)|দেখাত|দেখাব|সময় নি|সময় দ|কাছে যে|যেতে চাই|(?:^|\s)যাব|(?:^|\s)meet|(?:^|\s)see|(?:^|\s)visit|dekha|consult`);
+const MEET = rx(String.raw`দেখা কর|কথা বলতে (?:চাই|চাচ্ছি|চাইছি|চান)|talk to|speak (?:to|with)|দেখাত|দেখাব|সময় নি|সময় দ|কাছে যে|যেতে চাই|(?:^|\s)যাব|(?:^|\s)meet|(?:^|\s)see|(?:^|\s)visit|dekha|consult`);
 const wantsVisit = (lower: string) => BOOK.test(lower) || (DOCTOR.test(lower) && MEET.test(lower));
 const CAN_I = rx(String.raw`(?:^|\s)(?:can|could|may) i(?:\s|$)|(?:^|\s)পারি(?:\s|$)|পারবো`);
 // "আমার রক্তের রিপোর্ট ডাক্তারকে দাও", "ডাক্তার যেন আমার রিপোর্ট দেখতে পারে": give it, or let them see it.
@@ -412,6 +445,7 @@ function offTopicSearch(text: string) {
 // The parts' own names, not words like "report" or "hospital" that also open them. বুঝি ("I understand") and
 // পথ ("way") are everyday words, so they count only with a go / ask / tell word.
 const MODULE_NAMES: Record<ModuleId, string[]> = {
+  home: ["home", "overview", "হোম", "সংক্ষিপ্ত বিবরণ"],
   adapt: ["adapt", "অ্যাডাপ্ট", "এডাপ্ট"], barta: ["barta", "bartha", "বার্তা"],
   shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "সংকেত"], jibonrekha: ["jibonrekha", "jibon rekha", "জীবনরেখা", "জীবন রেখা"],
   bujhi: ["bujhi", "buji", "বুঝি"], shusthota: ["shusthota", "susthota", "sustota", "সুস্থতা", "সুস্থ তা", "সুস্থ থা"], poth: ["poth", "পথ"], bondhon: ["bondhon", "bandhan", "বন্ধন"],
