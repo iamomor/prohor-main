@@ -79,9 +79,12 @@ test.beforeAll(async () => {
 // The request fixture shares a selected record, so its recipient must be an approved synthetic doctor.
 await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='SYNTHETIC-TEST' where user_id=$1", [users.provider]);
   }
-  recordId = await asUser(users.mother, async tx => (await tx.query<{ id: string }>(
-    "insert into public.health_observations(kind,value,unit,observed_at,source_note) values('note','Synthetic note',null,now(),'PRIVATE_SOURCE_SENTINEL') returning id",
-  )).rows[0].id);
+  // Direct authenticated INSERT is revoked by the 20261225070000 lockdown
+  // (writes go through jr_save), so seed the fixture row as DB owner.
+  recordId = (await db.query<{ id: string }>(
+    "insert into public.health_observations(owner_user_id,recorded_by_user_id,kind,value,unit,observed_at,source_note) values($1,$1,'note','Synthetic note',null,now(),'PRIVATE_SOURCE_SENTINEL') returning id",
+    [users.mother],
+  )).rows[0].id;
 });
 test.afterAll(async () => { await db.close(); });
 

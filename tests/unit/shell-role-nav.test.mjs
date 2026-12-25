@@ -176,6 +176,9 @@ test("mother nav surfaces stage needs by reorder only (S3 Poth first, S4 warning
   assert.equal(journey("birth_preparation"), "My pregnancy");
   assert.equal(journey("postpartum_recovery"), "My journey");
   assert.equal(journey("early_motherhood"), "My journey");
+  // Loading stage: neutral journey label, no pregnancy flash.
+  assert.equal(shellNavForStage("mother", null, true).sections[0].items.find((i) => i.href === "/app/jibonrekha").en, "My journey");
+  assert.equal(journey(null), "My pregnancy");
   // Other roles never get stage nav.
   for (const role of ["provider", "supporter", "member"])
     assert.equal(shellNavForStage(role, "birth_preparation"), SHELL_NAV[role]);

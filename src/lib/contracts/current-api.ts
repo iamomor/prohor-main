@@ -450,6 +450,54 @@ export const currentApiContracts = {
     source: "src/app/api/google-health/wellbeing/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
     request: z.undefined(), responses: { 200: z.strictObject({ deleted: z.literal(true) }), ...googleHealthWriteErrors },
   },
+  "POST /api/jibonrekha/consent": {
+    source: "src/app/api/jibonrekha/consent/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Print/share consent event only; no health values accepted or stored.
+    request: z.strictObject({ kind: z.enum(["print", "share"]), document: z.string().trim().min(1).max(80) }),
+    responses: {
+      200: z.strictObject({ recorded: z.boolean() }),
+      400: z.strictObject({ code: z.literal("invalid-input") }),
+      401: z.strictObject({ code: z.literal("session-required") }),
+      403: z.strictObject({ code: z.enum(["request-denied", "session-required"]) }),
+      429: z.strictObject({ code: z.literal("rate-limited") }),
+      503: unavailable,
+    },
+  },
+  "GET /api/jibonrekha/documents": {
+    source: "src/app/api/jibonrekha/documents/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Own files in the private jr-documents bucket, newest first, max 100.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ documents: z.array(z.strictObject({
+        path: z.string().min(1), name: z.string().min(1),
+        createdAt: z.string().nullable(), size: z.number().nullable(),
+      })).max(100) }),
+      401: starterHealthResponseSchema, 403: starterHealthResponseSchema,
+      503: z.union([starterHealthResponseSchema, z.strictObject({ code: z.literal("not-enabled"), message: z.string().min(1) })]),
+    },
+  },
+  "POST /api/jibonrekha/documents": {
+    source: "src/app/api/jibonrekha/documents/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Multipart file upload, PDF/photo <=10 MB, own folder only.
+    request: z.instanceof(FormData),
+    responses: {
+      201: z.strictObject({ saved: z.literal(true), path: z.string().min(1), name: z.string().min(1) }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema,
+      403: starterHealthResponseSchema,
+      503: z.union([starterHealthResponseSchema, z.strictObject({ code: z.literal("not-enabled"), message: z.string().min(1) })]),
+    },
+  },
+  "DELETE /api/jibonrekha/documents": {
+    source: "src/app/api/jibonrekha/documents/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Own-folder path only; storage RLS enforces the same rule.
+    request: z.strictObject({ path: z.string().min(1).max(300) }),
+    responses: {
+      200: z.strictObject({ deleted: z.literal(true) }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema,
+      403: starterHealthResponseSchema, 404: starterHealthResponseSchema,
+      503: z.union([starterHealthResponseSchema, z.strictObject({ code: z.literal("not-enabled"), message: z.string().min(1) })]),
+    },
+  },
   "GET /api/appointments": {
     source: "src/app/api/appointments/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
     // Own planned appointments only (RLS), soonest first, at most 100;

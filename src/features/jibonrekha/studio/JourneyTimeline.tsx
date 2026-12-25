@@ -49,7 +49,7 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAd
         <p className="text-sm text-pro-muted">{t("“General” means a usual milestone. “You recorded” comes from your own visits. The due date is an estimate from your record.",
           "“সবার জন্য” মানে সাধারণ ধাপ। “আপনার লেখা” এসেছে আপনার নিজের ভিজিট থেকে। সম্ভাব্য প্রসবের তারিখ আপনার নথি থেকে হিসাব করা।")}</p>
       </div>
-      <div className="jr-timeline-legend"><span>● আপনার ভিজিট</span><span>○ সাধারণ ধাপ</span></div>
+      <div className="jr-timeline-legend"><span>● {t("Your visit", "আপনার ভিজিট")}</span><span>○ {t("General milestone", "সাধারণ ধাপ")}</span></div>
       <ol className="grid">
         {shown.map((item, index) => {
           const next = item === nextContact;

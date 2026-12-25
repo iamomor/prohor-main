@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { phoneBatch, phoneLinkRequest, phoneSecret } from "@/lib/contracts/jibonrekha-phone";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { phoneImportRejection } from "@/features/jibonrekha/phone-import-mode";
+import { checkPhoneRateLimit, recordConsent } from "@/features/jibonrekha/server-guards";
 
 export const runtime = "nodejs";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -58,9 +59,11 @@ export async function POST(request: Request) {
     const db = await browserDb(request);
     if (!db) return reply("mother-session-required", 403);
     if (input.action === "revoke") {
+        await recordConsent(db, "phone_revoke", false, { deleteImports: input.deleteImports });
         const result = await db.rpc("jr_phone_revoke", { p_delete: input.deleteImports });
         return result.error ? reply("unavailable", 503) : jsonNoStore({ revoked: true }, 200);
     }
+    await recordConsent(db, "phone_link_prepare", true, {});
     const code = secret();
     const result = await db.rpc("jr_phone_prepare", { p_ticket: hash(code) });
     return result.error ? reply("unavailable", 503) : jsonNoStore({ code, expiresIn: 300 }, 201);
@@ -82,6 +85,9 @@ export async function PUT(request: Request) {
         realEnabled: process.env.PROHOR_WEARABLE_REAL_DATA_ENABLED === "true",
     });
     if (rejection) return reply(rejection, 403);
+    const limited = await checkPhoneRateLimit(service, hash(token.data));
+    if (limited === "limited") return reply("rate-limited", 429);
+    if (limited === "error") return reply("unavailable", 503);
     const args = { p_token: hash(token.data), p_rows: parsed.data.entries };
     const result = parsed.data.observations?.length
         ? await service.rpc("jr_phone_import_observations", { ...args, p_metrics: parsed.data.metrics ?? [], p_observations: parsed.data.observations })

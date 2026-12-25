@@ -124,7 +124,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
 
   return <figure className="jr-today-stage" lang={t("en", "bn")}>
     <div className="jr-stage-image" data-renderer={active ? mode : "2d"} tabIndex={0} role="group" aria-roledescription={t("Interactive illustration", "ইন্টার‌্যাক্টিভ চিত্র")}
-      aria-label={t(`Week ${number.format(week)} educational illustration. Use left and right arrows to rotate or up and down to zoom.`, `সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`)}
+      aria-label={t(`Week ${number.format(week)} educational illustration, not a clinically reviewed model and not your baby. Use left and right arrows to rotate or up and down to zoom.`, `সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা; চিকিৎসক-পর্যালোচিত মডেল নয়, আপনার শিশুও নয়। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`)}
       onPointerDown={event => {
         if (scene.current) { setMotion(false); scene.current.setMotion(false); return; }
         if (!event.isPrimary || event.button !== 0) return;
@@ -158,7 +158,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
         {!compact && viewControls}
       </div>
       {compact && <details className="jr-stage-more"><summary>{t("Turn, zoom or listen", "ঘোরান, বড় করুন বা শুনুন")}</summary><div className="jr-stage-controls">{viewControls}</div></details>}
-      <p className="text-sm">{t("Educational illustration — not your baby, not a clinically reviewed model.", "শিক্ষামূলক নমুনা ছবি — আপনার শিশুর আসল ছবি নয়, চিকিৎসক-পর্যালোচিত মডেল নয়।")}</p>
+      <p className="text-sm">{t("Educational illustration only — not your baby, not a scan, and not a clinically reviewed model. Size and proportions are artistic, not measured.", "শুধু শিক্ষামূলক নমুনা ছবি — আপনার শিশু নয়, স্ক্যান নয়, চিকিৎসক-পর্যালোচিত মডেলও নয়। আকার ও অনুপাত শিল্পভিত্তিক, মাপা নয়।")}</p>
     </figcaption>
   </figure>;
 }

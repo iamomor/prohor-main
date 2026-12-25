@@ -6,6 +6,7 @@ import { dailyEntrySchema, dailyRangeSchema, dailySaveSchema } from "@/lib/contr
 import { savedPhoneMetric, savedPhoneStep } from "@/lib/contracts/jibonrekha-phone";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn, saveAllowed } from "@/features/jibonrekha/day-status";
+import { checkRateLimit } from "@/features/jibonrekha/server-guards";
 
 const entrySchema = dailyEntrySchema.extend({ value: z.coerce.number() });
 const phoneEntrySchema = z.preprocess(row => {
@@ -69,6 +70,9 @@ export async function PUT(request: Request) {
     const allowed = saveAllowed(date, localDateIn(Date.now(), DEFAULT_TIME_ZONE), correction === true);
     if (allowed === "day-closed") return jsonNoStore({ code: "day-closed" }, 409);
     if (allowed !== "ok") return jsonNoStore({ code: "invalid-input" }, 400);
+    const limited = await checkRateLimit(auth.db, "jr-daily-save");
+    if (limited === "limited") return jsonNoStore({ code: "rate-limited" }, 429);
+    if (limited === "error") return jsonNoStore({ code: "unavailable" }, 503);
     const { data, error } = await auth.db.rpc("jibonrekha_save_daily_entry", {
         p_date: date, p_metric: field, p_value: value, p_revision: revision,
     });

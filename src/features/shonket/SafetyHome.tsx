@@ -12,6 +12,7 @@ import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOvervie
 import { ShonketHeroArt, SvcVisual } from "./ShonketArt";
 import { useSafetyBase } from "./safety-base";
 import { topicContent } from "./topic-content";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 
 /** Listen for the reviewed card text, shown only when she chose "Show Listen buttons"; it never plays by itself. */
 function Listen({ parts }: { parts: string[] }) {
@@ -33,6 +34,18 @@ export function SafetyHome() {
   const { language, t } = useLanguage();
   const c = translations.shonket.home;
   const base = useSafetyBase();
+  // "All warning signs" goes to her stage topic inside the mother app
+  // (postpartum for S4/S5, labour for S3); public/unknown stage keeps the
+  // browse index, never a pregnancy topic by default.
+  const derivedStage = useMotherhoodStage(base.startsWith("/app/"))?.stage ?? null;
+  const warningTopic =
+    derivedStage === "postpartum_recovery" || derivedStage === "early_motherhood"
+      ? "postpartum"
+      : derivedStage === "birth_preparation"
+        ? "labour-and-childbirth"
+        : derivedStage === "early_pregnancy" || derivedStage === "pregnancy_continuity"
+          ? "pregnancy"
+          : null;
   const toolsHref = base === "/app/safety" ? "/app/accessibility" : "/accessibility";
   const [chapter, setChapter] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -91,7 +104,7 @@ export function SafetyHome() {
           {topicContent.pregnancy.groups[0].items.map(item => <li key={item.en}>{t(item)}</li>)}
         </ul>
         <p><a className="pro-btn pro-btn-primary" href="tel:999">{t({ en: "Call 999 now", bn: "এখনই ৯৯৯-এ কল করুন" })}</a>{" "}
-        <Link href={`${base}/information/pregnancy`}>{t({ en: "All warning signs and sources", bn: "সব সতর্কতার লক্ষণ ও উৎস" })}</Link></p>
+        <Link href={warningTopic ? `${base}/information/${warningTopic}` : `${base}/information`}>{t({ en: "All warning signs and sources", bn: "সব সতর্কতার লক্ষণ ও উৎস" })}</Link></p>
         <p className={styles.sotSub}>{t({ en: "WHO guide, clinician review pending. One tap opens your dialer — PROHOR does not dispatch help.", bn: "ডব্লিউএইচও নির্দেশিকা, চিকিৎসকের পর্যালোচনা বাকি। একবার চাপলে ডায়ালার খুলবে — প্রহর সাহায্য পাঠায় না।" })}</p>
       </section>
 

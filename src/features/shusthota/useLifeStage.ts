@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { accountJourney } from "@/features/jibonrekha/account-journey";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { stageOn } from "@/features/jibonrekha/life-stage";
 import { deriveStageOn, type MotherhoodStageResult } from "@/features/jibonrekha/motherhood-stage";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
-import { accountJourney } from "@/features/jibonrekha/account-journey";
 import type { FoodStage } from "./nutrition";
 
 export type StageInfo = {
@@ -18,7 +18,8 @@ export type StageInfo = {
 
 /**
  * Her life stage from her own Jibonrekha dates, read once. Signed out or unavailable: she picks it herself, and "during pregnancy" is the page default.
- * Week comes from the shared accountJourney count; it is never estimated here.
+ * Week is counted only from a last-menstrual-period date she entered; it is never estimated here.
+ * It is completed weeks, the same count Jibonrekha shows (accountJourney), not the ordinal week now running.
  * `loaded` stays false until the read settles (success, signed out, or
  * unavailable), so callers show a neutral loading state instead of flashing
  * the pregnancy default as if it were her stage. Once settled it stays true
@@ -59,11 +60,12 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
         const current = result.pregnancyId
           ? body.pregnancies.find(item => item.id === result.pregnancyId)
           : undefined;
-        // Same completed-weeks count as Jibonrekha/Home (accountJourney),
-        // from the entered due date first, then LMP — never a +1 variant.
-        const week = stage === "pregnancy" && current ? accountJourney(current, today)?.weeks ?? null : null;
+        const lmp = current?.last_menstrual_period_date;
+        const week = stage === "pregnancy" && lmp
+          ? accountJourney({ estimated_due_date: null, last_menstrual_period_date: lmp }, today)?.weeks ?? null
+          : null;
         setMotherhood(hasRecords ? deriveStageOn(today, { pregnancies: body.pregnancies, babies: body.babies }) : null);
-        setInfo({ stage, fromRecords, week: week !== null && week >= 1 && week <= 42 ? week : null, loaded: true, motherhoodLabel: null });
+        setInfo({ stage, fromRecords, week, loaded: true, motherhoodLabel: null });
       })
       .catch(() => {
         // Unavailable: she chooses. Mark settled so the neutral loading

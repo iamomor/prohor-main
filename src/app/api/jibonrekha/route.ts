@@ -4,6 +4,7 @@ import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginPost, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
+import { checkRateLimit, isMissingRpc } from "@/features/jibonrekha/server-guards";
 import { saveBabyWithBirthFallback } from "@/features/jibonrekha/record-birth";
 import { isMissingAppointmentsTable } from "@/lib/appointments/appointments-core";
 import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, measurementSchema, newbornKinds } from "@/lib/contracts/health";
@@ -56,6 +57,7 @@ async function readAllCorrections(db: NonNullable<Awaited<ReturnType<typeof moth
 type PregnancyRow = {
   id: string; label: string;
   estimated_due_date: string | null; last_menstrual_period_date: string | null;
+  source_note: string | null;
   created_at: string;
   // Batch 5 columns; absent until the owner runs the migration.
   status?: "ongoing" | "ended";
@@ -63,18 +65,19 @@ type PregnancyRow = {
   ended_on?: string | null;
 };
 
-/** Pregnancy list, feature-detected: ask for the Batch 5 status columns,
+/** Pregnancy list, feature-detected: ask for the Batch 5 status columns
+ * (plus source_note, which the round-2 account view/demo detection reads),
  * and if the migration is not applied yet (missing-column error) read the
- * original column list exactly as before. Any other error stays an error. */
+ * pre-Batch-5 column list, source_note included. Any other error stays an error. */
 async function readPregnancies(db: NonNullable<Awaited<ReturnType<typeof motherDb>>["db"]>) {
   const withStatus = await db.from("pregnancy_records")
-    .select("id,label,estimated_due_date,last_menstrual_period_date,created_at,status,outcome,ended_on")
+    .select("id,label,estimated_due_date,last_menstrual_period_date,source_note,created_at,status,outcome,ended_on")
     .order("created_at", { ascending: false }).limit(50)
     .overrideTypes<PregnancyRow[], { merge: false }>();
   if (!withStatus.error) return withStatus;
   if (!isMissingAppointmentsTable(withStatus.error.code)) return withStatus;
   return db.from("pregnancy_records")
-    .select("id,label,estimated_due_date,last_menstrual_period_date,created_at")
+    .select("id,label,estimated_due_date,last_menstrual_period_date,source_note,created_at")
     .order("created_at", { ascending: false }).limit(50)
     .overrideTypes<PregnancyRow[], { merge: false }>();
 }
@@ -119,6 +122,9 @@ export async function POST(request: Request) {
   try { raw = await boundedJson(request, 8192); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
   const parsed = saveSchema.safeParse(raw);
   if (!parsed.success) return jsonNoStore({ message: "Check the required fields, date and unit." }, 400);
+  const limited = await checkRateLimit(auth.db, "jr-save");
+  if (limited === "limited") return jsonNoStore({ message: "Too many saves in a short time. Wait a little and try again." }, 429);
+  if (limited === "error") return jsonNoStore({ message: "Account save is unavailable. Try again." }, 503);
   const key = request.headers.get("idempotency-key");
   if (!key || !z.uuid().safeParse(key).success) return jsonNoStore({ message: "A retry key is required. Reload and try again." }, 400);
   const { type, record } = parsed.data;
@@ -175,18 +181,51 @@ export async function POST(request: Request) {
   return jsonNoStore({ saved: true, id: result.data }, 201);
 }
 
-const deleteNoteSchema = z.strictObject({ id: z.uuid() });
+const deleteSchema = z.union([
+  z.strictObject({ id: z.uuid() }),
+  z.strictObject({ subject: z.enum(["mother", "baby"]), id: z.uuid() }),
+]);
 
-/** Delete one own symptom note. RLS (owner + mother policy) enforces
- * ownership in the database; a non-owner gets 404, never another row. */
+/** Delete one own symptom note ({ id }) via jr_delete_note (owner + mother
+ * checked in the RPC) so the direct table DELETE grant can be revoked (M30);
+ * pre-migration that RPC is missing and the old RLS-guarded delete runs. Or
+ * delete one own maternal/baby observation ({ subject, id }) through
+ * jr_delete_observation (migration 20261225040000), which enforces ownership
+ * and cleans correction rows; until that migration is applied the RPC is
+ * missing and the client is told honestly (code "not-enabled") instead of
+ * seeing a fake success. */
 export async function DELETE(request: Request) {
   if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
   const auth = await motherDb();
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to delete a note." }, auth.status);
   let raw: unknown;
   try { raw = await boundedJson(request, 4096); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
-  const parsed = deleteNoteSchema.safeParse(raw);
+  const parsed = deleteSchema.safeParse(raw);
   if (!parsed.success) return jsonNoStore({ message: "Check the note and try again." }, 400);
+  const limited = await checkRateLimit(auth.db, "jr-note-delete");
+  if (limited === "limited") return jsonNoStore({ message: "Too many deletions in a short time. Wait a little and try again." }, 429);
+  if (limited === "error") return jsonNoStore({ message: "The entry could not be deleted. Try again." }, 503);
+  if ("subject" in parsed.data) {
+    const result = await auth.db.rpc("jr_delete_observation", { p_subject: parsed.data.subject, p_id: parsed.data.id });
+    if (result.error) {
+      // PGRST202/42883: the function does not exist yet (migration not applied).
+      if (result.error.code === "PGRST202" || result.error.code === "42883")
+        return jsonNoStore({ code: "not-enabled", message: "Deleting measurements is not switched on yet. Nothing was deleted." }, 503);
+      if (result.error.code === "PT409")
+        return jsonNoStore({ message: "This entry is linked to a report or a shared record, so it was not deleted." }, 409);
+      if (result.error.code === "42501")
+        return jsonNoStore({ message: "That entry is not available in your account." }, 403);
+      return jsonNoStore({ message: "The entry could not be deleted. Try again." }, 503);
+    }
+    if (result.data !== true) return jsonNoStore({ message: "That entry is not available in your account." }, 404);
+    return jsonNoStore({ deleted: true }, 200);
+  }
+  const rpc = await auth.db.rpc("jr_delete_note", { p_id: parsed.data.id });
+  if (!rpc.error) {
+    if (rpc.data !== true) return jsonNoStore({ message: "That note is not available in your account." }, 404);
+    return jsonNoStore({ deleted: true }, 200);
+  }
+  if (!isMissingRpc(rpc.error)) return jsonNoStore({ message: "The note could not be deleted. Try again." }, 503);
   const result = await auth.db.from("maternal_symptom_notes").delete()
     .eq("id", parsed.data.id).select("id");
   if (result.error) {
