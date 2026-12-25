@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { stageOn } from "@/features/jibonrekha/life-stage";
+import { accountJourney } from "@/features/jibonrekha/account-journey";
 import type { FoodStage } from "./nutrition";
 
 export type StageInfo = { stage: FoodStage; fromRecords: boolean; week: number | null; loaded: boolean };
 
 /**
  * Her life stage from her own Jibonrekha dates, read once. Signed out or unavailable: she picks it herself, and "during pregnancy" is the page default.
- * Week is counted only from a last-menstrual-period date she entered; it is never estimated here.
+ * Week comes from the shared accountJourney count; it is never estimated here.
  * `loaded` stays false until the read settles (success, signed out, or
  * unavailable), so callers show a neutral loading state instead of flashing
  * the pregnancy default as if it were her stage. Once settled it stays true
@@ -47,8 +48,9 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
         const current = result.pregnancyId
           ? body.pregnancies.find(item => item.id === result.pregnancyId)
           : undefined;
-        const lmp = current?.last_menstrual_period_date;
-        const week = stage === "pregnancy" && lmp ? Math.floor((Date.parse(today) - Date.parse(lmp)) / 604800000) + 1 : null;
+        // Same completed-weeks count as Jibonrekha/Home (accountJourney),
+        // from the entered due date first, then LMP — never a +1 variant.
+        const week = stage === "pregnancy" && current ? accountJourney(current, today)?.weeks ?? null : null;
         setInfo({ stage, fromRecords, week: week !== null && week >= 1 && week <= 42 ? week : null, loaded: true });
       })
       .catch(() => {

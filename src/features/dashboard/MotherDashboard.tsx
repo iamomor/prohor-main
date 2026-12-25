@@ -23,7 +23,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { stageOn } from "@/features/jibonrekha/life-stage";
+import { accountJourney, accountDueDate } from "@/features/jibonrekha/account-journey";
+import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
 import {
   useCallback,
   useEffect,
@@ -68,8 +69,6 @@ type Load<T> =
   | { state: "ready"; data: T };
 type Text = { en: string; bn: string };
 
-const DAY = 86_400_000;
-const TERM_DAYS = 280;
 const card =
   "rounded-card border border-pro-border bg-pro-elevated shadow-pro-1";
 
@@ -120,27 +119,29 @@ type Dating =
       due: number;
     };
 
-/** Educational estimate from the mother's own saved due date (or LMP + 280 days). Never invented. */
+/** Educational estimate from the mother's own saved due date (or LMP + 280
+ * days), computed by the one shared accountJourney so Home and Jibonrekha
+ * can never show different weeks/due dates. Never invented. */
 function datePregnancy(
   pregnancy: Pregnancy | undefined,
   today: number,
 ): Dating {
   if (!pregnancy) return { kind: "none" };
-  const due = pregnancy.estimated_due_date
-    ? dateOnly(pregnancy.estimated_due_date)
-    : pregnancy.last_menstrual_period_date
-      ? dateOnly(pregnancy.last_menstrual_period_date) + TERM_DAYS * DAY
-      : NaN;
-  if (Number.isNaN(due)) return { kind: "no-date" };
-  const elapsed = Math.round((today - (due - TERM_DAYS * DAY)) / DAY);
-  if (elapsed < 0) return { kind: "no-date" };
+  const record = {
+    estimated_due_date: pregnancy.estimated_due_date ?? null,
+    last_menstrual_period_date: pregnancy.last_menstrual_period_date ?? null,
+  };
+  const dueDate = accountDueDate(record);
+  if (!dueDate) return { kind: "no-date" };
+  const due = dateOnly(dueDate);
   if (today > due) return { kind: "past-due", due };
-  const weeks = Math.floor(elapsed / 7);
+  const journey = accountJourney(record, new Date(today).toISOString().slice(0, 10));
+  if (!journey) return { kind: "no-date" };
   return {
     kind: "dated",
-    weeks,
-    days: elapsed % 7,
-    trimester: weeks < 14 ? 1 : weeks < 28 ? 2 : 3,
+    weeks: journey.weeks,
+    days: journey.days,
+    trimester: journey.weeks < 14 ? 1 : journey.weeks < 28 ? 2 : 3,
     due,
   };
 }
@@ -921,13 +922,10 @@ function JourneyArt() {
 }
 
 function currentPregnancy(data: Records, today: number | null): Pregnancy | undefined {
-  const list = data.pregnancies;
-  const pick = (id: string | null) => (id ? list.find((item) => item.id === id) : undefined);
-  const covering = today
-    ? stageOn(new Date(today).toISOString().slice(0, 10), {
-        pregnancies: list.map((item) => ({ id: item.id, estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null })),
-        babies: data.babies.map((baby) => ({ id: baby.id, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
-      }).pregnancyId
-    : null;
-  return pick(covering) ?? list.find((item) => item.estimated_due_date || item.last_menstrual_period_date) ?? list[0];
+  if (!today) return data.pregnancies[0];
+  return currentAccountPregnancy(
+    data.pregnancies.map((item) => ({ ...item, label: item.label ?? "", estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null })),
+    data.babies.map((baby) => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
+    new Date(today).toISOString().slice(0, 10),
+  );
 }

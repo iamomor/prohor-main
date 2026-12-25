@@ -13,6 +13,7 @@ const links = [
   ["#features", copy("Features", "সুবিধাসমূহ")],
   ["#how-it-works", copy("How it works", "যেভাবে কাজ করে")],
   ["#responsible-ai", copy("Responsible AI", "দায়িত্বশীল এআই")],
+  ["#plans", copy("Plans", "পরিকল্পনা")],
 ] as const;
 // Adapt's preview moved into a dialog; this entry opens it instead of scrolling.
 const ADAPT_LINK = "#module-adapt";

@@ -63,7 +63,7 @@ export function TeamStory() {
 
 export function FinalCTA() {
   const { t, openPreferences } = useHome();
-  return <section className="upgrade-final story-section" aria-labelledby="final-title"><div className="home-container"><div className="upgrade-final-card"><InclusiveJourney /><div><SectionEyebrow>{t(copy("Your care. Your way.", "আপনার যত্ন। আপনার মতো।"))}</SectionEyebrow><h2 id="final-title">{t(copy("One care journey. ", "এক যত্নের যাত্রা। "))}<em>{t(copy("Every mother’s way.", "প্রতিটি মায়ের মতো।"))}</em></h2><p>{t(copy("A more connected future starts by making room for every mother.", "আরও সংযুক্ত ভবিষ্যতের শুরু প্রতিটি মায়ের জন্য জায়গা করে দিয়ে।"))}</p><div className="story-actions"><button className="home-button" onClick={openPreferences} aria-haspopup="dialog">{t(copy("Make PROHOR yours", "প্রহরকে আপনার মতো করুন"))}<ArrowUpRight size={21} aria-hidden="true" /></button><a className="home-button home-button-secondary" href="#features">{t(copy("Explore the journey", "যাত্রাটি ঘুরে দেখুন"))}<ArrowRight size={21} aria-hidden="true" /></a></div><p className="upgrade-final-disclaimer">{t(copy("An educational product prototype; clinical services and provider delivery are not connected.", "শিক্ষামূলক পণ্যের প্রোটোটাইপ; চিকিৎসাসেবা ও সেবাদাতার কাছে তথ্য পাঠানোর সংযোগ নেই।"))}</p></div></div></div></section>;
+  return <section className="upgrade-final story-section" aria-labelledby="final-title"><div className="home-container"><div className="upgrade-final-card"><InclusiveJourney /><div><SectionEyebrow>{t(copy("Your care. Your way.", "আপনার যত্ন। আপনার মতো।"))}</SectionEyebrow><h2 id="final-title">{t(copy("One care journey. ", "এক যত্নের যাত্রা। "))}<em>{t(copy("Every mother’s way.", "প্রতিটি মায়ের মতো।"))}</em></h2><p>{t(copy("A more connected future starts by making room for every mother.", "আরও সংযুক্ত ভবিষ্যতের শুরু প্রতিটি মায়ের জন্য জায়গা করে দিয়ে।"))}</p><div className="story-actions"><button className="home-button" onClick={openPreferences} aria-haspopup="dialog">{t(copy("Make PROHOR yours", "প্রহরকে আপনার মতো করুন"))}<ArrowUpRight size={21} aria-hidden="true" /></button><a className="home-button home-button-secondary" href="#features">{t(copy("Explore the journey", "যাত্রাটি ঘুরে দেখুন"))}<ArrowRight size={21} aria-hidden="true" /></a></div><p className="upgrade-final-disclaimer">{t(copy("A working demo with synthetic data: requests reach the connected demo provider queue, and clinician review of content is still pending. Not an emergency service — call 999.", "কৃত্রিম তথ্যসহ চলমান ডেমো: অনুরোধ সংযুক্ত ডেমো সেবাদাতার তালিকায় পৌঁছায়, আর বিষয়বস্তুর চিকিৎসকীয় পর্যালোচনা এখনও বাকি। জরুরি সেবা নয় — ৯৯৯-এ কল করুন।"))}</p></div></div></div></section>;
 }
 
 export function AudiencePanels() {
@@ -83,4 +83,30 @@ export function ResponsibleCards() {
     { icon: LockKeyhole, title: copy("Permission stays with you.", "অনুমতি থাকুক আপনারই।"), body: copy("Choose the person, purpose and records. Diary and AI conversations stay outside default sharing.", "প্রাপক, উদ্দেশ্য ও রেকর্ড বেছে নিন। ডায়েরি ও এআই কথোপকথন স্বাভাবিকভাবে শেয়ার হবে না।") },
   ];
   return <section id="responsible-ai" tabIndex={-1} className="upgrade-responsible story-section" aria-labelledby="responsible-title"><div className="home-container"><div className="story-section-heading"><div><SectionEyebrow>{t(copy("Thoughtful technology", "বিবেচনাপূর্ণ প্রযুক্তি"))}</SectionEyebrow><h2 id="responsible-title">{t(copy("AI helps explain. ", "এআই বুঝতে সাহায্য করে। "))}<em>{t(copy("People provide care.", "মানুষই যত্ন দেন।"))}</em></h2></div><p>{t(copy("Useful technology starts with clear boundaries. Keep evidence, human oversight and your permission in the picture.", "উপকারী প্রযুক্তির শুরু স্পষ্ট সীমায়। সঙ্গে থাকুক প্রমাণ, মানুষের তত্ত্বাবধান ও আপনার অনুমতি।"))}</p></div><div className="upgrade-responsible-cards">{cards.map(({ icon: Icon, title, body }) => <article key={title.en}><span className="story-screen-icon"><Icon size={31} aria-hidden="true" /></span><h3>{t(title)}</h3><p>{t(body)}</p><div className="upgrade-principle-chips">{[copy("Evidence", "প্রমাণ"), copy("Human review", "মানুষের পর্যালোচনা"), copy("No diagnosis", "রোগ নির্ণয় নয়")].map(text => <span key={text.en}>{t(text)}</span>)}</div></article>)}</div></div></section>;
+}
+
+/** Proposed plans only: no payment is taken today, and safety/accessibility are never paywalled. */
+export function PlansStory() {
+  const { t } = useHome();
+  const plans = [
+    { name: copy("Free", "ফ্রি"), price: copy("৳0", "০ টাকা"), per: copy("forever", "সবসময়"),
+      body: copy("For every mother, from the first day.", "প্রতিটি মায়ের জন্য, প্রথম দিন থেকেই।"),
+      points: [copy("Safety information & 999", "সুরক্ষার তথ্য ও ৯৯৯"), copy("All accessibility preferences", "সব ব্যবহার-পছন্দ"), copy("Pregnancy tracker & diary", "গর্ভকালীন যাত্রা ও ডায়েরি"), copy("Source-grounded education", "সূত্রসহ স্বাস্থ্যশিক্ষা")] },
+    { name: copy("Plus", "প্লাস"), price: copy("৳149", "১৪৯ টাকা"), per: copy("per month · proposed", "প্রতি মাসে · প্রস্তাবিত"),
+      body: copy("For mothers who want more room and reminders.", "যে মায়েরা আরও জায়গা ও মনে করিয়ে দেওয়া চান।"),
+      points: [copy("Everything in Free", "ফ্রির সবকিছু"), copy("More report history", "আরও বেশি রিপোর্টের ইতিহাস"), copy("Visit reminders", "সাক্ষাতের মনে করিয়ে দেওয়া"), copy("Family sharing extras", "পরিবারের সঙ্গে শেয়ারের বাড়তি সুবিধা")] },
+    { name: copy("Doctor Pro", "ডাক্তার প্রো"), price: copy("৳599", "৫৯৯ টাকা"), per: copy("per month · proposed", "প্রতি মাসে · প্রস্তাবিত"),
+      body: copy("For doctors and health workers supporting mothers.", "মায়েদের সহায়তাকারী ডাক্তার ও স্বাস্থ্যকর্মীদের জন্য।"),
+      points: [copy("Consented request queue", "সম্মতিভিত্তিক অনুরোধের তালিকা"), copy("Follow-up workspace", "ফলোআপের কর্মক্ষেত্র"), copy("Audit history", "কার্যকলাপের ইতিহাস"), copy("Accessibility-aware replies", "ব্যবহার-পছন্দ অনুযায়ী উত্তর")] },
+  ];
+  return <section id="plans" tabIndex={-1} className="upgrade-plans story-section" aria-labelledby="plans-title"><div className="home-container">
+    <div className="story-section-heading"><div><SectionEyebrow>{t(copy("Plans", "পরিকল্পনা"))}</SectionEyebrow><h2 id="plans-title">{t(copy("Free where it matters. ", "যেখানে দরকার, সেখানে ফ্রি। "))}<em>{t(copy("Honest about the rest.", "বাকিটা নিয়ে স্পষ্ট।"))}</em></h2></div><p>{t(copy("These are proposed prices for a future launch — no payment is taken today, and nothing here can be bought yet. Safety information and every accessibility preference stay free and are never paywalled.", "এগুলো ভবিষ্যৎ চালুর প্রস্তাবিত দাম — আজ কোনো টাকা নেওয়া হয় না, এখানে এখন কিছু কেনাও যায় না। সুরক্ষার তথ্য ও সব ব্যবহার-পছন্দ সবসময় ফ্রি থাকবে, কখনও পেওয়ালের পেছনে যাবে না।"))}</p></div>
+    <div className="upgrade-responsible-cards">{plans.map(plan => <article key={plan.name.en} aria-label={t(plan.name)}>
+      <span className="story-screen-icon"><HeartHandshake size={31} aria-hidden="true" /></span>
+      <h3>{t(plan.name)}</h3>
+      <p><strong>{t(plan.price)}</strong> · {t(plan.per)}</p>
+      <p>{t(plan.body)}</p>
+      <div className="upgrade-principle-chips">{plan.points.map(point => <span key={point.en}><Check size={16} aria-hidden="true" /> {t(point)}</span>)}</div>
+    </article>)}</div>
+  </div></section>;
 }

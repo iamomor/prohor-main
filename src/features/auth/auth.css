@@ -1214,3 +1214,19 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 html[data-text-scale="huge"] .auth-header-inner { padding-inline: 0.75rem; gap: 0.5rem; }
 html[data-text-scale="huge"] .auth-header-actions { max-width: 100%; flex-wrap: wrap; }
 html[data-text-scale="huge"] .auth-header-actions > * { max-width: 100%; overflow-wrap: anywhere; }
+
+/* 200% text ("huge"): rem doubles, so the w-72 sidebar/drawer would take
+   576px and squeeze/truncate labels. Cap the shell column in px, tighten
+   nav rhythm, drop module sublabels, and let every label wrap. Same
+   layout, no item hidden except the sublabel already dropped on short
+   viewports. */
+html[data-text-scale="huge"] div:has(> .auth-sidebar) { width: min(340px, 42vw); }
+html[data-text-scale="huge"] .auth-sidebar { gap: 16px !important; padding: 16px 14px !important; }
+html[data-text-scale="huge"] .auth-sidebar [data-shell-nav] { gap: 18px; overflow-x: hidden; }
+html[data-text-scale="huge"] .auth-sidebar [data-shell-nav] a { padding-inline: 10px; gap: 10px; overflow-wrap: anywhere; }
+html[data-text-scale="huge"] .auth-sidebar .shell-nav-module { display: none; }
+html[data-text-scale="huge"] #auth-menu-drawer { width: min(340px, 92vw); gap: 18px; padding: 16px 14px; }
+html[data-text-scale="huge"] #auth-menu-drawer [data-shell-nav] { gap: 18px; }
+html[data-text-scale="huge"] #auth-menu-drawer [data-shell-nav] a { padding-inline: 10px; gap: 10px; overflow-wrap: anywhere; }
+html[data-text-scale="huge"] #auth-menu-drawer .shell-nav-module { display: none; }
+html[data-text-scale="huge"] .side-user-card { flex-wrap: wrap; }

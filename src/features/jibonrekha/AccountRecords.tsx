@@ -58,7 +58,7 @@ import { recordKindLabel, unitLabel, useL } from "./use-l";
 import { ActionTile, Segmented, SubviewHeader, ViewSwitch, ui } from "./jibonrekha-ui";
 
 
-import { selectAccountPregnancy as selectAccountPregnancyFn } from "./account-records-model";
+import { currentAccountPregnancy, selectAccountPregnancy as selectAccountPregnancyFn } from "./account-records-model";
 
 
 
@@ -641,7 +641,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     return history;
   }
   // With nothing picked, open on the pregnancy that covers today, so the hero and the stage line agree.
-  const currentPregnancyId = records && !pregnancyId ? stageOn(deviceDay, { pregnancies: records.pregnancies, babies: records.babies }).pregnancyId : null;
+  const currentPregnancyId = records && !pregnancyId ? currentAccountPregnancy(records.pregnancies, records.babies, deviceDay)?.id ?? null : null;
   const selectedPregnancy = records ? selectAccountPregnancyFn(records.pregnancies, pregnancyId, currentPregnancyId) : undefined;
   const journey = selectedPregnancy ? accountJourney(selectedPregnancy, deviceDay) : null;
   const recordCreatedAt = selectedPregnancy?.created_at ? Date.parse(selectedPregnancy.created_at) : Number.NaN;
@@ -1103,7 +1103,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     const form = event.currentTarget;
                     const text = String(new FormData(form).get("text") ?? "").trim();
                     if (!text) return;
-                    const when = `${today()}T00:00:00+06:00`;
+                    const when = new Date().toISOString();
                     const pregnancy = selectedPregnancy?.id ?? null;
                     void (composer === "cond"
                       ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", { keepView: true })
@@ -1383,7 +1383,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   event.preventDefault();
                   const form = event.currentTarget;
                   const data = new FormData(form);
-                  void save({ type: "symptom_note", record: { pregnancyId: data.get("pregnancy") || null, note: data.get("note"), occurredAt: `${data.get("date")}T00:00:00+06:00` } }, form, "উপসর্গের নোট", "notes").then(saved => { if (saved && area === "history") closeComposer(); });
+                  void save({ type: "symptom_note", record: { pregnancyId: data.get("pregnancy") || null, note: data.get("note"), occurredAt: data.get("date") === today() ? new Date().toISOString() : `${data.get("date")}T00:00:00+06:00` } }, form, "উপসর্গের নোট", "notes").then(saved => { if (saved && area === "history") closeComposer(); });
                 }}
               >
                 <label className={ui.field}>আপনার নোট<span className={ui.hint}>চিকিৎসকের সঙ্গে পরের আলাপের জন্য নিজের ভাষায় লিখুন</span>

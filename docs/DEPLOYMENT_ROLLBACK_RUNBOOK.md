@@ -8,7 +8,11 @@ if a step cannot be done, say so — do not improvise around it.
 ## 0. Freeze first
 
 Before judging/demoing: stop merging to `main`. Record the frozen commit
-(full SHA from GitHub → `main` → latest commit) and the time. Every claim,
+(full SHA from GitHub → `main` → latest commit) and the time.
+Frozen baseline recorded for this runbook: `main` at `60b2084`
+(short SHA; confirm the full SHA on GitHub and via `/api/version` before
+quoting it — if `main` has moved, this line is stale and the freeze
+restarts). Every claim,
 screenshot and test result after that must quote that SHA. If `main` moves,
 the freeze restarts and live checks are re-run — a validation of an older
 build proves nothing about the new one.
@@ -58,10 +62,13 @@ Never force-push `main` to "undo" a release during judging.
 - Because old code may briefly run against new schema during promotion,
   migrations must stay backward-compatible with the previous deployment
   (additive tables/columns/RPCs; no renames/drops in the same release).
-- Duplicate migration timestamps exist (five pairs) — see
+- Duplicate migration timestamps exist (six pairs, 84 files total) — see
   `MIGRATION_VERIFICATION.md` §3 before trusting history output.
-- Backup/PITR status of `prahor-mvp` is whatever the Supabase plan shows in
-  the dashboard; check and record it here before judging: ____________
+- Backup/PITR status of `prahor-mvp`: **not verified from this repo** —
+  no backup/PITR claim is made here. Owner: check Supabase dashboard →
+  `prahor-mvp` → Database → Backups before judging and record the plan,
+  last backup time and PITR window here: ____________ (until filled,
+  assume no restore point beyond what the dashboard shows).
 
 ## 4. Smoke checklist (after every deploy/rollback, ~5 minutes)
 
