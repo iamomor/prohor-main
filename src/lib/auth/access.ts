@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuthReturnPath } from "../routes";
 import { accountAccessSchema, type AccountAccess, type ActiveRole, type WorkspaceRole } from "../contracts/account";
+import { demoPlan, membershipAccountPath } from "../membership/catalog";
 
 export type { WorkspaceRole } from "../contracts/account";
 export type OwnProfile = { user_id: string; display_name: string; role: ActiveRole; roles?: WorkspaceRole[]; onboarded?: boolean; providerKinds?: NonNullable<AccountAccess["provider"]>["kinds"];
@@ -46,9 +47,14 @@ export function workspaceRole(pathname: string): WorkspaceRole | null {
 }
 
 export function authDestination(value: string | null, role: ActiveRole, onboarded = true): string {
-  if (!onboarded || role === "member") return "/account";
   const path = safeAuthReturnPath(value);
-  const pathname = new URL(path, "https://prohor.invalid").pathname;
+  if (path === "/doctor-invite") return path;
+  const destination = new URL(path, "https://prohor.invalid");
+  const { pathname } = destination;
+  if (!onboarded || role === "member") {
+    const requested = pathname === "/account" ? demoPlan(destination.searchParams.get("membership")) : undefined;
+    return requested ? membershipAccountPath(requested) : "/account";
+  }
   // Poth is for every signed-in role: /app/poth serves mothers in-app and
   // redirects other roles to the same working module at /account/poth.
   const required = pathname === "/app/poth" || pathname.startsWith("/app/poth/") ? null : workspaceRole(pathname);

@@ -1,0 +1,91 @@
+.pro-home .upgrade-plans { background: var(--pro-bg); }
+.pro-home .upgrade-plans .story-section-heading { margin-bottom: var(--pro-gap-group); }
+.pro-home .plan-notice {
+  padding: var(--pro-pad-card);
+  border: 1px solid var(--pro-border);
+  border-radius: var(--pro-radius-card);
+  background: var(--pro-surface);
+  font-size: 1rem;
+}
+.pro-home .plan-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  padding: .375rem;
+  margin-block: var(--pro-gap-group);
+  border: 1px solid var(--pro-control-border);
+  border-radius: var(--pro-radius-card);
+  background: var(--pro-elevated);
+}
+.pro-home .plan-tabs button {
+  padding: .375rem .875rem;
+  border: 1px solid transparent;
+  border-radius: var(--pro-radius-control);
+  font-weight: 600;
+}
+.pro-home .plan-tabs [aria-selected="true"] {
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.pro-home .plan-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.pro-home .plan-grid-doctor { max-width: 52rem; margin-inline: auto; }
+.pro-home .plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: .875rem;
+  min-width: 0;
+  padding: var(--pro-pad-card);
+  border: 1px solid var(--pro-border);
+  border-radius: var(--pro-radius-card);
+  background: var(--pro-elevated);
+  font-size: 1rem;
+}
+.pro-home .plan-card[data-featured] {
+  border-color: var(--pro-primary);
+  background: color-mix(in srgb, var(--pro-surface) 45%, var(--pro-elevated));
+}
+.pro-home .plan-card h3 { font-size: 1.125rem; text-wrap: wrap; }
+.pro-home .plan-price { color: var(--pro-muted); font-size: 1rem; }
+.pro-home .plan-amount { color: var(--pro-text); font-size: 2rem; font-weight: 700; line-height: 1.25; }
+.pro-home .plan-prepaid { margin-top: .5rem; }
+.pro-home .plan-savings { color: var(--pro-primary); font-weight: 600; margin-top: .25rem; }
+.pro-home .plan-features {
+  display: grid;
+  gap: .625rem;
+  list-style: none;
+  border-top: 1px solid var(--pro-border);
+  padding: .875rem 0 0;
+}
+.pro-home .plan-features li { display: flex; align-items: baseline; gap: .5rem; }
+.pro-home .plan-features svg { color: var(--pro-primary); align-self: start; margin-top: .3em; }
+.pro-home .plan-action { margin-top: auto; padding-top: .375rem; }
+.pro-home .plan-action .home-button { width: 100%; padding: .5rem .625rem; text-align: center; font-size: 1rem; white-space: normal; }
+.pro-home .plan-guarantee { margin-top: var(--pro-gap-group); color: var(--pro-muted); font-size: 1rem; }
+.pro-home .plan-preview {
+  width: min(calc(100% - 2rem), 34rem);
+  max-height: 85dvh;
+  overflow: auto;
+  margin: auto;
+  padding: var(--pro-pad-card);
+  color: var(--pro-text);
+  background: var(--pro-elevated);
+  border: 1px solid var(--pro-control-border);
+  border-radius: var(--pro-radius-card);
+}
+.pro-home .plan-preview::backdrop { background: var(--pro-scrim); }
+.pro-home .plan-preview > div { display: grid; gap: 1rem; }
+.pro-home .plan-preview h2 { font-size: 1.75rem; }
+.pro-home .plan-preview .home-button { justify-self: start; }
+
+@container (min-width: 43rem) {
+  .pro-home .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 74rem) {
+  .pro-home .plan-grid-mother { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  .pro-home .plan-tabs [aria-selected="true"],
+  .pro-home .plan-card[data-featured] { border-color: Highlight; }
+}

@@ -10,7 +10,13 @@ const nextConfig: NextConfig = {
     },
     // OCR engine files keep fixed names, so cache them for a day rather than forever.
     async headers() {
-        return [{ source: "/ocr/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] }];
+        return [
+            { source: "/ocr/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+            { source: "/doctor-invite", headers: [
+                { key: "Cache-Control", value: "private, no-store" },
+                { key: "Referrer-Policy", value: "no-referrer" },
+            ] },
+        ];
     },
     // Bound static-generation workers on developer machines with limited memory.
 

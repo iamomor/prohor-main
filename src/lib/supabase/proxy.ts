@@ -64,7 +64,9 @@ export async function updateSession(request: NextRequest) {
     try {
       const { data } = await client.auth.getUser();
       const pathname = request.nextUrl.pathname;
-      const target = data.user?.email_confirmed_at && !data.user.is_anonymous ? signedInAppPath(pathname) : null;
+      // An explicit account-to-plans link should reach the existing public homepage.
+      const reviewingPlans = pathname === "/" && request.nextUrl.searchParams.get("view") === "plans";
+      const target = !reviewingPlans && data.user?.email_confirmed_at && !data.user.is_anonymous ? signedInAppPath(pathname) : null;
       if (target) {
         const role = (await client.from("profiles").select("role").eq("user_id", data.user!.id).maybeSingle()).data?.role;
         // Warning signs live in every role's shell: mothers keep /app/safety,

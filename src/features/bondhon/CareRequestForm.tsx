@@ -28,7 +28,8 @@ type PendingSubmission = { key: string; body: CreateSupportRequestRequest & { co
 /** "Share again" brings back the person, purpose, message, records and
  * settings, so she reviews and edits instead of rewriting from memory. */
 export type FormInitial = { recipient: string; purpose: string; method: "text" | "aac" | "call"; hours: number; allowReplies: boolean; needs: Accommodation[];
-  message?: string; selection?: Record<string, string[]>; /** Visit shortcut: purpose preset only, method/duration not yet her choice. */ presetOnly?: boolean; /** Share again: everything prefilled from the earlier request, for review. */ shareAgain?: boolean };
+  message?: string; selection?: Record<string, string[]>; /** Preset leaves method/duration for her to choose. */ presetOnly?: boolean; /** Share again: everything prefilled from the earlier request, for review. */ shareAgain?: boolean;
+  fromDoctorInvitation?: boolean };
 const purposeChoices = [{ key: "visit", ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: CalendarDays }, { key: "after_birth", ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
   { key: "feeding", ...words("Feeding my baby", "শিশুকে খাওয়ানো"), icon: Milk }, { key: "access", ...words("Access needs", "প্রবেশ ও সুবিধার চাহিদা"), icon: Accessibility }];
 const purposeKeyOf = (purpose?: string) => purposeChoices.find(c => c.en === purpose || c.bn === purpose)?.key ?? "";
@@ -182,7 +183,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         if (dropped.fields > 0) setDroppedSelection(dropped);
         // Pre-tick the latest Hb only on a fresh form (never over a
         // resumed draft / share-again choice she already made).
-        const carry = !consult && !resumeDraft && !initial?.shareAgain
+        const carry = !consult && !resumeDraft && !initial?.shareAgain && !initial?.fromDoctorInvitation
           && !Object.values(reconciled).some(fields => fields.length)
           ? latestHbCarry(listed) : null;
         if (carry) { setCarriedHb(carry.key); setSelection({ [carry.key]: carry.fields }); }
@@ -191,7 +192,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       .catch(() => { if (!controller.signal.aborted) { setRecordError(true); } })
       .finally(() => { if (!controller.signal.aborted) setRecordsLoading(false); });
     return () => controller.abort();
-  }, [account, retryLoad, consult]);
+  }, [account, retryLoad, consult, resumeDraft, initial?.shareAgain, initial?.fromDoctorInvitation]);
   // Preset/initial values are not her writing: only prompt when she
   // actually entered or changed something herself.
   const [initialSnapshot] = useState(() => ({ message: resumeDraft?.message ?? initial?.message ?? initialMessage,

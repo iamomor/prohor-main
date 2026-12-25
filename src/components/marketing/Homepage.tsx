@@ -130,9 +130,9 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
       <SupportStory />
       <AudiencePanels />
       <ResponsibleCards />
+      <PlansStory />
       <TeamStory />
       <RoadmapStory />
-      <PlansStory />
       <FinalCTA />
     </main>
     <StoryFooter />
