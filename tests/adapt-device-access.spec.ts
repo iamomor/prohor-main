@@ -22,9 +22,9 @@ test("system and device settings update the current page and other tabs", async 
   const move = page.getByRole("tab", { name: /Move around/ });
   await move.focus();
   await page.keyboard.press("Enter");
-  const solid = page.getByRole("checkbox", { name: "Solid backgrounds" });
+  const solid = page.getByLabel("Backgrounds", { exact: true });
   await solid.focus();
-  await page.keyboard.press("Space");
+  await solid.selectOption("solid");
   await expect(second.locator("html")).toHaveAttribute("data-surfaces", "solid");
   await expect(solid).toBeFocused();
   await page.getByRole("checkbox", { name: "Highlight current control" }).check();
@@ -38,8 +38,9 @@ test("system and device settings update the current page and other tabs", async 
   await page.clock.install();
   const duration = page.getByLabel("Routine setting confirmations");
   await duration.selectOption("10");
-  const confirmation = page.getByRole("status").filter({ hasText: "Turned on." });
-  await confirmation.focus();
+  const confirmation = page.getByRole("status").filter({ hasText: "Routine messages will hide after 10 seconds." });
+  await expect(confirmation).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss" }).last().focus();
   await page.clock.fastForward(11_000);
   await expect(confirmation).toBeVisible();
   await duration.focus();
@@ -75,7 +76,7 @@ test("Barta review can be cancelled without sharing the editable draft", async (
   await prefs.focus();
   await page.keyboard.press("Enter");
   const settings = page.getByRole("dialog");
-  await settings.getByRole("checkbox", { name: "Solid backgrounds" }).check();
+  await settings.getByLabel("Backgrounds", { exact: true }).selectOption("solid");
   await page.keyboard.press("Escape");
   await expect(prefs).toBeFocused();
   await expect(question).toHaveValue("Where can I read about a first visit?");

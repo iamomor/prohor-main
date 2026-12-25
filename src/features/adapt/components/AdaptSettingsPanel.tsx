@@ -130,7 +130,7 @@ export function AdaptReadingChapter() {
           />
         </div>
         {prefs.highContrast === null && (
-          <p role="status" aria-live="polite" className="devonly" lang={language}>
+          <p className="devonly" lang={language}>
             {t(systemMore ? translations.adapt.systemMore : translations.adapt.systemStandard)}
           </p>
         )}
@@ -246,9 +246,13 @@ export function AdaptReadingChapter() {
           onToggle={(next) => {
             updatePref("focusedView", next);
             announce(
-              next
-                ? "Focused view enabled. Decorative elements are reduced."
-                : "Focused view disabled. Full interface restored.",
+              bn
+                ? next
+                  ? "মনোযোগী দৃশ্য চালু হয়েছে। সাজসজ্জা কমেছে, মূল কাজ ও সতর্কতা আছে।"
+                  : "মনোযোগী দৃশ্য বন্ধ হয়েছে। পুরো পর্দা ফিরেছে।"
+                : next
+                  ? "Focused view enabled. Decorative elements are reduced."
+                  : "Focused view disabled. Full interface restored.",
             );
           }}
         />
@@ -296,7 +300,7 @@ export function AdaptReadingChapter() {
             deviceOnly
             onToggle={(next) => {
               updatePref(key, next);
-              announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
+              announce(bn ? `${labelBn} ${next ? "চালু" : "বন্ধ"} করা হয়েছে।` : `${labelEn} turned ${next ? "on" : "off"}.`);
             }}
           />
         ))}
@@ -531,7 +535,7 @@ export function AdaptNavigationChapter() {
           deviceOnly
           onToggle={(next) => {
             updatePref("largeControls", next);
-            announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
+            announce(bn ? (next ? "বড় ছোঁয়ার জায়গা চালু করা হয়েছে।" : "বড় ছোঁয়ার জায়গা বন্ধ করা হয়েছে।") : next ? "Larger touch targets turned on." : "Larger touch targets turned off.");
           }}
         />
         <AdaptSwitch
@@ -541,7 +545,7 @@ export function AdaptNavigationChapter() {
           deviceOnly
           onToggle={(next) => {
             updatePref("quietMode", next);
-            announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
+            announce(bn ? (next ? "শব্দ বন্ধ রাখা চালু করা হয়েছে।" : "শব্দ বন্ধ রাখা বন্ধ করা হয়েছে।") : next ? "Keep sounds off turned on." : "Keep sounds off turned off.");
           }}
         />
       </section>

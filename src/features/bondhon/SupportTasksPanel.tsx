@@ -117,7 +117,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   // fold left it off-screen. Bring it to her and move focus to it.
   useEffect(() => {
     if (!confirmCancel && !confirmDelete) return;
-    confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    confirmRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     confirmRef.current?.focus({ preventScroll: true });
   }, [confirmCancel, confirmDelete]);
   const [moving, setMoving] = useState<Record<string, string>>({});
@@ -260,7 +260,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     inFlightRef.current.delete(lockKey);
     setInFlight(new Set(inFlightRef.current));
     void load(); // background reconcile
-    window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
+    window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
     return saved;
   }
 

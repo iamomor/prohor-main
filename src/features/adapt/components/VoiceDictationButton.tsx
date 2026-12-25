@@ -359,14 +359,13 @@ export function VoiceDictationButton({
     message.startsWith("কথা বাতিল করা হয়েছে") ||
     message.startsWith("Dictation cancelled");
   const popupMessage = directMic && message && !quietMessage ? message : "";
+  // Errors stay until she dismisses them (Adapt PDF: failures never
+  // time out); the close button below is the deliberate dismissal.
+  // One popup at a time: an error replaces the help popup.
   useEffect(() => {
     if (!popupMessage) return;
-    // One popup at a time: an error replaces the help popup instead of
-    // stacking over it. Opening help likewise dismisses the error below.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one popup at a time
     closeHelp();
-    const timer = window.setTimeout(() => setMessage(""), 8000);
-    return () => window.clearTimeout(timer);
   }, [popupMessage]);
 
   // Never truncates: words that would pass the limit are kept visible below until there is room.
@@ -661,7 +660,7 @@ export function VoiceDictationButton({
           setMessage("");
           focusTargetRef?.current?.focus();
         }}
-        className="grid size-8 shrink-0 place-items-center rounded-pill hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+        className="grid size-11 shrink-0 place-items-center rounded-pill hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
       >
         <X size={16} aria-hidden="true" />
       </button>

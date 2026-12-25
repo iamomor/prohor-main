@@ -3,7 +3,9 @@
 One PROHOR for every mother. There is no separate disability version and no question about her disability or diagnosis. She chooses how she reads, sees, asks and listens, and every choice combines with every other.
 
 - **Status of claims:** see [EVIDENCE.md](EVIDENCE.md). Target is WCAG 2.2 AA. Nothing here is certified or externally validated yet.
-- **What still needs people and devices:** see [VALIDATION_PLAN.md](VALIDATION_PLAN.md).
+- **What still needs people and devices:** see [VALIDATION_PLAN.md](VALIDATION_PLAN.md) and the ready-to-run [VALIDATION_KIT.md](VALIDATION_KIT.md).
+- **Device help page:** `/help` (public) and `/app/help` (signed-in) — one consolidated page for zoom/magnifier, pointer, screen reader/Braille (incl. BRLTTY), eye control (incl. the EN-US typing limitation) and keyboard/scanning. Care is never gated behind setup.
+- **Text sizes:** four (default/large/extra-large/huge), one more than the PDF baseline's three; kept deliberately so no existing feature is removed.
 - **Engineering contract:** [../design-system/ACCESSIBILITY.md](../design-system/ACCESSIBILITY.md).
 
 ---

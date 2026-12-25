@@ -277,7 +277,7 @@ export function AuthShell({
         aria-pressed={language === "bn"}
         onClick={() => setLanguage("bn")}
       >
-        বাং
+        বাংলা
       </button>
       <span className="auth-lang-sep" aria-hidden="true">
         |
@@ -334,7 +334,7 @@ export function AuthShell({
           <div className="auth-header-inner">
             {brand("/", true)}
             <div className="auth-header-actions">
-              <Link href="/safety" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
+              <Link href="/safety" className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                 <LifeBuoy size={17} aria-hidden="true" />
                 <span>{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
               </Link>
@@ -568,7 +568,7 @@ export function AuthShell({
             </div>
             <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
               {mother && (pathname === "/app/poth" || pathname?.startsWith("/app/care")) ? <Link href="/app/safety" aria-haspopup="dialog"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+                className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
                   const handled = !window.dispatchEvent(new CustomEvent(pathname === "/app/poth" ? "prohor:poth-emergency" : "prohor:care-emergency", { detail: event.currentTarget, cancelable: true }));
@@ -584,7 +584,7 @@ export function AuthShell({
                   event.preventDefault();
                   setUrgentTrigger(event.currentTarget);
                 } : undefined}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-2.5 text-[0.8125rem] font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus sm:px-3 sm:text-sm"
+                data-urgent="true" className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-2.5 text-[0.8125rem] font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus sm:px-3 sm:text-sm"
               >
                 <LifeBuoy size={16} aria-hidden="true" />
                 <span>{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
@@ -697,7 +697,7 @@ export function AuthShell({
           <div className="auth-header-actions">
             <Link
               href="/safety"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+              className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
             >
               <LifeBuoy size={17} aria-hidden="true" />
               {t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}

@@ -46,7 +46,7 @@ test("chip sends cannot use stale web consent, and history delete uses the agree
   // sendQuestion must re-create when the toggle changes. Extra deps after
   // webConsent (siteLanguage, for the history-saved notice) are fine; what
   // matters is webConsent itself is captured fresh, never stale.
-  assert.match(starter, /\}, \[onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs, webConsent(?:, [^\]]+)?\]\);/);
+  assert.match(starter, /\}, \[onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, webConsent(?:, [^\]]+)?\]\);/);
   // DELETE /api/barta/history with a JSON { conversationId } body.
   assert.match(starter, /fetch\("\/api\/barta\/history", \{\s+method: "DELETE",/);
   assert.match(starter, /body: JSON\.stringify\(\{ conversationId: id \}\)/);

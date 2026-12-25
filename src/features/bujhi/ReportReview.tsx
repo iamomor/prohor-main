@@ -313,7 +313,7 @@ export function ReportReview({ report, source, recordsHref, onNew, onUploadBack,
             {detailed && field.ultrasound && <p>Original label: {field.ultrasound.originalLabel} · Original unit: {field.ultrasound.originalUnit || "Unspecified"}</p>}
 
             </fieldset></div></details>
-          {errors[field.id] && <p id={prefix + "-error"} role="alert" className="text-pro-danger">{errors[field.id]}</p>}
+          {errors[field.id] && <p id={prefix + "-error"} role="status" className="text-pro-danger">{errors[field.id]}</p>}
 
             <div className="inline-flex max-w-full flex-wrap gap-x-3 align-top"><button type="button" className={rowAction} disabled={saved || field.reviewStatus === "rejected" || field.reviewStatus === "verified"} onClick={() => verify(field)} aria-label={"Mark " + field.label + " as checked"}><Check aria-hidden="true" className="size-4 shrink-0" />{field.reviewStatus === "verified" ? w("যাচাই হয়েছে", "Checked") : w("ঠিক আছে", "Correct")}</button><button type="button" className={rowAction} disabled={saved} onClick={() => { setFields((current) => current.map((item) => item.id === field.id ? { ...item, reviewStatus: field.reviewStatus === "rejected" ? "pending" : "rejected" } : item)); setErrors((current) => ({ ...current, [field.id]: "" })); setFeedback(null); }} aria-label={field.reviewStatus === "rejected" ? "Restore " + field.label + " for review" : "Exclude " + field.label}>{field.reviewStatus === "rejected" ? w("ফিরিয়ে আনুন", "Restore") : w("বাদ দিন", "Skip")}</button></div>
         </fieldset>;

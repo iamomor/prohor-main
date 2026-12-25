@@ -113,7 +113,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
     // Signal from the parent sheet (Escape/backdrop/quick action):
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (firstPerson) setManaging(firstPerson);
-    document.getElementById("bondhon-circle")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    document.getElementById("bondhon-circle")?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     // peopleRequests is derived from current items; only the signal retriggers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manageSignal]);
