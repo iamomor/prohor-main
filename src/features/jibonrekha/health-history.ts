@@ -35,8 +35,23 @@ export function maternalRecordMetric(kind: string, unit: string | null): HealthM
     if (kind === "temperature" && (unit === "Cel" || unit === "[degF]")) return "temperature";
     if (kind === "fetal_heart_rate" && unit === "/min") return "fetal_heart_rate";
 }
-export function preferredConnected<T>(google: readonly T[], phone: readonly T[]) {
-    return google.length ? google : phone;
+type Timed = { updatedAt?: string; measuredAt?: string; savedAt?: string };
+const newestAt = (rows: readonly Timed[]) => Math.max(...rows.map(row =>
+    Date.parse(row.updatedAt ?? row.savedAt ?? row.measuredAt ?? "")).filter(Number.isFinite), Number.NEGATIVE_INFINITY);
+
+/**
+ * Phone-code sync is the mother's primary connected path (watch -> phone ->
+ * PROHOR Sync app -> account), so a fresher phone import must never be masked
+ * by an older Google value for the same day/metric. The fresher source wins;
+ * phone wins ties and when neither side carries a time.
+ */
+export function preferredConnected<T extends Timed>(google: readonly T[], phone: readonly T[],
+    times?: { googleAt?: string | null; phoneAt?: string | null }) {
+    if (!google.length) return phone;
+    if (!phone.length) return google;
+    const googleAt = Math.max(newestAt(google), Date.parse(times?.googleAt ?? "") || Number.NEGATIVE_INFINITY);
+    const phoneAt = Math.max(newestAt(phone), Date.parse(times?.phoneAt ?? "") || Number.NEGATIVE_INFINITY);
+    return phoneAt >= googleAt ? phone : google;
 }
 
 export function resolveHealthDays(points: HealthPoint[]): HealthDay[] {
