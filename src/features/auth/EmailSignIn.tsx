@@ -169,7 +169,7 @@ export function EmailSignIn({
 
       const data = await response.json();
       if (response.ok && typeof data.redirectTo === "string") {
-        window.location.assign(safeAuthReturnPath(data.redirectTo));
+        window.location.assign(finishProfile && safeNext === "/doctor-invite" ? safeNext : safeAuthReturnPath(data.redirectTo));
       } else {
         if (
           data.code === "profile-pending" &&

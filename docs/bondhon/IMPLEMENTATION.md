@@ -106,6 +106,50 @@ The following records describe the original package environment. Current checkou
 - Full typecheck, lint, PostgreSQL suites and production build have not passed in this workspace. `npm ci` was blocked by HTTP 403 package downloads. Attempts to run checks confirmed missing compiler/linter/PGlite dependencies. Syntax checks are insufficient to establish typing or database correctness.
 - Browser interaction, screenshots, axe, real screen-reader/device checks, hosted Supabase migration, live sessions and Vercel deployment remain unverified.
 
+## Doctor invitations
+
+Bring Your Own Doctor lets a mother invite a doctor she already knows to join PROHOR and, after verification, continue care through Bondhon. Both sides can use their Free plans. The invitation manager lives in Bondhon, with a link from Poth Prepare. It reuses AppCard, AppButton, AppDialog, Adapt preferences, existing sign-in and registration, Doctor Onboarding, and the regular Bondhon request composer. The supporter invitation flow serves a preselected supporter account and remains separate.
+
+The mother explicitly creates a link and copies it or opens the device share sheet. The first response is the only one containing the raw link. If delivery to the browser is uncertain, retrying the same request cannot issue another link. The mother can refresh the list, revoke the incomplete attempt and create a replacement. The link expires after 168 hours. The public landing page displays the same introductory information for every link and has no status or identity lookup. The browser removes the fragment and keeps it in the current tab for authentication and onboarding. If a confirmation or password flow opens another tab, reopen the original link after signing in. The doctor sees the signed-in account before choosing to accept.
+
+The authenticated doctor explicitly claims the link. A confirmed doctor account with a pending application may claim, but cannot receive care requests until verified under PROHOR’s existing demo rules. The first eligible claimant is recorded. If the link is forwarded, the mother can reject the actual claiming account. A verified claimant appears in the mother's invitation list under the existing profile display name. The mother confirms the identity before opening the usual consent composer. The composer starts with zero selected records. Requests, record scope, expiry and access continue to use the existing consent and provider rules. Revoking an invitation stops its use for starting a request from the invitation list. To stop an already authorized share, revoke it separately in Bondhon.
+
+`supabase/migrations/20261225062000_doctor_invitations.sql` adds an owner-indexed, RLS-enabled table with account deletion foreign keys and one authenticated RPC. It follows the account role, mother membership, doctor onboarding and care-recipient migrations (`20261118000000`, `20261224030000`, `20261224100000` and `20261224140000`). It requires neither the membership demo nor Poth organizer tables. The table stores SHA-256 hashes of server-generated tokens with 244 random bits. Its only application access is through the RPC, which derives the actor from the confirmed session, checks role and ownership, serializes claims with revoke and caps creation at five per mother per 24 hours. The Next API adds same-origin checks, a session/account match, strict input validation, per-user throttling and uncached responses. The preview contains no medical data or recipient names. Never log or publish raw links, request bodies or fixture credentials.
+
+### Acquisition evidence
+
+These stages are definitions for a synthetic demonstration. PROHOR does not emit new analytics or report acquisition counts from this feature.
+
+| Stage | Evidence |
+| --- | --- |
+| Invitation created | Committed row and creation time |
+| Invitation accepted | First committed claim and acceptance time |
+| Doctor onboarding completed | Existing submitted doctor application |
+| Doctor verified | Existing approved role, application and provider approval |
+| Care relationship authorized | Existing submitted Bondhon request with reviewed scope |
+
+### Local verification and rollout
+
+The invitation interfaces use English and Bangla copy, regular keyboard and focus controls, status announcements and the current theme and contrast tokens. Run `node --test tests/database/doctor-invitations.test.mjs` for invitation and consent checks. For browser evidence, start local Next on `127.0.0.1:3107` using `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3107`, `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329` and a fixture publishable key. Run `node tests/doctor-invitations.browser.mjs <evidence-directory>`. The runner uses synthetic accounts, loopback Auth/REST and disposable PGlite. Keep tokens masked in screenshots.
+
+Task 07 was verified on Windows using base commit `6c6f337` plus the local working tree. The production build, standalone typecheck and 103 selected Node/PGlite tests passed. Chromium verified keyboard creation and copying, sign-in return, explicit acceptance, the pending onboarding return, the mother’s consent submission, withdrawal of provider access, and incompatible-account and revoked-link handling. The invitation panel passed scoped axe checks across the three themes and two contrast settings, seven Bangla viewport widths from 320 to 1440px, and actual 200% zoom. New account signup and email confirmation, native device sharing, manual screen-reader checks, and hosted Supabase sessions remain separate checks.
+
+Hosted migration requires separate authorization. Reconcile the six known duplicate migration prefixes against the hosted ledger, confirm prerequisite objects, then verify trusted function ownership, table grants and RLS on the approved preview. Exercise real auth and independent database connections, including competing claims and a claim racing revocation. For rollback, remove UI/API callers first and use a forward migration to retire the RPC and archive or remove invitation rows under the project’s data policy. Preserve existing consent and provider data.
+
+### Task 07 files
+
+Added `src/app/doctor-invite/page.tsx`, `src/app/api/doctor-invitations/route.ts`, `src/features/bondhon/DoctorInvitationLanding.tsx`, `src/features/bondhon/DoctorInvitations.tsx`, `src/features/bondhon/doctor-invitation.ts`, `supabase/migrations/20261225062000_doctor_invitations.sql`, `tests/database/doctor-invitations.test.mjs`, and `tests/doctor-invitations.browser.mjs`.
+
+Updated `next.config.ts`, `src/app/account/page.tsx`, `src/app/app/account/page.tsx`, `src/features/auth/EmailSignIn.tsx`, `src/lib/auth/access.ts`, `src/features/bondhon/BondhonWorkspace.tsx`, `src/features/bondhon/CareRequestForm.tsx`, `src/features/poth/PothDirectoryMvp.tsx`, `docs/PRICING.md`, and this document.
+
+### Judging demonstration
+
+Use a synthetic Mother Free account to open Poth Prepare and follow the Bondhon invitation link. Create and copy a link. In a separate session, sign in as a synthetic doctor, review the notice and accept. Show that a pending doctor cannot receive a request. With a separately approved test doctor, confirm the claimant on the mother's side and open the consent composer. Share one selected field from a synthetic record, inspect the scoped view in the doctor session, then revoke consent and retry access. Label the flow as synthetic and make no customer-acquisition claims.
+
+## Provider administrative templates
+
+The [Doctor Pro template library](../PRICING.md#doctor-pro-administrative-templates) is a private, nonclinical workspace tool. Its copy action prepares text for manual reuse. The existing Bondhon inbox, patient permissions, message drafts, and explicit send workflow remain governed by their existing rules.
+
 ## Research used
 
 The supplied blueprint and roadmap guide scope and acceptance criteria. These primary references were reviewed for the implementation choices. They provide design principles and do not validate this implementation.

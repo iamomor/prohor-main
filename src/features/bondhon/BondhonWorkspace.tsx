@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { SupportTasksPanel } from "./SupportTasksPanel";
+import { DoctorInvitations } from "./DoctorInvitations";
 import { useBondhonPageGuard } from "./use-bondhon-page-guard";
 import { Clock, MessageSquare, PersonStanding, Settings, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
@@ -363,6 +364,11 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
         onStart={message => { setDraftNote(null); setInitial(undefined); setResumeDraft(null); setDraftMessage(message); setFormKey(value => value + 1); setView("new"); }}
         onVisit={message => { clearConsultDraft(); setDraftNote(null); setResumeDraft(null); setDraftMessage(message); setInitial({ recipient: "", purpose: t(words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি")), method: "text", hours: 24, allowReplies: false, needs: [], presetOnly: true }); setFormKey(value => value + 1); setView("new"); }}
         onCheckSharing={() => setManageSignal(value => value + 1)} />}
+      {!provider && <DoctorInvitations account={profile.user_id} onContinue={recipient => {
+        clearConsultDraft(); setDraftNote(null); setResumeDraft(null); setDraftMessage("");
+        setInitial({ recipient, purpose: "", method: "text", hours: 24, allowReplies: false, needs: [], presetOnly: true, fromDoctorInvitation: true });
+        setFormKey(value => value + 1); setView("new");
+      }} />}
       {!provider && <RequestList items={listItems} now={now} names={names} busy={busy} more={!!cursor} ready={checked && !failed} onOpen={open} checkNote={checkNote ? t(checkNote) : ""}
         onRefresh={() => { void load().then(fresh => {
           const replies = (fresh ?? []).filter(item => item.status === "responded").length;

@@ -13,6 +13,7 @@ import { readWatch, saveWatch } from "@/features/shonket/first-24h";
 import { PothFind, readNeeds, type UpdatePothUrl } from "./PothFind";
 import { CallScript, ComparePlaces, phoneHref, PlaceDetail, placeName, PlaceRow, RoleActions, usePothEvidence } from "./PothPlace";
 import { PothPlan, type PothPreviousVisit } from "./PothPlan";
+import { PersonalOrganizer } from "./PersonalOrganizer";
 import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { adoptLegacyPothDeviceData } from "./poth-device-storage";
@@ -819,6 +820,13 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
         account={account} saving={saving} routeKind={embedded ? (path.startsWith("/account/") ? "account" : "mother") : "public"}
         onChange={changePlan} onSave={flushSave} onRole={chooseRole} onQuestion={addQuestion} chooseHref={tabHref("choose")} />
 
+      {account && embedded && path === "/app/poth" && <div hidden={tab !== "plan"}>
+        <div className="flex flex-wrap gap-2">
+          <a className="pro-btn pro-btn-secondary" href="/app/bondhon#doctor-invitations">{t("Invite your doctor through Bondhon", "বন্ধনের মাধ্যমে আপনার চিকিৎসককে আমন্ত্রণ জানান")}</a>
+          <a className="pro-btn pro-btn-secondary" href="/app/account#care-benefits">{t("Explore consultation savings", "পরামর্শের খরচে সম্ভাব্য সাশ্রয় দেখুন")}</a>
+        </div>
+        <PersonalOrganizer account={account} />
+      </div>}
       {tab !== "plan" && <div className={styles.planDock}>{planDock}</div>}
 
       <AppDialog open={detailOpen} onClose={() => update({ place: "" }, true)} labelledBy="poth-place-title" className={styles.sheet} returnFocusTo={opener} bare>

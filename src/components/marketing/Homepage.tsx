@@ -6,7 +6,8 @@ import { HomeContext } from "./HomeContext";
 import { HomePreferences, applyReadingPreferences, readReadingPreferences } from "./HomePreferences";
 import { PublicNav } from "./PublicNav";
 import { HeroStory, ProblemStory, RoadmapStory, StoryFooter } from "./HomepageStory";
-import { AudiencePanels, FinalCTA, JourneyStory, PlansStory, ProductStrip, ResponsibleCards, SupportStory, TeamStory } from "./HomepageUpgrade";
+import { AudiencePanels, FinalCTA, JourneyStory, ProductStrip, ResponsibleCards, SupportStory, TeamStory } from "./HomepageUpgrade";
+import { PlansStory } from "./PlansStory";
 import { ModulePreviewDialog } from "./modules/ModulePreviewDialog";
 import { moduleFromHash, moduleSlug, type ModuleName } from "./modules/module-catalog";
 import { SignInNotice } from "./SignInNotice";
@@ -129,9 +130,9 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
       <SupportStory />
       <AudiencePanels />
       <ResponsibleCards />
+      <PlansStory />
       <TeamStory />
       <RoadmapStory />
-      <PlansStory />
       <FinalCTA />
     </main>
     <StoryFooter />

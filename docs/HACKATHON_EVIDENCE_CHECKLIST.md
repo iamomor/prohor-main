@@ -6,6 +6,8 @@ screenshots that were never saved as files do not count. Name files
 `YYYY-MM-DD_<sha-short>_<item>.png` and keep them in one folder. No
 passwords, tokens, or env values in any capture — crop or retake.
 
+See the [Task 12 integration checklist](BUSINESS_JUDGING_DEMO.md#final-integration-checklist-for-task-12) for the open Poth Plus asset-loading issue, repeated production verification, and Task 11 business evidence.
+
 ## Build identity (do first; everything else depends on it)
 
 - [ ] GitHub `main` latest commit SHA (screenshot of commit list)
