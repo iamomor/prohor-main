@@ -6,12 +6,16 @@ below yourself in Supabase → project `prahor-mvp` → SQL Editor, and keep a
 screenshot/export of the result as judging evidence. Nobody else runs SQL or
 migrations on the hosted project.
 
-Repo state this doc was written against: `main` at `26b819a`, **79
-migration files** in `supabase/migrations/`, **24 of them dated
-2026-12-23/24**. (The 2026-12-24 acceptance audit counted 78 total / 23
-recent; `20261224235900_barta_web_answers.sql` landed after that audit.
-Recount before quoting if `main` moves again — see the freeze rule in
-`DEPLOYMENT_ROLLBACK_RUNBOOK.md`.)
+Repo state this doc was reconciled against: `main` at `60b2084`, **84
+migration files** in `supabase/migrations/`, **29 of them dated
+2026-12-23/24/25** (24 through 2026-12-24, plus five on 2026-12-25:
+`20261225010000_barta_history_delete.sql`,
+`20261225030000_remaining_admin_delete_200.sql`,
+`20261225040000_jibonrekha_qa_fixes.sql`,
+`20261225040000_user_feedback.sql`,
+`20261225050000_delete_measurement_rpc_fix.sql`). Recount before quoting
+if `main` moves again — see the freeze rule in
+`DEPLOYMENT_ROLLBACK_RUNBOOK.md`.
 
 ## 1. Paste-ready read-only SQL
 
@@ -108,7 +112,12 @@ with repo(version) as (
     '20261224120000',
     '20261224130000',
     '20261224140000',
-    '20261224235900'
+    '20261224235900',
+    '20261225010000',
+    '20261225030000',
+    '20261225040000',
+    '20261225040000',
+    '20261225050000'
 )
 select r.version as repo_version_not_applied
 from repo r
@@ -202,7 +211,12 @@ with repo(version) as (
     '20261224120000',
     '20261224130000',
     '20261224140000',
-    '20261224235900'
+    '20261224235900',
+    '20261225010000',
+    '20261225030000',
+    '20261225040000',
+    '20261225040000',
+    '20261225050000'
 )
 select m.version, m.name
 from supabase_migrations.schema_migrations m
@@ -218,7 +232,7 @@ show at most one row per version, and what to check instead):
 select version, count(*) as applied_rows, string_agg(name, ', ' order by name) as names
 from supabase_migrations.schema_migrations
 where version in ('20261224010000','20261224080000','20261224100000',
-                  '20261224110000','20261224120000')
+                  '20261224110000','20261224120000','20261225040000')
 group by version
 order by version;
 ```
@@ -226,8 +240,8 @@ order by version;
 How to read the results:
 
 - B and C return zero rows → every repo *version* is recorded as applied
-  and nothing unexplained is recorded. Note A will return **at most 74
-  rows** for the 79 files, because the five duplicate timestamps (§3) can
+  and nothing unexplained is recorded. Note A will return **at most 78
+  rows** for the 84 files, because the six duplicate timestamps (§3) can
   each be recorded only once. Screenshot all four queries.
 - B returns rows → those migrations still need to be run by the owner, in
   filename order, before the features depending on them can be claimed live.
@@ -238,11 +252,11 @@ How to read the results:
 - C returns rows → do not "fix" history by hand. Read §4 first.
 
 Note: `schema_migrations.name` may be empty for migrations applied by pasting
-SQL manually; match on `version`. For the five duplicate pairs, history alone
+SQL manually; match on `version`. For the six duplicate pairs, history alone
 can never prove both files ran (§3) — verify each file's schema objects
 directly (tables/functions/policies it creates) before claiming it applied.
 
-## 2. The 24 recent migrations (2026-12-23/24)
+## 2. The 29 recent migrations (2026-12-23/24/25)
 
 - `20261223000000_barta_showcase_recipient.sql`
 - `20261223170000_shusthota_wellness_entry_delete.sql`
@@ -268,10 +282,15 @@ directly (tables/functions/policies it creates) before claiming it applied.
 - `20261224130000_consents_page_reconcile.sql`
 - `20261224140000_shusthota_share_backend.sql`
 - `20261224235900_barta_web_answers.sql`
+- `20261225010000_barta_history_delete.sql`
+- `20261225030000_remaining_admin_delete_200.sql`
+- `20261225040000_jibonrekha_qa_fixes.sql`
+- `20261225040000_user_feedback.sql`
+- `20261225050000_delete_measurement_rpc_fix.sql`
 
 ## 3. Duplicate timestamps — why diffing by timestamp alone lies
 
-Five timestamps are each shared by two different files:
+Six timestamps are each shared by two different files:
 
 | Timestamp | Files |
 |---|---|
@@ -280,6 +299,7 @@ Five timestamps are each shared by two different files:
 | `20261224100000` | `doctor_onboarding`, `shusthota_final` |
 | `20261224110000` | `bondhon_edges`, `poth_demo_sample_marker` |
 | `20261224120000` | `bondhon_notify_counterpart`, `poth_facility_claims` |
+| `20261225040000` | `jibonrekha_qa_fixes`, `user_feedback` |
 
 `supabase_migrations.schema_migrations.version` is the primary key, so the
 history table can hold **only one row per timestamp** — two files sharing a
@@ -292,7 +312,7 @@ the dashboard, which records nothing by itself. Consequences:
   row was inserted manually).
 - Query D will show `applied_rows = 1` at best; that proves neither file
   individually.
-- The only real proof for these ten files is checking the schema objects
+- The only real proof for these twelve files is checking the schema objects
   each one creates (its tables, functions, policies) exist on `prahor-mvp`,
   plus the live feature working (e.g. doctor-onboarding queue loading proves
   `20261224100000_doctor_onboarding.sql`; Shusthota sharing proves its twin).
@@ -314,7 +334,7 @@ schema, and never reapply the archived SQL. For judges, the honest line is:
 "history includes an archived bootstrap file; applied state was verified by
 the queries above," with the screenshots attached.
 
-## 5. Full repo migration list (79 files, filename order)
+## 5. Full repo migration list (84 files, filename order)
 
 1. `20261116000000_day2_database_foundation.sql`
 2. `20261117000000_adapt_atomic_preferences.sql`
@@ -395,3 +415,8 @@ the queries above," with the screenshots attached.
 77. `20261224130000_consents_page_reconcile.sql`
 78. `20261224140000_shusthota_share_backend.sql`
 79. `20261224235900_barta_web_answers.sql`
+80. `20261225010000_barta_history_delete.sql`
+81. `20261225030000_remaining_admin_delete_200.sql`
+82. `20261225040000_jibonrekha_qa_fixes.sql`
+83. `20261225040000_user_feedback.sql`
+84. `20261225050000_delete_measurement_rpc_fix.sql`

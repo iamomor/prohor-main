@@ -9,7 +9,20 @@ import "./bujhi.css";
 import "./bujhi-reference.css";
 
 export type LibraryTab = "saved" | "rejected" | "pending";
-export type LibraryRow = { review_id: string; field_id: string; reviewed_value: string; reviewed_unit: string; observed_on: string };
+export type LibraryRow = { review_id: string; field_id: string; reviewed_value: string; reviewed_unit: string; observed_on: string; raw_label?: string };
+/** Same field + value + unit + date saved more than once is one measurement
+ * to her. Collapse deterministically (newest first, as listed) and keep every
+ * underlying row in the group so Delete removes all copies at once. */
+export function dedupeLibraryRows(rows: LibraryRow[]): { row: LibraryRow; copies: LibraryRow[] }[] {
+  const groups = new Map<string, { row: LibraryRow; copies: LibraryRow[] }>();
+  for (const row of rows) {
+    const field = (row.raw_label ?? "hemoglobin").trim().toLowerCase().replace(/\s+/g, " ");
+    const key = [field, row.reviewed_value.trim(), row.reviewed_unit.trim().toLowerCase(), row.observed_on].join("|");
+    const group = groups.get(key);
+    if (group) group.copies.push(row); else groups.set(key, { row, copies: [row] });
+  }
+  return [...groups.values()];
+}
 export function ReportLibraryView({ rows, tab, counts, failed = false, page = 1, empty = false }: {
   rows: LibraryRow[];
   tab: LibraryTab;
@@ -27,21 +40,32 @@ export function ReportLibraryView({ rows, tab, counts, failed = false, page = 1,
   const { language, t } = useLanguage();
   const router = useRouter();
   const [deleteState, setDeleteState] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<LibraryRow | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ row: LibraryRow; copies: LibraryRow[] } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  async function deleteMeasurement(row: LibraryRow) {
+  // Optimistic: the row leaves the list the moment she confirms; a failed
+  // delete brings it back with the error, never a silent disappearance.
+  const [hiddenKeys, setHiddenKeys] = useState<ReadonlySet<string>>(new Set());
+  const groups = (tab === "saved" ? dedupeLibraryRows(rows) : rows.map(row => ({ row, copies: [row] })))
+    .filter(group => !hiddenKeys.has(group.row.review_id + group.row.field_id));
+  async function deleteMeasurement(group: { row: LibraryRow; copies: LibraryRow[] }) {
+    const key = group.row.review_id + group.row.field_id;
     setDeleting(true);
+    setPendingDelete(null);
+    setHiddenKeys(previous => new Set(previous).add(key));
     setDeleteState(t({ en: "Deleting…", bn: "মুছে ফেলা হচ্ছে…" }));
     try {
-      const response = await fetch("/api/reports/library", { method: "DELETE", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviewId: row.review_id, fieldId: row.field_id }) });
-      if (!response.ok) throw new Error("delete failed");
+      for (const copy of group.copies) {
+        const response = await fetch("/api/reports/library", { method: "DELETE", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reviewId: copy.review_id, fieldId: copy.field_id }) });
+        if (!response.ok) throw new Error("delete failed");
+      }
       setDeleteState(t({ en: "Measurement deleted.", bn: "মাপটি মুছে ফেলা হয়েছে।" }));
-      setPendingDelete(null);
       router.refresh();
     } catch {
+      setHiddenKeys(previous => { const next = new Set(previous); next.delete(key); return next; });
       setDeleteState(t({ en: "The measurement could not be deleted. Try again.", bn: "মাপটি মোছা যায়নি। আবার চেষ্টা করুন।" }));
+      router.refresh();
     } finally {
       setDeleting(false);
     }
@@ -65,11 +89,11 @@ export function ReportLibraryView({ rows, tab, counts, failed = false, page = 1,
       onConfirm={() => { if (pendingDelete) void deleteMeasurement(pendingDelete); }}
     />
     <nav className="tabs" aria-label={t({ en: "Report lists", bn: "রিপোর্টের তালিকা" })}>{(Object.keys(labels) as LibraryTab[]).map(key => <Link key={key} href={href(key)} prefetch={false} aria-current={key === tab ? "page" : undefined}>{labels[key]} · {digit(counts[key])}</Link>)}</nav>
-    {failed ? <p className="note e" role="alert">{t({ en: "The list could not be loaded.", bn: "তালিকা লোড করা যায়নি।" })} <Link className="link" href={href(tab, page)} prefetch={false}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</Link></p> : rows.length ? <>
-      <div className="vals">{rows.map(row => <div className="val" key={row.review_id + row.field_id}>
+    {failed ? <p className="note e" role="alert">{t({ en: "The list could not be loaded.", bn: "তালিকা লোড করা যায়নি।" })} <Link className="link" href={href(tab, page)} prefetch={false}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</Link></p> : groups.length ? <>
+      <div className="vals">{groups.map(({ row, copies }) => <div className="val" key={row.review_id + row.field_id}>
         {tab === "saved" ? <span className="n">{row.reviewed_value} <small>{row.reviewed_unit}</small></span> : <span className="tile sm"><X /></span>}
         <div><b>{tab === "saved" ? t({ en: "Hemoglobin", bn: "হিমোগ্লোবিন" }) : labels[tab]} · {new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", {dateStyle:"long"}).format(new Date(row.observed_on + "T12:00:00"))}</b><small>{tab === "saved" ? t({ en: "From Bujhi · from your report · checked by you", bn: "বুঝি থেকে · রিপোর্ট থেকে · আপনি যাচাই করেছেন" }) : t({ en: "Report review decision · original photo not kept", bn: "রিপোর্ট যাচাইয়ের সিদ্ধান্ত · মূল ছবি রাখা হয়নি" })}</small></div>
-        <span className="flex flex-wrap gap-4"><Link className="link" href={tab === "saved" ? "/app/jibonrekha?area=history" : "/app/bujhi#report-review"}>{tab === "saved" ? t({ en: "In Jibonrekha", bn: "জীবনরেখায়" }) : t({ en: "Try again", bn: "আবার চেষ্টা" })}<ArrowRight /></Link>{tab === "saved" && <button type="button" className="link" onClick={() => setPendingDelete(row)}>{t({ en: "Delete", bn: "মুছে ফেলুন" })}<span className="sr-only"> · {row.reviewed_value} {row.reviewed_unit}</span></button>}</span>
+        <span className="flex flex-wrap gap-4"><Link className="link" href={tab === "saved" ? "/app/jibonrekha?area=history" : "/app/bujhi#report-review"}>{tab === "saved" ? t({ en: "In Jibonrekha", bn: "জীবনরেখায়" }) : t({ en: "Try again", bn: "আবার চেষ্টা" })}<ArrowRight /></Link>{tab === "saved" && <button type="button" className="link" onClick={() => setPendingDelete({ row, copies })}>{t({ en: "Delete", bn: "মুছে ফেলুন" })}<span className="sr-only"> · {row.reviewed_value} {row.reviewed_unit}</span></button>}</span>
       </div>)}</div>
       <div className="flex gap-4">{page > 1 && <Link className="link" href={href(tab, page - 1)} prefetch={false}>{t({ en: "Previous page", bn: "আগের পাতা" })}</Link>}{page * 20 < counts[tab] && <Link className="link" href={href(tab, page + 1)} prefetch={false}>{t({ en: "Next page", bn: "পরের পাতা" })}</Link>}</div>
     </> : <div className="empty"><span className="tile"><FolderOpen /></span><b>{tab === "saved" ? t({ en: "No measurement kept yet", bn: "এখনো কোনো মাপ রাখা হয়নি" }) : tab === "pending" ? t({ en: "Nothing unfinished", bn: "অসমাপ্ত কিছু নেই" }) : t({ en: "Nothing here", bn: "কিছু নেই" })}</b><p className="muted small">{tab === "saved" ? t({ en: "Check hemoglobin from a report photo and keep it to see it here.", bn: "রিপোর্টের ছবি দিয়ে হিমোগ্লোবিন মিলিয়ে রাখলে এখানে দেখাবে।" }) : tab === "pending" ? t({ en: "Unfinished reviews recorded on the server will appear here.", bn: "সার্ভারে নথিভুক্ত অসমাপ্ত যাচাই এখানে দেখা যাবে।" }) : t({ en: "Decisions for reports you choose not to keep will stay here.", bn: "যে রিপোর্ট রাখবেন না বলবেন, তার সিদ্ধান্ত এখানে থাকবে।" })}</p><Link className="btn p" href="/app/bujhi#report-review"><Camera />{t({ en: "Give a report photo", bn: "রিপোর্টের ছবি দিন" })}</Link></div>}

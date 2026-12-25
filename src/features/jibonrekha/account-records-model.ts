@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stageOn } from "./life-stage";
 
 const id = z.string().min(1);
 const date = z.iso.date();
@@ -25,4 +26,17 @@ export function selectAccountPregnancy<T extends AccountPregnancy>(pregnancies: 
 export function belongsToPregnancy(item: { subject: "mother" | "baby"; pregnancy_id?: string | null; baby_id?: string | null }, pregnancyId: string | undefined, babies: AccountRecordsData["babies"]) {
   if (!pregnancyId) return true;
   return item.subject === "mother" ? item.pregnancy_id === pregnancyId : babies.some((baby) => baby.id === item.baby_id && baby.pregnancy_id === pregnancyId);
+}
+
+/** THE current pregnancy, one rule everywhere (dashboard, Jibonrekha,
+ * profile, Bondhon stage): the record covering today, else any with dates.
+ * Picking "first with dates" in one place and "covering today" in another
+ * showed two different weeks/due dates for the same mother. */
+export function currentAccountPregnancy<T extends AccountPregnancy>(
+  pregnancies: readonly T[],
+  babies: readonly { pregnancy_id: string | null; birth_date: string | null }[],
+  today: string,
+): T | undefined {
+  const coveringId = stageOn(today, { pregnancies: [...pregnancies], babies: babies.map(baby => ({ id: baby.pregnancy_id ?? "", pregnancy_id: baby.pregnancy_id, birth_date: baby.birth_date })) }).pregnancyId;
+  return selectAccountPregnancy(pregnancies, "", coveringId);
 }

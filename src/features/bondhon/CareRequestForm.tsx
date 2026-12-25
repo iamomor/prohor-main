@@ -10,7 +10,7 @@ import { availableRecordSchema, bondhonTermsVersion, type Accommodation, type Co
 import { shareableRecordSchema } from "@/lib/contracts/sharing";
 import { careFetch, CareError } from "./client";
 import { DURATIONS, PACKS, countSelection, digits, displayField, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
-import { accommodations, fieldNames, recordNames, words } from "./bondhon-copy";
+import { accommodations, fieldNames, recordNames, replyPermissionWords, words } from "./bondhon-copy";
 import { RecordPicker } from "./RecordPicker";
 import { NotificationTruth, useNotificationStatus, writtenReplyTruth } from "./notification-truth";
 import { composeIssue, consultRecipients, reconcileSelection, recordDescription, selectionDropCount } from "./bondhon-journey";
@@ -348,8 +348,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
           .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))} ${displayField(key, value, language)}`).join(", ")}`).join("; ")}`
       : t(words("No health-record fields selected. Only your message, purpose, how to answer and the help you asked for are shared.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি। শুধু বার্তা, উদ্দেশ্য, উত্তরের উপায় ও চাওয়া সুবিধা শেয়ার হবে।")),
     `${t(words("Permission expires", "অনুমতির মেয়াদ শেষ"))}: ${formatWhen(review.body.coordination.expiresAt, language, clock)}, ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}`,
-    t(allowReplies ? words("They can view, and reply about this request after they accept it.", "তিনি দেখতে পারবেন, এবং গ্রহণ করার পর এই অনুরোধ নিয়ে উত্তর দিতে পারবেন।")
-      : words("They can view only — no replies.", "তিনি শুধু দেখতে পারবেন — উত্তর নয়।")),
+    t(replyPermissionWords(method, allowReplies)),
     t(words("You can stop sharing later. What was already seen or copied cannot be taken back. Your diary, AI chats and original files are never included; wellbeing entries go only if you ticked them above.", "পরে শেয়ার বন্ধ করতে পারবেন। যা আগে দেখা বা কপি হয়েছে তা ফেরানো যায় না। ডায়েরি, এআই কথোপকথন ও মূল ফাইল কখনও যায় না; ভালো থাকার নোট শুধু ওপরে টিক দিলেই যায়।")),
   ].join(". ") : "";
   const stepNames = [words("What you need", "কী সহায়তা চান"), words("Who", "কার কাছে"), words("Reply and access", "উত্তর ও সুবিধা"), words("Information and time", "তথ্য ও সময়"), words("Review and approve", "পর্যালোচনা ও অনুমতি")];
@@ -385,7 +384,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       : chosenSelection.fields ? t(words(`${chosenSelection.fields} ${chosenSelection.fields === 1 ? "item" : "items"} from ${chosenSelection.records} ${chosenSelection.records === 1 ? "record" : "records"} chosen`, `${digits(chosenSelection.records, "bn")}টি রেকর্ড থেকে ${digits(chosenSelection.fields, "bn")}টি তথ্য বাছা হয়েছে`))
       : reachedSharing ? t(words("None — message only", "কিছু নয় — শুধু বার্তা")) : notYet],
     [words("Until", "যতক্ষণ"), review ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : !hoursChosen ? notYet : t(words(`${hours} ${hours === "1" ? "hour" : "hours"} from when you approve`, `অনুমোদনের পর ${digits(hours, "bn")} ঘণ্টা`))],
-    [words("They can", "তিনি পারবেন"), !reachedSharing ? notYet : t(allowReplies ? words("View, and reply about this request after they accept it", "দেখা, এবং গ্রহণ করার পর এই অনুরোধ নিয়ে উত্তর দেওয়া") : words("View only — no replies", "শুধু দেখা — উত্তর নয়"))],
+    [words("They can", "তিনি পারবেন"), !reachedSharing ? notYet : t(replyPermissionWords(method, allowReplies))],
   ];
   const head = <>
     {sheet ? <div className={styles.wzHead}>

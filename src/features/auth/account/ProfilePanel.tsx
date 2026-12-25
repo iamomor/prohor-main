@@ -2,7 +2,7 @@
 import { useLanguage } from "@/i18n/use-language";
 import { bloodGroups, type AccountAccess, type ProfileDetails } from "@/lib/contracts/account";
 import { accountJourney } from "@/features/jibonrekha/account-journey";
-import { selectAccountPregnancy } from "@/features/jibonrekha/account-records-model";
+import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
 import {
   Baby, CalendarDays, Check, Droplet, HeartPulse, MapPin, Pencil, Phone, Plus, Siren, Stethoscope, UserRound, X, type LucideIcon,
 } from "lucide-react";
@@ -13,7 +13,7 @@ import type { Act } from "./types";
 
 type Family = {
   pregnancies: { id: string; label: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[];
-  babies: { id: string; label: string; birth_date: string | null }[];
+  babies: { id: string; pregnancy_id?: string | null; label: string; birth_date: string | null }[];
 };
 const dhakaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 
@@ -72,7 +72,7 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
       </div>
     </div>
   );
-  const pregnancyRecord = family?.pregnancies.length ? selectAccountPregnancy(family.pregnancies as never, "") as Family["pregnancies"][number] : undefined;
+  const pregnancyRecord = family?.pregnancies.length ? currentAccountPregnancy(family.pregnancies, family.babies.map(baby => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })), dhakaToday()) : undefined;
   const derivedStage = effectiveCareStage(d.careStage, {
     pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
     babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
@@ -158,7 +158,7 @@ function FamilyCard({ family, failed }: { family: Family | null; failed: boolean
   const bn = language === "bn";
   const number = (value: number) => new Intl.NumberFormat(bn ? "bn-BD" : "en-GB").format(value);
   const date = (value: string) => new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
-  const pregnancy = family?.pregnancies.length ? selectAccountPregnancy(family.pregnancies as never, "") as Family["pregnancies"][number] : undefined;
+  const pregnancy = family?.pregnancies.length ? currentAccountPregnancy(family.pregnancies, family.babies.map(baby => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })), dhakaToday()) : undefined;
   const journey = pregnancy ? accountJourney(pregnancy, dhakaToday()) : null;
   const babyAge = (birth: string) => {
     const days = Math.max(0, Math.round((Date.parse(`${dhakaToday()}T00:00:00Z`) - Date.parse(`${birth}T00:00:00Z`)) / 86_400_000));

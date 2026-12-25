@@ -32,3 +32,23 @@ export function permissionState(expiresAt: string, revokedAt: string | null, now
   if (revokedAt) return "revoked";
   return Date.parse(expiresAt) <= now ? "expired" : "active";
 }
+
+/** Her chosen answer method, named the same on the form, receipt and provider view. */
+export const methodWords: Record<"text" | "aac" | "call", { en: string; bn: string }> = {
+  text: words("Written reply inside PROHOR", "প্রহরের ভেতরে লিখিত উত্তর"),
+  aac: words("Talking board", "কথা বলার বোর্ড"),
+  call: words("Phone call (no call is placed from here)", "ফোন কল (এখান থেকে কল করা হয় না)"),
+};
+
+/** One wording for reply permission everywhere: a written preference is a
+ * preference, never a promised reply; view-only stays view-only. */
+export function replyPermissionWords(method: "text" | "aac" | "call", allowReplies: boolean) {
+  if (allowReplies) return words(
+    "View · reply about this request — a reply is allowed, not promised",
+    "দেখা · এই অনুরোধ নিয়ে উত্তর — উত্তরের অনুমতি আছে, প্রতিশ্রুতি নয়");
+  return method === "text" || method === "aac"
+    ? words(
+      "View only — no replies. The written-communication preference is recorded, but it does not authorize a reply to this request",
+      "শুধু দেখা — উত্তর নয়। লিখিত যোগাযোগের পছন্দ লিপিবদ্ধ আছে, কিন্তু এতে এই অনুরোধে উত্তরের অনুমতি হয় না")
+    : words("View only — no replies", "শুধু দেখা — উত্তর নয়");
+}

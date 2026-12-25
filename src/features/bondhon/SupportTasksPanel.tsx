@@ -14,6 +14,9 @@ import { digits, formatWhen } from "./bondhon-view";
 import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib/contracts/support-tasks";
 import { useNotificationStatus } from "./notification-truth";
 import { sharedJsonGet } from "./client";
+import { effectiveCareStage } from "@/features/auth/account/account-copy";
+import { accountJourney } from "@/features/jibonrekha/account-journey";
+import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
 
 type Words = { en: string; bn: string };
 const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
@@ -70,7 +73,26 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     try {
       const { ok, body: raw } = await sharedJsonGet("/auth/account");
       const body = (ok ? raw : null) as { connections?: unknown; account?: { details?: { careStage?: unknown } } } | null;
-      if (typeof body?.account?.details?.careStage === "string") setCareStage(body.account.details.careStage);
+      if (typeof body?.account?.details?.careStage === "string") {
+        const profileStage = body.account.details.careStage;
+        setCareStage(profileStage);
+        // A dated pregnancy record outranks a stale profile stage
+        // ("Planning a pregnancy" beside Week 27): same rule as Account.
+        if (role === "mother") {
+          try {
+            const family = await sharedJsonGet("/api/jibonrekha");
+            const records = (family.ok ? family.body : null) as { pregnancies?: { id: string; label: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[]; babies?: { pregnancy_id: string | null; birth_date: string | null }[] } | null;
+            if (records?.pregnancies && records.babies && seq === connectionsSeq.current) {
+              const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+              const current = currentAccountPregnancy(records.pregnancies, records.babies, today);
+              setCareStage(effectiveCareStage(profileStage, {
+                pregnant: Boolean(current && accountJourney(current, today)),
+                babyBorn: records.babies.some(baby => baby.birth_date && baby.birth_date <= today),
+              }));
+            }
+          } catch { /* profile stage stays; mismatch note is advisory only */ }
+        }
+      }
       if (seq !== connectionsSeq.current) return;
       const parsed = supporterConnectionSchema.array().safeParse(body?.connections);
       if (parsed.success) { setFetched(parsed.data); setConnectionsState("ready"); }
@@ -78,7 +100,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     } catch {
       if (seq === connectionsSeq.current) setConnectionsState("error");
     }
-  }, []);
+  }, [role]);
   useEffect(() => {
     if (given && role !== "mother") return; // mother still needs her care stage for the mismatch check
     const timer = window.setTimeout(() => void loadConnections(), 0);
