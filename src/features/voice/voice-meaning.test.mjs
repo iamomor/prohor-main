@@ -55,3 +55,19 @@ test("health questions still go to Barta, not to a command", () => {
     "what is a normal hemoglobin?", "এই লক্ষণ কি খারাপ?", "how do I share safely?"])
     assert.equal(kind(said), "ask_barta", said);
 });
+
+test("the agent decides the module: symptom and decision questions are Barta's, place-seeking is Poth's", () => {
+  // Live voice test 2026-12-26: these four landed in the wrong module.
+  assert.equal(kind("হাসপাতালে যাবো কিনা বুঝতে পারছি না, বমি হচ্ছে দুইদিন ধরে"), "ask_barta");
+  assert.equal(kind("স্বাস্থ্য কেন্দ্র কোথায়"), "search_poth");
+  assert.equal(kind("রিপোর্ট বুঝতে চাই"), "open:bujhi");
+  assert.equal(kind("পরের চেকআপ কবে"), "request_status");
+  // Same classes, other words: a symptom never becomes a place search without a where.
+  assert.equal(kind("বমি হচ্ছে হাসপাতালে যাবো"), "unknown"); // unknown -> Barta in the panel, never Poth
+  assert.equal(kind("ক্লিনিকে যাবো কিনা"), "ask_barta");
+  assert.equal(kind("হাসপাতালে যাওয়া উচিত"), "ask_barta");
+  assert.equal(kind("আমার রিপোর্ট বুঝিয়ে দাও"), "open:bujhi");
+  assert.equal(kind("আমার চেকআপ কবে"), "request_status");
+  assert.equal(kind("কাছের স্বাস্থ্যকেন্দ্র কোথায়"), "search_poth");
+  assert.equal(kind("টিকা কবে দিতে হবে"), "ask_barta");
+});

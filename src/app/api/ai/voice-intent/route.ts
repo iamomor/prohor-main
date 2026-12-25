@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 
   const controller = new AbortController();
   // Measured Dec 2026: Gemini often needs 2.5–4 s for a tool call; the panel shows "thinking" meanwhile.
-  const timeout = setTimeout(() => controller.abort(), 6_000);
+  const timeout = setTimeout(() => controller.abort(), 4_000);
   const started = Date.now();
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         contents: [{ role: "user", parts: [{ text: transcript }] }],
         tools: voiceTools,
         toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames: voiceTools[0].functionDeclarations.map((tool) => tool.name) } },
-        generationConfig: { temperature: 0, candidateCount: 1, maxOutputTokens: 256 },
+        generationConfig: { temperature: 0, candidateCount: 1, maxOutputTokens: 128, thinkingConfig: { thinkingLevel: "minimal" } },
       }),
     });
     if (!response.ok) return answer({ call: clarifyCall, source: "fallback", reason: `model-${response.status}` });

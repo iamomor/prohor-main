@@ -34,7 +34,7 @@ const defaultModels = [
   { name: "gemini-3.8-flash", thinking: "low" },
 ] as const;
 /** Wait this long (ms) for an attempt before starting the next one in parallel. */
-const hedgeDelays = [0, 1_800, 2_500, 3_500, 4_000];
+const hedgeDelays = [0, 1_200, 1_800, 2_500, 3_000];
 
 const instruction = (hint: "bn" | "en" | "auto") =>
   [
@@ -93,7 +93,7 @@ function whisperServices(): WhisperService[] {
   };
   const known = {
     openai: { url: "https://api.openai.com/v1/audio/transcriptions", key: env.OPENAI_API_KEY?.trim(), model: model("PROHOR_WHISPER_MODEL", "whisper-1") },
-    openrouter: { url: "https://openrouter.ai/api/v1/audio/transcriptions", key: env.OPENROUTER_API_KEY?.trim(), model: model("PROHOR_OPENROUTER_STT_MODEL", "openai/whisper-large-v3") },
+    openrouter: { url: "https://openrouter.ai/api/v1/audio/transcriptions", key: env.OPENROUTER_API_KEY?.trim(), model: model("PROHOR_OPENROUTER_STT_MODEL", "openai/whisper-large-v3-turbo") },
   };
   const listed = (env.PROHOR_STT_PROVIDER ?? "").toLowerCase().split(",").map((name) => name.trim())
     .filter((name): name is keyof typeof known => Object.hasOwn(known, name));
@@ -112,7 +112,7 @@ async function whisper(service: WhisperService, audio: Uint8Array<ArrayBuffer>, 
   try {
     const response = await fetch(service.url, {
       method: "POST", headers: { Authorization: `Bearer ${service.key}` }, body: form,
-      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(20_000),
+      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) {
       if (process.env.NODE_ENV === "development") console.info(`[transcribe] via=${service.via} status=${response.status} ${(await response.text().catch(() => "")).slice(0, 200)}`); // never the audio or the key
@@ -199,7 +199,7 @@ export async function POST(request: Request) {
   async function attempt(model: { name: string; thinking: string }): Promise<Attempt> {
     const controller = new AbortController();
     controllers.push(controller);
-    const timeout = setTimeout(() => controller.abort(), 20_000);
+    const timeout = setTimeout(() => controller.abort(), 12_000);
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model.name}:generateContent`,
@@ -285,7 +285,7 @@ export async function POST(request: Request) {
         done = true;
         resolve(null);
       }
-    }, 45_000);
+    }, 20_000);
   });
   controllers.forEach((controller) => controller.abort());
 

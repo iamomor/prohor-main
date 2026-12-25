@@ -13,7 +13,7 @@ import { builtInSpeechIsBlocked, canRecordAudio, recordTurn, startRecordedDictat
 import { transcribeTurn, turnText, whisperOn, type WhisperVia } from "./voice-whisper";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
-import { instantCommand, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
+import { instantCommand, isQuestion, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, heardItself, setVoiceHandoff, takeVoiceHandoff, VOICE_OPEN_EVENT, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
@@ -854,6 +854,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           setPending(null);
           setVoiceHandoff({ type: "draft", module: "barta", text: question, mode: "replace", send: true }, href);
           say(step.say); go(href, "draft");
+          // The answer lands in Barta's conversation; the panel must not stay on "asking…" after it.
+          setReply(w({ en: "Barta's answer is in the conversation.", bn: "বার্তার উত্তর কথোপকথনে দেখুন।" }));
           return;
         }
         setPending(null); setBusy(true);
@@ -991,7 +993,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       const danger = !isSecret(waiting) && (fresh?.type === "urgent" || isUrgent(answer));
       // A name, an email or a day is not a command; a clear new request or a question about PROHOR is.
       const replaces = fresh !== null && !isYes(answer) && !isNo(answer)
-        && ((fresh.type !== "unknown" && fresh.type !== "help") || aboutQuestion(answer) !== null);
+        && ((fresh.type !== "unknown" && fresh.type !== "help") || aboutQuestion(answer) !== null
+          // A fresh health question is never a provider/name answer: it escapes the waiting card.
+          || (isQuestion(answer) && routeSpoken(answer, pathname).type === "ask_barta"));
       if (!danger && !replaces) { await continueTask(waiting, isSecret(waiting) ? raw : answer); dispatch({ e: "done", id }); afterTurn(); return; }
       setPending(null); // nothing was saved or sent; the new request or help runs below
     }
@@ -1136,7 +1140,12 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
     }, TAP_TIMING.capMs);
     // Asked on each press, never at page load: standby and an unused page send nothing.
-    whisper.current = await whisperOn(fetch, true); // every press: a server switched on later is used without a reload
+    // Every press asks again (a server switched on later is used without a reload), but the microphone
+    // never waits on that answer: after 350 ms her turn starts with the last known service, and the
+    // fresh answer lands in whisper.current for the next press and the consent notice.
+    const whisperAnswer = whisperOn(fetch, true);
+    void whisperAnswer.then((via) => { whisper.current = via; setWhisperShown(via); });
+    whisper.current = await Promise.race([whisperAnswer, new Promise<WhisperVia | null>((resolve) => window.setTimeout(() => resolve(whisper.current), 350))]);
     setWhisperShown(whisper.current);
     setWhisperYes(whisperUsed());
     if (session.current !== id) return; // she pressed again or closed the panel meanwhile
@@ -1154,6 +1163,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       rec.maxAlternatives = 1;
       let finalText = carry;
       let quiet = 0;
+      let lastHeard = "";
       // A complete command, or yes / no to a waiting card: she need not wait out the long pause, nor for Whisper.
       const instant = (text: string) => !isSecret(pendingNow.current) && (instantCommand(text) || (asksForAnswer(pendingNow.current) && (isYes(text) || isNo(text))));
       const waitForSilence = (text: string) => {
@@ -1170,8 +1180,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           if (result.isFinal) finalText += result[0].transcript;
           else interim += result[0].transcript;
         }
-        setCaption(`${finalText}${interim}`); // provisional, replaced in place; nothing runs from it
-        if (saidDone(`${finalText}${interim}`).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } } else waitForSilence(`${finalText}${interim}`);
+        const heardNow = `${finalText}${interim}`;
+        setCaption(heardNow); // provisional, replaced in place; nothing runs from it
+        if (saidDone(heardNow).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } }
+        else if (heardNow !== lastHeard) waitForSilence(heardNow); // unchanged interim repeats must not push the end of her turn back
+        lastHeard = heardNow;
       };
       rec.onerror = (event) => (event.error === "no-speech" && carry) ? undefined /* her words so far are used on end */ : fail(event.error === "not-allowed" || event.error === "service-not-allowed"
         ? { en: "Microphone permission is off for this site. Turn it on in the browser's site settings, or type.", bn: "এই সাইটে মাইকের অনুমতি বন্ধ। ব্রাউজারের সাইট সেটিংসে চালু করুন, বা লিখে দিন।" }

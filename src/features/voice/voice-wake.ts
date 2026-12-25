@@ -6,15 +6,15 @@ export const WAKE_TIMING = {
   /** After a wake phrase with no command yet: how long to wait for speech to begin. */
   wakeGraceMs: 8_000,
   /** Trailing silence after a short, clear command ("open Barta"). */
-  clearSilenceMs: 1_200,
+  clearSilenceMs: 800,
   /** Trailing silence for dictation or an unfinished phrase. */
-  dictationSilenceMs: 2_200,
+  dictationSilenceMs: 1_600,
   /** Trailing silence when she asked for more time to finish speaking. */
   longPauseSilenceMs: 3_500,
   /** Longest command capture, counted from command onset. */
   captureCapMs: 15_000,
   /** After asking the recogniser to stop: how long to wait for its settled text. */
-  finalizeDeadlineMs: 2_000,
+  finalizeDeadlineMs: 1_200,
 } as const;
 
 const words = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[।,.!?:;“”"()]+/gu, " ").split(/\s+/u).filter(Boolean);

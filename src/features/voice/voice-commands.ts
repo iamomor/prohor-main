@@ -60,7 +60,7 @@ const MODULE_ALIASES: Record<ModuleId, string[]> = {
   jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "pregnancy records", "my journey", "baby records", "my baby records", "জীবনরেখা", "জীবন রেখা", "রেকর্ড", "গর্ভাবস্থার রেকর্ড", "আমার যাত্রা", "শিশুর রেকর্ড", "বাচ্চার রেকর্ড"],
   bujhi: ["bujhi", "buji", "report", "my report", "বুঝি", "রিপোর্ট"],
   shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "my diary", "check-in", "check in", "my check-in", "my check in", "সুস্থতা", "ডায়েরি", "আমার ডায়েরি", "চেক-ইন"],
-  poth: ["poth", "path", "find care", "hospital", "clinic", "পথ", "হাসপাতাল", "ক্লিনিক"],
+  poth: ["poth", "path", "find care", "hospital", "clinic", "health centre", "health center", "community clinic", "পথ", "হাসপাতাল", "ক্লিনিক", "স্বাস্থ্য কেন্দ্র", "স্বাস্থ্যকেন্দ্র", "মাতৃসেবা কেন্দ্র", "কমিউনিটি ক্লিনিক"],
   bondhon: ["bondhon", "bandhan", "family", "prepare a message", "message my family", "বন্ধন", "পরিবার"],
 };
 
@@ -147,6 +147,8 @@ const SHORT_COMMANDS: [RegExp, VoiceAction][] = [
 ];
 /** "I want to know / understand …" is a question for Barta even when it names a part. */
 const WANTS_TO_KNOW = new RegExp(nf(String.raw`জানতে|বুঝতে|jante|bujhte|know|understand`), "iu");
+const SYMPTOM = new RegExp(nf(String.raw`বমি|ব্যথা|জ্বর|মাথা ঘুর|শ্বাসকষ্ট|ফোলা|নড়ছে না|নড়াচড়া কম|কাশি|ডায়েরিয়া|পাতলা পায়খানা|vomit|pain|fever|dizzy|swelling`), "iu");
+const WHERE_WORDS = new RegExp(nf(String.raw`কোথায়|কোথা|কাছে|কাছাকাছি|নিকটে|where|near|nearest|kothay|kache`), "iu");
 
 const LOW_MOOD = /(?:^|\s)(?:মন(?:টা)? (?:ভালো নেই|খারাপ)|mon(?:ta)? (?:bhalo nei|kharap)|i (?:feel|am feeling|am) (?:sad|low|down)|feeling (?:sad|low|down))(?=\s|$)/iu;
 const FAMILY_PLAN = /(?:^|\s)(?:ভাই|স্বামী|মা|বাবা|husband|brother|mother|family|bhai|shami)\S*\s(?:.*\s)?(?:আমার |my |amar )?(?:পরিকল্পনা|plan|porikolpona)\s?(?:টা )?(?:দেখাও|জানাও|dekhao|janao)|(?:^|\s)(?:show|share)\s(?:my\s)?(?:husband|brother|mother|family)\S*\s(?:my\s)?plan/iu;
@@ -224,6 +226,11 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   }
 
   const found = findModule(lower);
+  // A symptom with a place word is still her health question ("বমি হচ্ছে, হাসপাতালে যাবো"): Barta decides,
+  // unless she asked where. The place word alone never outranks how she feels.
+  if (found?.module === "poth" && SYMPTOM.test(lower) && !WHERE_WORDS.test(lower)) return { type: "unknown", text };
+  // "রিপোর্ট বুঝতে চাই" is Bujhi's own job (explain my report), not a Barta question.
+  if (found?.module === "bujhi" && /^(?:আমার\s+)?(?:বুঝতে|বুঝিয়ে|জানতে|ব্যাখ্যা)(?:\s+(?:চাই|দাও|দিন|করো))?$/u.test(found.rest)) return { type: "open", module: "bujhi" };
   // "What should I bring to the hospital?" is a question for Barta; "where is the hospital?" is a search.
   // "পথ খুলে দাও": the part itself, with nothing left to search for.
   if (found && core(found.module === "poth" ? removePothName(lower) : found.rest) === "") return { type: "open", module: found.module };
@@ -262,7 +269,7 @@ export const isQuestion = (raw: string) => {
   const text = nf(raw).trim().toLowerCase();
   return /[?？]$/u.test(text)
     || /^(?:what|how|why|when|where|which|who|is|are|can|could|should|do|does|will|may)\s/u.test(text)
-    || /(?:^|\s)(?:কি|কী|কেন|কিভাবে|কীভাবে|কখন|কোথায়|কোন|কত)(?=\s|$|[?।])/u.test(text)
+    || /(?:^|\s)(?:কি|কী|কেন|কিভাবে|কীভাবে|কখন|কবে|কোথায়|কোন|কত|কিনা|উচিত)(?=\s|$|[?।])/u.test(text)
     // Banglish, as typed or heard: "ekhn ki korbo", "matha ghure keno".
     || /(?:^|\s)(?:ki|keno|kno|kivabe|kibhabe|kemne|kokhon|kothay|kon|koto|kototuku)(?=\s|$|[?])/u.test(text);
 };
@@ -327,6 +334,8 @@ function phase1Action(lower: string, text: string, said: string, asked: boolean)
   if (STOP_SHARING.test(lower) && !asked && (!refuses(lower) || /don'?t let|do not let/iu.test(lower))) return { type: "stop_sharing" };
   if (refuses(lower)) return null;
   if (STATUS.test(lower) && !BOOK_ACTION.test(lower)) return { type: "request_status" };
+  // "পরের চেকআপ কবে": she asks when her visit is, not to book one.
+  if (NEXT_VISIT.test(lower) && !BOOK_ACTION.test(lower)) return { type: "request_status" };
   // "Can I meet my doctor next week?" is a request; "how much does seeing a doctor cost?" stays a question.
   if (asked && CAN_I.test(lower) && wantsVisit(lower)) return { type: "book_visit", when: whenWords(said) };
   const reading = readingAsked(lower, text);
@@ -371,6 +380,7 @@ const wantsAccount = (lower: string) => !NOT_SIGN_UP.test(lower)
   && (SIGN_UP.test(lower) || (ACCOUNT.test(lower) && (CREATE_ACCOUNT.test(lower) || NO_ACCOUNT.test(lower))));
 // "book a visit and check status" is a booking, not a status question.
 const BOOK_ACTION = rx(String.raw`(?:বুক করো|book (?:me|a|an)|নাও|নিন|দিয়ে দাও|লাগবে)`);
+const NEXT_VISIT = rx(String.raw`(?:চেকআপ|ভিজিট|অ্যাপয়েন্টমেন্ট|এপয়েন্টমেন্ট|checkup|visit|appointment)\S*\s+(?:কবে|কখন|when)|(?:কবে|কখন|when)\s+.*(?:চেকআপ|ভিজিট|checkup|visit)`);
 
 function callIndex(lower: string): number | null {
   if (/(?:প্রথম|first|prothom|nearest|কাছের)/iu.test(lower)) return 1;
@@ -443,13 +453,13 @@ export function routeSpoken(said: string, pathname: string): VoiceAction {
   const asked = isQuestion(said);
   const place = parsePothIntent(said).filters;
   // PROHOR Voice never answers or judges a question itself: anything that is not a care search goes to Barta.
-  if ((place.district || place.kind) && (!asked || WHERE.test(said))) return offTopicSearch(said) ? questionAction(said, pathname) : { type: "search_poth", text: said };
+  if ((place.district || place.kind) && (!asked || WHERE.test(said)) && !(SYMPTOM.test(said) && !WHERE.test(said))) return offTopicSearch(said) ? questionAction(said, pathname) : { type: "search_poth", text: said };
   if (WHERE.test(said) && CARE_NEED.test(said)) return { type: "search_poth", text: said };
   if (asked || (has(nf(said).toLowerCase(), SEARCH) && offTopicSearch(said))) return questionAction(said, pathname);
   return action;
 }
 
-const INSTANT = new Set<VoiceAction["type"]>(["urgent", "open", "back", "stop", "repeat", "slower", "read_aloud", "text_size"]);
+const INSTANT = new Set<VoiceAction["type"]>(["urgent", "open", "back", "stop", "repeat", "slower", "read_aloud", "text_size", "help", "quiet_mode", "calm", "family_plan", "sign_in", "hands_free", "read_record", "request_status"]);
 /** A complete command that saves and sends nothing: it runs from the live words, without waiting for Whisper. */
 export const instantCommand = (said: string) => said.trim() !== "" && INSTANT.has(parseVoiceCommand(said).type) && moduleRequest(said) === null;
 

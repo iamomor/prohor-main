@@ -128,7 +128,7 @@ for (const [said, want] of [
   ["আমি পড়ে যাব মনে হয়", "ask_barta"],
   ["আবার বমি হচ্ছে", "ask_barta"],
   ["পেট বড় হচ্ছে", "ask_barta"],
-  ["আমার রিপোর্ট বুঝতে চাই", "ask_barta"],
+  ["আমার রিপোর্ট বুঝতে চাই", "open:bujhi"],
   ["my family wants to know about vaccines", "ask_barta"],
   ["বার্তা খুলো না", "ask_barta"],
   ["হাসপাতাল দেখাও", "search_poth"],
