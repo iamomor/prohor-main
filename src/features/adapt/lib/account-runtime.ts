@@ -21,7 +21,7 @@ export const accountPreferences = new PreferenceSyncController({
       if (!raw || typeof raw.userId !== "string" || raw.userId.length > 100 || !raw.backup?.access || !raw.backup?.reading) return null;
       const reading = raw.backup.reading;
       const access = sanitizePreferences({ ...raw.backup.access, _schemaVersion: 3 });
-      memorySession = { userId: raw.userId, enabled: raw.enabled === true,
+      memorySession = { userId: raw.userId, enabled: raw.enabled === true, syncOff: raw.syncOff === true, explicitLanguage: raw.explicitLanguage === true,
         backup: { access, reading: {
           font: ["default", "rubik", "noto-serif", "roboto-slab"].includes(reading.font) ? reading.font : "default",
           textSpacing: reading.textSpacing === "relaxed" ? "relaxed" : "standard", density: access.layoutDensity,
