@@ -15,6 +15,14 @@ import { pageSchema } from "@/lib/contracts/transport";
 import type { ShonketRequest } from "@/lib/contracts/shonket-requests";
 import { legacyListSchema, legacyPageSchema, legacyRequestSchema, shortRef } from "./care-data";
 import { CareFrame, bnDigits, w } from "./CareFrame";
+import {
+  OverviewFooter,
+  OverviewHero,
+  OverviewModuleCards,
+  OverviewRoot,
+  OverviewRow,
+  OverviewStats,
+} from "@/features/dashboard/OverviewPrototype";
 import { Icon } from "./Icon";
 
 type Summary = z.infer<typeof providerRequestSummarySchema>;
@@ -240,9 +248,39 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
 
   return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor_health_worker" ? w("Doctor & health worker", "ডাক্তার ও স্বাস্থ্যকর্মী") : role === "doctor" ? w("Doctor", "ডাক্তার") : role === "health_worker" ? w("Community health worker", "স্বাস্থ্যকর্মী") : w("Care provider", "সেবাদাতা")), here: [sheetRow], linked: [],
     settings: [{ href: "/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
-    <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
-      <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
-      <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></span></div>
+    {/* Overview design (user prototype): hero + ring + queue stats + cards.
+        Every existing queue feature below is unchanged; the stat cards set
+        the same filter the chips set, and the hero CTA is the old refresh. */}
+    <OverviewRoot>
+      <OverviewHero
+        title={t(w("Mothers' requests", "মায়েদের অনুরোধ"))}
+        sub={t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}
+        cta={{ label: t(w("Check again", "আবার দেখুন")), onClick: () => { void load(); if (current) void loadDetail(current); } }}
+        ringNum={rows === null ? "—" : n(count("new"))}
+        ringUnit={t(w("new", "নতুন"))}
+        ringPct={rows && rows.length ? (count("new") / rows.length) * 100 : 0}
+      />
+      <OverviewStats stats={(["new", "ack", "replied", "closed"] as const).map((f) => ({
+        label: t(lab[f][0]),
+        value: rows === null ? "—" : n(count(f)),
+        note: t(w("loaded requests only", "শুধু আনা অনুরোধের")),
+        href: "/provider",
+        onClick: () => {
+          setFilter(f);
+          if (current && bucket(current.status) !== f) { setSelected(null); setShowDetail(false); }
+        },
+      }))} />
+      <OverviewRow>
+        <OverviewModuleCards cards={[
+          { mod: "Bondhon", main: t(w("Requests & sharing", "অনুরোধ ও শেয়ার")), note: t(w("What each mother chose to share", "প্রতিটি মা যা শেয়ার করতে বেছেছেন")), href: "/provider/bondhon" },
+          { mod: "Poth", main: t(w("Find care", "সেবা খুঁজুন")), note: t(w("Prepare before you go", "যাওয়ার আগে প্রস্তুতি")), href: "/account/poth" },
+          { mod: "Adapt", main: t(w("Make it yours", "নিজের মতো সাজান")), note: t(w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট")), href: "/accessibility" },
+        ]} />
+      </OverviewRow>
+    </OverviewRoot>
+    {/* Hero above already carries this title; keep the heading for screen
+        readers and the #h1 anchor, visually hidden to avoid duplication. */}
+    <h2 className="sr-only" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
     <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "closed", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => {
         setFilter(f);
         if (f !== "all" && current && bucket(current.status) !== f) { setSelected(null); setShowDetail(false); }
@@ -361,6 +399,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
       <div className="row" style={{ marginTop: ".6rem" }}><button type="button" className="btn s" disabled={paging} onClick={() => void loadMore()}>
         {t(paging ? w("Loading more…", "আরও আনা হচ্ছে…") : w("Show older requests", "আগের অনুরোধ দেখুন"))}</button>
         {problem === "page" && <span className="err" role="alert">{t(w("Older requests could not be loaded. Try again.", "আগের অনুরোধ আনা যায়নি। আবার চেষ্টা করুন।"))}</span>}</div>}
+    <OverviewRoot><OverviewFooter safetyHref="/account/safety" /></OverviewRoot>
     <p className="demo-note" style={{ marginTop: "1.4rem" }}>{t(w("Demo accounts and synthetic data. No real patient information.", "ডেমো অ্যাকাউন্ট ও কৃত্রিম ডেটা। আসল রোগীর তথ্য নেই।"))}</p>
   </CareFrame>;
 }
