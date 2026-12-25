@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Activity, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Footprints, ListFilter, Moon, Plus, Search, X } from "lucide-react";
+import { Activity, ArrowUpRight, Watch, CalendarDays, Check, ChevronLeft, ChevronRight, Footprints, ListFilter, Moon, Plus, Search, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
@@ -138,6 +138,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     const data = response?.key === key ? response.data : undefined;
     const [sourceFilter, setSourceFilter] = useState<HistoryFilter>("all");
     const [savedReading, setSavedReading] = useState<{ metric: HealthMetric; date: string }>();
+    const [pulseSave, setPulseSave] = useState<"idle" | "saving" | "saved" | "failed">("idle");
     const [trendDate, setTrendDate] = useState("");
     const days = filterHistory(data?.days ?? [], sourceFilter);
     const inRange = days.filter(row => row.date >= range.from && row.date <= range.to);
@@ -335,7 +336,49 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         </button>;
     };
 
+
+    const bpmLatest = summarizeHealth(days, "heart_average", range).latest
+        ?? summarizeHealth(days, "resting_heart", range).latest
+        ?? summarizeHealth(days, "pulse", range).latest;
+    const savePulse = async () => {
+        if (!bpmLatest || pulseSave === "saving" || pulseSave === "saved") return;
+        setPulseSave("saving");
+        try {
+            const response = await fetch("/api/jibonrekha/daily", {
+                method: "PUT", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ date: day, metric: "pulse_bpm", value: Math.round(bpmLatest.value), revision: null }),
+            });
+            if (!response.ok && response.status !== 409) throw Error("save pulse");
+            setPulseSave("saved");
+            window.dispatchEvent(new CustomEvent("prohor:daily-entry-saved", { detail: { metric: "pulse", date: day } }));
+        } catch { setPulseSave("failed"); }
+    };
+    const bpmCard = <section className="jr-bpm-watch" aria-label={t("Your watch", "আপনার ঘড়ি")}>
+        <div className="jr-bpm-head">
+            <span><b><Watch size={18} aria-hidden="true" /> {t("Your watch", "আপনার ঘড়ি")}</b>
+                {" · "}{sync?.lastSavedAt
+                    ? <>{t("Synced from phone", "ফোন থেকে sync")} · {t("Last sync", "শেষ sync")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></>
+                    : sync?.state === "linked" ? t("Phone linked", "ফোন সংযুক্ত") : t("Sync from your phone in Connections", "Connections থেকে ফোন sync করুন")}</span>
+            <span className="jr-bpm-chip">{t("Experimental", "পরীক্ষামূলক")}</span>
+        </div>
+        {bpmLatest ? <>
+            <div className="jr-bpm-live">
+                <div><small>{t("Latest heart rate", "শেষ হৃদস্পন্দন")} · {provider(bpmLatest)} · {compactDate(bpmLatest.date)}</small>
+                    <strong>{number(Math.round(bpmLatest.value))}<em> bpm</em></strong></div>
+                <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 32H40l8-6 8 6h16l7-24 9 44 8-20h30l10-8 10 8h38l7-24 9 44 8-20h30l10-8 10 8h44" /></svg>
+            </div>
+            <div className="jr-bpm-foot">
+                <small>{t("From your smartwatch through your phone", "আপনার স্মার্টওয়াচ থেকে ফোন হয়ে এসেছে")}</small>
+                <button type="button" onClick={() => void savePulse()} disabled={pulseSave === "saving" || pulseSave === "saved"}>
+                    {pulseSave === "saved" ? t("Saved", "সেভ হয়েছে") : pulseSave === "saving" ? t("Saving…", "সেভ হচ্ছে…")
+                        : pulseSave === "failed" ? t("Try again", "আবার চেষ্টা করুন") : t("Save this pulse", "এই নাড়ি সেভ করুন")}
+                </button>
+            </div>
+        </> : <p className="jr-bpm-empty">{t("No heart-rate reading yet. Sync your watch through the PROHOR Sync app and it will show here.", "এখনো হৃদস্পন্দনের মাপ আসেনি। PROHOR Sync অ্যাপ দিয়ে ঘড়ি sync করলে এখানে দেখাবে।")}</p>}
+    </section>;
+
     return <section className="jr-history-dashboard" aria-labelledby={id} id="maternal-health-history" lang={t("en", "bn")}>
+        {bpmCard}
         {latest}
         <header className="jr-health-trends-header">
             <h2 id={id} tabIndex={-1}>{t("Over time", "সময়ের সঙ্গে")}</h2>
