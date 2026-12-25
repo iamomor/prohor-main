@@ -13,7 +13,7 @@ import { builtInSpeechIsBlocked, canRecordAudio, recordTurn, startRecordedDictat
 import { transcribeTurn, turnText, whisperOn, type WhisperVia } from "./voice-whisper";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
-import { instantCommand, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
+import { instantCommand, isQuestion, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, heardItself, setVoiceHandoff, takeVoiceHandoff, VOICE_OPEN_EVENT, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
@@ -854,6 +854,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           setPending(null);
           setVoiceHandoff({ type: "draft", module: "barta", text: question, mode: "replace", send: true }, href);
           say(step.say); go(href, "draft");
+          // The answer lands in Barta's conversation; the panel must not stay on "asking…" after it.
+          setReply(w({ en: "Barta's answer is in the conversation.", bn: "বার্তার উত্তর কথোপকথনে দেখুন।" }));
           return;
         }
         setPending(null); setBusy(true);
@@ -991,7 +993,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       const danger = !isSecret(waiting) && (fresh?.type === "urgent" || isUrgent(answer));
       // A name, an email or a day is not a command; a clear new request or a question about PROHOR is.
       const replaces = fresh !== null && !isYes(answer) && !isNo(answer)
-        && ((fresh.type !== "unknown" && fresh.type !== "help") || aboutQuestion(answer) !== null);
+        && ((fresh.type !== "unknown" && fresh.type !== "help") || aboutQuestion(answer) !== null
+          // A fresh health question is never a provider/name answer: it escapes the waiting card.
+          || (isQuestion(answer) && routeSpoken(answer, pathname).type === "ask_barta"));
       if (!danger && !replaces) { await continueTask(waiting, isSecret(waiting) ? raw : answer); dispatch({ e: "done", id }); afterTurn(); return; }
       setPending(null); // nothing was saved or sent; the new request or help runs below
     }
