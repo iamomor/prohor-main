@@ -799,13 +799,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     history: L("History. Mother and baby records are marked separately. Opening a measurement row shows its source and corrections.", "ইতিহাস। মা ও শিশুর নথি আলাদা চিহ্নিত। মাপের সারি খুললে উৎস ও সংশোধন দেখা যায়।"),
     care: afterBirth ? L("Care plan. Your preparation from before birth, seeing a doctor, one-page health summary and printing the measurements list.", "যত্নের পরিকল্পনা। জন্মের আগের আপনার প্রস্তুতি, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করা।") : L("Care plan. Four tasks: going to hospital, seeing a doctor, one-page health summary and printing the measurements list.", "যত্নের পরিকল্পনা। হাসপাতালে যাওয়া, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করার চারটি কাজ।"),
   }[area];
-  const planTabs = [
-    ["birth", ShoppingBag, afterBirth ? L("Hospital preparation (before birth)", "হাসপাতালে যাওয়ার প্রস্তুতি (জন্মের আগে)") : L("Hospital preparation", "হাসপাতালে যাওয়ার প্রস্তুতি"), afterBirth ? L("Your preparation from before birth", "জন্মের আগের আপনার প্রস্তুতি") : L("Where to go, who goes with you", "কোথায় যাবেন, কে সঙ্গে যাবেন"), preparationProgress?.settled, preparationProgress?.total],
-    ["bag", ShoppingBag, afterBirth ? L("Your bag (before birth)", "আপনার ব্যাগ (জন্মের আগে)") : L("Pack your bag", "ব্যাগ গোছানো"), afterBirth ? L("What you packed to take with you", "সঙ্গে নেওয়ার জন্য যা গুছিয়েছিলেন") : L("What to take with you", "কী কী সঙ্গে নেবেন"), preparationProgress?.bag, preparationProgress?.bagTotal],
-    ["visit", Stethoscope, L("Before your visit", "ডাক্তার দেখানোর আগে"), L("Prepare questions, medicines and measurements", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন"), visitQuestions.length],
-    ["pass", FileText, L("My one-page health summary", "আমার স্বাস্থ্যের এক পাতা"), L("To show any doctor", "যে কোনো ডাক্তারকে দেখানোর জন্য")],
-    ["pack", FileText, L("Print measurements list", "মাপের তালিকা প্রিন্ট"), L("Take selected measurements on paper", "বাছাই করা মাপ কাগজে নিন")],
-  ] as const;
+  const birthTab = ["birth", ShoppingBag, afterBirth ? L("Hospital preparation (before birth)", "হাসপাতালে যাওয়ার প্রস্তুতি (জন্মের আগে)") : L("Hospital preparation", "হাসপাতালে যাওয়ার প্রস্তুতি"), afterBirth ? L("Your preparation from before birth", "জন্মের আগের আপনার প্রস্তুতি") : L("Where to go, who goes with you", "কোথায় যাবেন, কে সঙ্গে যাবেন"), preparationProgress?.settled, preparationProgress?.total] as const;
+  const bagTab = ["bag", ShoppingBag, afterBirth ? L("Your bag (before birth)", "আপনার ব্যাগ (জন্মের আগে)") : L("Pack your bag", "ব্যাগ গোছানো"), afterBirth ? L("What you packed to take with you", "সঙ্গে নেওয়ার জন্য যা গুছিয়েছিলেন") : L("What to take with you", "কী কী সঙ্গে নেবেন"), preparationProgress?.bag, preparationProgress?.bagTotal] as const;
+  const visitTab = ["visit", Stethoscope, L("Before your visit", "ডাক্তার দেখানোর আগে"), L("Prepare questions, medicines and measurements", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন"), visitQuestions.length] as const;
+  const passTab = ["pass", FileText, L("My one-page health summary", "আমার স্বাস্থ্যের এক পাতা"), L("To show any doctor", "যে কোনো ডাক্তারকে দেখানোর জন্য")] as const;
+  const packTab = ["pack", FileText, L("Print measurements list", "মাপের তালিকা প্রিন্ট"), L("Take selected measurements on paper", "বাছাই করা মাপ কাগজে নিন")] as const;
+  // After birth the current visit/summary tasks lead; the before-birth
+  // hospital/bag preparation stays reachable below them, not first.
+  const planTabs = afterBirth
+    ? [visitTab, passTab, packTab, birthTab, bagTab] as const
+    : [birthTab, bagTab, visitTab, passTab, packTab] as const;
   function openPreparation(next: typeof planTab) {
     // The preparation panels live in the care area; opening one from the
     // health rail must switch area or the click appears to do nothing.

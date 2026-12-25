@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AppCard } from "@/components/ui/AppCard";
 import { useLanguage } from "@/i18n/use-language";
-import { appointmentPurposes, type AppointmentPurpose, type AppointmentStatus } from "@/lib/appointments/appointments-core";
+import { appointmentPurposes, defaultAppointmentPurpose, type AppointmentPurpose, type AppointmentStatus } from "@/lib/appointments/appointments-core";
+import { deriveStageOn } from "./motherhood-stage";
 import { ui } from "./jibonrekha-ui";
 
 /**
@@ -34,7 +35,8 @@ type Appointment = {
   reminder_sent_at: string | null;
 };
 
-type Baby = { id: string; label: string };
+type Baby = { id: string; label: string; pregnancy_id?: string | null; birth_date?: string | null };
+type Pregnancy = { id: string; estimated_due_date: string | null; last_menstrual_period_date: string | null; status?: string | null; outcome?: string | null; ended_on?: string | null };
 
 const purposeLabels: Record<AppointmentPurpose, { en: string; bn: string }> = {
   anc: { en: "ANC visit (pregnancy check-up)", bn: "এএনসি সাক্ষাৎ (গর্ভকালীন পরীক্ষা)" },
@@ -73,7 +75,8 @@ export function AppointmentsPanel() {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ error: boolean; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ error: boolean; message: { en: string; bn: string } } | null>(null);
+  const purposeTouched = useRef(false);
 
   const load = useCallback(() => {
     void (async () => {
@@ -95,8 +98,18 @@ export function AppointmentsPanel() {
         }
         let babies: Baby[] = [];
         if (recordsRes?.ok) {
-          const records = await recordsRes.json().catch(() => null) as { babies?: Baby[] } | null;
+          const records = await recordsRes.json().catch(() => null) as { babies?: Baby[]; pregnancies?: Pregnancy[] } | null;
           if (Array.isArray(records?.babies)) babies = records.babies;
+          // Start the form at her stage's visit type (PNC after birth,
+          // baby check-up in early motherhood) unless she already chose.
+          if (records && !purposeTouched.current) {
+            const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+            const stage = deriveStageOn(today, {
+              pregnancies: records.pregnancies ?? [],
+              babies: babies.map(baby => ({ id: baby.id, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
+            }).stage;
+            setPurpose(defaultAppointmentPurpose(stage));
+          }
         }
         setState({ kind: "ready", appointments: data.appointments, babies });
       } catch {
@@ -114,15 +127,15 @@ export function AppointmentsPanel() {
   async function create(event: React.FormEvent) {
     event.preventDefault();
     if (saving || state.kind !== "ready") return;
-    const fail = (message: string) => setFeedback({ error: true, message });
-    if (!scheduledAt) return fail(t({ en: "Choose the appointment date and time.", bn: "সাক্ষাতের তারিখ ও সময় বেছে নিন।" }));
-    if (subject === "baby" && !babyId) return fail(t({ en: "Choose which baby this appointment is for.", bn: "কোন শিশুর সাক্ষাৎ, তা বেছে নিন।" }));
+    const fail = (message: { en: string; bn: string }) => setFeedback({ error: true, message });
+    if (!scheduledAt) return fail({ en: "Choose the appointment date and time.", bn: "সাক্ষাতের তারিখ ও সময় বেছে নিন।" });
+    if (subject === "baby" && !babyId) return fail({ en: "Choose which baby this appointment is for.", bn: "কোন শিশুর সাক্ষাৎ, তা বেছে নিন।" });
     const scheduled = new Date(scheduledAt);
     const remind = remindAt ? new Date(remindAt) : null;
     if (Number.isNaN(scheduled.getTime()) || (remind && Number.isNaN(remind.getTime())))
-      return fail(t({ en: "Check the date and time.", bn: "তারিখ ও সময় দেখে নিন।" }));
+      return fail({ en: "Check the date and time.", bn: "তারিখ ও সময় দেখে নিন।" });
     if (remind && remind.getTime() > scheduled.getTime())
-      return fail(t({ en: "The reminder must be at or before the appointment.", bn: "মনে করিয়ে দেওয়ার সময় সাক্ষাতের আগে বা একই সময়ে হতে হবে।" }));
+      return fail({ en: "The reminder must be at or before the appointment.", bn: "মনে করিয়ে দেওয়ার সময় সাক্ষাতের আগে বা একই সময়ে হতে হবে।" });
     setSaving(true);
     setFeedback(null);
     try {
@@ -146,7 +159,7 @@ export function AppointmentsPanel() {
         return;
       }
       if (!res.ok || !data?.appointment) {
-        fail(t({ en: "The appointment could not be saved. Nothing was saved — check the fields and try again.", bn: "সাক্ষাৎ সংরক্ষণ করা যায়নি। কিছুই সংরক্ষিত হয়নি — তথ্য দেখে আবার চেষ্টা করুন।" }));
+        fail({ en: "The appointment could not be saved. Nothing was saved — check the fields and try again.", bn: "সাক্ষাৎ সংরক্ষণ করা যায়নি। কিছুই সংরক্ষিত হয়নি — তথ্য দেখে আবার চেষ্টা করুন।" });
         return;
       }
       const saved = data.appointment;
@@ -154,9 +167,9 @@ export function AppointmentsPanel() {
         ? { ...current, appointments: [...current.appointments, saved].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)) }
         : current);
       setScheduledAt(""); setRemindAt(""); setPlaceNote(""); setNote("");
-      setFeedback({ error: false, message: t({ en: "Planned appointment saved. This is your own plan — it does not book anything with a facility.", bn: "পরিকল্পিত সাক্ষাৎ সংরক্ষিত হয়েছে। এটি আপনার নিজের পরিকল্পনা — কোনো প্রতিষ্ঠানে বুকিং হয়নি।" }) });
+      setFeedback({ error: false, message: { en: "Planned appointment saved. This is your own plan — it does not book anything with a facility.", bn: "পরিকল্পিত সাক্ষাৎ সংরক্ষিত হয়েছে। এটি আপনার নিজের পরিকল্পনা — কোনো প্রতিষ্ঠানে বুকিং হয়নি।" } });
     } catch {
-      fail(t({ en: "The appointment could not be saved. Nothing was saved — try again.", bn: "সাক্ষাৎ সংরক্ষণ করা যায়নি। কিছুই সংরক্ষিত হয়নি — আবার চেষ্টা করুন।" }));
+      fail({ en: "The appointment could not be saved. Nothing was saved — try again.", bn: "সাক্ষাৎ সংরক্ষণ করা যায়নি। কিছুই সংরক্ষিত হয়নি — আবার চেষ্টা করুন।" });
     } finally {
       setSaving(false);
     }
@@ -174,16 +187,16 @@ export function AppointmentsPanel() {
       });
       const data = await res.json().catch(() => null) as { appointment?: Appointment } | null;
       if (!res.ok || !data?.appointment) {
-        setFeedback({ error: true, message: t({ en: "That change could not be saved. Reload and try again.", bn: "পরিবর্তনটি সংরক্ষণ করা যায়নি। আবার লোড করে চেষ্টা করুন।" }) });
+        setFeedback({ error: true, message: { en: "That change could not be saved. Reload and try again.", bn: "পরিবর্তনটি সংরক্ষণ করা যায়নি। আবার লোড করে চেষ্টা করুন।" } });
         return;
       }
       const updated = data.appointment;
       setState(current => current.kind === "ready"
         ? { ...current, appointments: current.appointments.map(item => item.id === updated.id ? updated : item) }
         : current);
-      setFeedback({ error: false, message: t({ en: "Appointment updated.", bn: "সাক্ষাৎ হালনাগাদ হয়েছে।" }) });
+      setFeedback({ error: false, message: { en: "Appointment updated.", bn: "সাক্ষাৎ হালনাগাদ হয়েছে।" } });
     } catch {
-      setFeedback({ error: true, message: t({ en: "That change could not be saved. Try again.", bn: "পরিবর্তনটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।" }) });
+      setFeedback({ error: true, message: { en: "That change could not be saved. Try again.", bn: "পরিবর্তনটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।" } });
     } finally {
       setBusyId(null);
     }
@@ -256,7 +269,7 @@ export function AppointmentsPanel() {
           className={feedback.error
             ? "rounded-field border border-pro-danger bg-pro-danger-soft p-4 font-semibold text-pro-danger"
             : "rounded-field border border-pro-border bg-pro-surface p-4 font-semibold"}>
-          {feedback.message}
+          {t(feedback.message)}
         </p>
       )}
 
@@ -315,7 +328,7 @@ export function AppointmentsPanel() {
             <label className={ui.field} htmlFor={`${id}-purpose`}>
               {t({ en: "Appointment type", bn: "সাক্ষাতের ধরন" })}
               <select id={`${id}-purpose`} className={ui.input} value={purpose}
-                onChange={event => setPurpose(event.target.value as AppointmentPurpose)}>
+                onChange={event => { purposeTouched.current = true; setPurpose(event.target.value as AppointmentPurpose); }}>
                 {appointmentPurposes.map(value => (
                   <option key={value} value={value}>{t(purposeLabels[value])}</option>
                 ))}

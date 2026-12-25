@@ -174,14 +174,17 @@ export function useMotherhoodStage(enabled: boolean): MotherhoodStageResult | nu
       if (alive) setRecords(cacheTrusted ? cachedRecords : null);
     };
     const ensure = (force = false) => {
-      // Retry a failed read twice: a transient failure on one page (safety,
-      // Bujhi kit) must not leave the badge missing while other pages show it.
+      // Retry a failed read with backoff: a transient failure on one page
+      // (direct load of safety, Bujhi kit, a session refreshing mid-load)
+      // must not leave the badge missing while other pages show it. The
+      // last retry is late enough for a refreshed session to answer.
       void (async () => {
-        for (let attempt = 0; attempt < 3 && alive; attempt++) {
-          if (attempt) await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+        for (let attempt = 0; attempt < 5 && alive; attempt++) {
+          if (attempt) await new Promise((resolve) => setTimeout(resolve, attempt * attempt * 1500));
           if (!alive) return;
           await loadRecords(force && attempt === 0);
           if (cacheTrusted && cachedRecords) break;
+          sync();
         }
         sync();
       })();
@@ -211,7 +214,15 @@ export function useMotherhoodStage(enabled: boolean): MotherhoodStageResult | nu
   // revalidates a stale cache so the badge moves with her.
   useEffect(() => {
     if (!enabled) return;
-    if (Date.now() - cachedAt > STALE_MS) void loadRecords(true);
+    if (!cacheTrusted || Date.now() - cachedAt > STALE_MS) {
+      void (async () => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt) await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+          await loadRecords(attempt === 0);
+          if (cacheTrusted && cachedRecords) break;
+        }
+      })();
+    }
   }, [enabled, pathname]);
 
   if (!enabled || !records) return null;

@@ -4,6 +4,7 @@ import { bloodGroups, type AccountAccess, type ProfileDetails } from "@/lib/cont
 import { accountDueDate, accountJourney } from "@/features/jibonrekha/account-journey";
 import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
 import { deriveStageOn, type MotherhoodStage, type StageSensitivity } from "@/features/jibonrekha/motherhood-stage";
+import { isDemoPregnancy, pregnancyDisplayLabel, pregnancyEndedByBirth } from "@/features/jibonrekha/demo-identity";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import {
   Baby, CalendarDays, Check, Droplet, HeartPulse, MapPin, Pencil, Phone, Plus, Siren, Stethoscope, UserRound, X, type LucideIcon,
@@ -261,7 +262,7 @@ function FamilyCard({ family, failed }: { family: Family | null; failed: boolean
           <li className="acct-person acct-person-mother">
             <span className="acct-person-avatar" aria-hidden="true"><UserRound size={22} /></span>
             <div className="acct-person-body">
-              <p className="acct-person-name">{t({ en: "You (mother)", bn: "আপনি (মা)" })}{pregnancy && !stageSuppressed && <span className="text-pro-muted font-normal"> · {pregnancy.label}</span>}</p>
+              <p className="acct-person-name">{t({ en: "You (mother)", bn: "আপনি (মা)" })}{pregnancy && !stageSuppressed && <span className="text-pro-muted font-normal"> · {pregnancyDisplayLabel(pregnancy.label, bn, { demo: isDemoPregnancy(pregnancy), ended: family ? pregnancyEndedByBirth(pregnancy, family.babies.map((baby) => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })), dhakaToday()) : false })}</span>}</p>
               {journey && !hasBornBaby && !stageSuppressed && pregnancyStage ? (
                 <p className="acct-person-meta">
                   <span className="acct-chip acct-chip-strong">{t({ en: `Week ${journey.weeks}, day ${journey.days}`, bn: `${number(journey.weeks)} সপ্তাহ ${number(journey.days)} দিন` })}</span>

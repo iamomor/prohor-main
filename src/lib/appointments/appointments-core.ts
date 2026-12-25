@@ -18,6 +18,16 @@ export type AppointmentPurpose = (typeof appointmentPurposes)[number];
 export const appointmentStatuses = ["planned", "done", "missed", "cancelled"] as const;
 export type AppointmentStatus = (typeof appointmentStatuses)[number];
 
+/** Stage-appropriate default purpose for a new planned appointment:
+ * postpartum recovery starts at PNC, early motherhood at a baby
+ * check-up, pregnancy (and unknown/planning) at ANC. She can always
+ * change it — this only sets where the form starts. */
+export function defaultAppointmentPurpose(stage: string | null | undefined): AppointmentPurpose {
+  if (stage === "postpartum_recovery") return "pnc";
+  if (stage === "early_motherhood") return "baby_checkup";
+  return "anc";
+}
+
 /** planned -> done/missed/cancelled; any of those may be undone to planned. */
 export function canTransitionAppointment(from: string, to: string): boolean {
   if (!(appointmentStatuses as readonly string[]).includes(to)) return false;
