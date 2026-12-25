@@ -34,13 +34,14 @@ test("F2 /account/barta gated to mother membership; Poth in non-mother nav; titl
 
 test("F3 Jibonrekha aside pins footer like other roles; no top card or privacy panel", () => {
   assert.match(shell, /jibonrekha \? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-\[18px\]"/);
-  // Slice C: top account card + privacy/share box deleted for every role;
-  // feedback + bottom user card + sign-out icon are the pinned footer.
+  // Slice C: top account card + privacy/share box deleted for every role.
+  // Reference footer: one pinned bottom card — user row + sign-out icon,
+  // divider, Send feedback row inside the same card.
   assert.doesNotMatch(shell, /prohor-secondary-panel|Private by design|Manage what you share|side-account/);
-  const feedback = shell.indexOf("<SendFeedbackButton />");
   const userCard = shell.indexOf('className="side-user-card"');
   const signOut = shell.indexOf('<SignOutButton variant="icon"');
-  assert.ok(feedback > 0 && userCard > feedback && signOut > userCard, "feedback above user card, sign-out beside it");
+  const feedback = shell.indexOf("<SendFeedbackButton />");
+  assert.ok(userCard > 0 && signOut > userCard && feedback > signOut, "feedback row inside bottom card, below sign-out row");
   assert.match(shell, /sidebar\(closeIfCurrentPage\)/); // drawer reuses the same sidebar
 });
 
@@ -134,10 +135,12 @@ test("F12 bottom nav warning signs for mother/provider/supporter; member not a s
     assert.ok(SHELL_NAV[role].mobile.length <= 5, role);
 });
 
-test("H4 active sidebar item scrolls into view; bottom user card text wraps", () => {
+test("H4 active sidebar item scrolls into view; bottom card email ellipsises, wraps at 200% text", () => {
   assert.match(shell, /\[data-shell-nav\] \[aria-current='page'\]/);
   assert.match(shell, /scrollIntoView\(\{ block: "nearest" \}\)/);
-  assert.match(read("src/features/auth/auth.css"), /\.side-user-card-sub \{[^}]*overflow-wrap: anywhere/);
+  const css = read("src/features/auth/auth.css");
+  assert.match(css, /\.side-user-card-sub \{[^}]*text-overflow: ellipsis/);
+  assert.match(css, /html\[data-text-scale="huge"\] \.side-user-card-sub[\s\S]*?overflow-wrap: anywhere/);
 });
 
 test("H7 supporter safety card error has a real retry button", () => {

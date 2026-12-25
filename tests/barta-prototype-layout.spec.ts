@@ -146,10 +146,31 @@ test("desktop chat dimensions and typography match the supplied prototype", asyn
   const actual = await page.locator('[class*="wChat"]').boundingBox();
   // Wider than the prototype on purpose: the rail was narrowed to give the chat room.
   expect(actual!.width).toBeGreaterThanOrEqual(expected!.width);
-  // Shorter than the prototype card on purpose: header and tabs sit above it,
-  // and the composer must be on the first screen.
-  expect(actual!.height).toBeLessThan(expected!.height);
-  await expect(page.locator("#barta-question")).toBeInViewport();
+  // Tall from the first paint, welcome included: the same
+  // clamp(720px, 100svh - 96px, 1080px) window a conversation gets
+  // (904px at this 1000px viewport), never a squashed welcome-only height
+  // that jumps taller once history loads or the board opens.
+  expect(actual!.height).toBeCloseTo(904, 0);
+  const pinned = await page.locator('[class*="wChat"]').evaluate(card => {
+    const cardBox = card.getBoundingClientRect();
+    const composer = card.querySelector('[class*="wComposer"]')!.getBoundingClientRect();
+    const thread = card.querySelector('[class*="wThread"]')!.getBoundingClientRect();
+    const chip = card.querySelector('[class*="wChip"]')!.getBoundingClientRect();
+    return {
+      composerGap: cardBox.bottom - composer.bottom,
+      threadHeight: thread.height,
+      chipInsideThread: chip.top >= thread.top && chip.bottom <= thread.bottom,
+    };
+  });
+  expect(pinned.composerGap).toBeLessThanOrEqual(1);
+  expect(pinned.threadHeight).toBeGreaterThan(500);
+  expect(pinned.chipInsideThread).toBe(true);
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-symbol-body")).toBeVisible();
+  const boardHeight = (await page.locator('[class*="wChat"]').boundingBox())!.height;
+  expect(boardHeight).toBeCloseTo(actual!.height, 0);
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-question")).toBeVisible();
   expect(actual!.x).toBeCloseTo(expected!.x, 0);
   const actualHeading = await page.locator('[class*="wWelcome"] h2').evaluate(el => {
     const style = getComputedStyle(el);

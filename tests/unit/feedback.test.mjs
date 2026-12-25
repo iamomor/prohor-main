@@ -73,16 +73,18 @@ test("inbox rows are parsed strictly, malformed rows dropped", () => {
   assert.equal(parseFeedbackItem(null), null);
 });
 
-test("sidebar footer: feedback above bottom user card, icon sign-out, mobile chip kept", () => {
+test("sidebar footer: one bottom card, feedback row inside it, icon sign-out, mobile chip kept", () => {
   const shell = read("src/features/auth/AuthShell.tsx");
   assert.doesNotMatch(shell, /prohor-secondary-panel|Private by design|Your space, your choices|side-account/);
   const nav = shell.indexOf("data-shell-nav");
-  const feedback = shell.indexOf("<SendFeedbackButton />");
   const card = shell.indexOf('className="side-user-card"');
   const signOut = shell.indexOf('<SignOutButton variant="icon"');
-  assert.ok(nav > 0 && feedback > nav && card > feedback && signOut > card);
+  const feedback = shell.indexOf("<SendFeedbackButton />");
+  // Reference order inside the single card: user row + sign-out, then the
+  // Send feedback row below the divider — never a pill above the card.
+  assert.ok(nav > 0 && card > nav && signOut > card && feedback > signOut);
   assert.match(shell, /userEmail\?: string \| null/);
-  assert.match(shell, /href=\{roleNav\.accountHref\}[\s\S]*?className="side-user-card"/);
+  assert.match(shell, /href=\{roleNav\.accountHref\}[\s\S]*?className="side-user-card-main"/);
   assert.match(shell, /side-user-card-avatar/);
   assert.match(shell, /userEmail\?\.trim\(\) \|\| t\(roleLabel \?\? shellRoleLabel\(nav\)\)/);
   assert.match(shell, /className="sr-only">[\s\S]*?My account & roles/);
@@ -93,6 +95,11 @@ test("sidebar footer: feedback above bottom user card, icon sign-out, mobile chi
     assert.match(read(`src/app/${layout}/layout.tsx`), /userEmail=\{profile\.email\}/, layout);
   const css = read("src/features/auth/auth.css");
   assert.match(css, /\.side-user-card \{/);
+  assert.match(css, /\.side-user-card-row \{/);
+  const feedbackCss = read("src/features/feedback/feedback.css");
+  // Divider above the in-card feedback row; no separate pill.
+  assert.match(feedbackCss, /\.feedback-trigger-row \{[\s\S]*?border-top: 1px solid/);
+  assert.doesNotMatch(read("src/features/feedback/SendFeedbackButton.tsx"), /rounded-pill/);
   assert.doesNotMatch(css, /prohor-secondary-panel|side-account/);
   const btn = read("src/features/auth/SignOutButton.tsx");
   assert.match(btn, /variant\?: "default" \| "icon"/);
@@ -106,7 +113,17 @@ test("dialog: Idea pre-selected, radio pills, no maxLength, draft state only, ho
   assert.match(dialog, /type="radio"/);
   assert.doesNotMatch(dialog, /maxLength/);
   assert.doesNotMatch(dialog, /localStorage\.|sessionStorage\./);
-  assert.match(dialog, /<AppDialog open=\{open\} onClose=\{close\} labelledBy=\{titleId\}/);
+  assert.match(dialog, /<AppDialog bare open=\{open\} onClose=\{close\} labelledBy=\{titleId\}[^>]*className="feedback-dialog">/);
+  // Reference modal copy/layout (EN), Bangla labels kept.
+  assert.ok(dialog.includes("Tell us what works, what doesn't, or what you'd like next."));
+  assert.ok(dialog.includes("What would make PROHOR better for you?"));
+  assert.match(dialog, /feedback-category-row/);
+  assert.match(dialog, /data-selected=\{category === value\}/);
+  const dialogCss = read("src/features/feedback/feedback.css");
+  assert.match(dialogCss, /\.feedback-dialog \{[\s\S]*?border-radius: 1rem;/);
+  assert.match(dialogCss, /\.feedback-category\[data-selected="true"\] \{[\s\S]*?border-color: var\(--pro-primary\);[\s\S]*?var\(--pro-surface\)/);
+  assert.match(dialogCss, /\.feedback-send \{[\s\S]*?width: 100%;[\s\S]*?background: var\(--pro-primary\);/);
+  assert.match(dialogCss, /\.feedback-counter \{[\s\S]*?text-align: end;/);
   assert.match(dialog, /useId\(\)/);
   assert.match(dialog, /disabled=\{!canSend\}/);
   assert.match(dialog, /role="alert"/);
