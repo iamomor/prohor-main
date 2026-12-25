@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import { z } from "zod";
 import { Tabs } from "radix-ui";
 import { HeldAacText, ReadAloudButton, VoiceDictationButton, mergeAacText } from "@/features/adapt";
@@ -15,6 +15,8 @@ import { RecordPicker } from "./RecordPicker";
 import { NotificationTruth, useNotificationStatus, writtenReplyTruth } from "./notification-truth";
 import { composeIssue, consultRecipients, reconcileSelection, recordDescription, selectionDropCount } from "./bondhon-journey";
 import { addSentence, hasSentence, removeSentence, type BondhonDraft } from "./bondhon-draft";
+import { latestHbCarry, messageHasCarriedQuestion, toggleCarriedQuestion } from "./bondhon-carry";
+import { parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
 import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
@@ -120,6 +122,16 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const [previewExpanded, setPreviewExpanded] = useState(false);
   const [recordsTotal, setRecordsTotal] = useState(0);
   const [droppedSelection, setDroppedSelection] = useState<{ records: number; fields: number } | null>(null);
+  // Cross-module carry: saved visit questions (Barta → Poth) offered on
+  // step 0, latest Hb (Bujhi → Jibonrekha) pre-ticked on the records
+  // step. Both removable; nothing sends without review + approval.
+  const readQuestions = useCallback(() => {
+    const mine = parseVisitQuestions(readVisitQuestionSnapshot(account));
+    return JSON.stringify(mine.length ? mine : parseVisitQuestions(readVisitQuestionSnapshot()));
+  }, [account]);
+  const savedQuestionsSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readQuestions, () => "[]");
+  const savedQuestions = parseVisitQuestions(savedQuestionsSnapshot);
+  const [carriedHb, setCarriedHb] = useState<string | null>(null);
   const selectionRef = useRef(selection);
   useEffect(() => { selectionRef.current = selection; }, [selection]);
   // Reuses Barta's existing safety wording; no new triage rules here.
@@ -168,7 +180,13 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         // Chosen records that are no longer available (or beyond the
         // 100 listed) are never dropped silently.
         if (dropped.fields > 0) setDroppedSelection(dropped);
-        setSelection(reconciled);
+        // Pre-tick the latest Hb only on a fresh form (never over a
+        // resumed draft / share-again choice she already made).
+        const carry = !consult && !resumeDraft && !initial?.shareAgain
+          && !Object.values(reconciled).some(fields => fields.length)
+          ? latestHbCarry(listed) : null;
+        if (carry) { setCarriedHb(carry.key); setSelection({ [carry.key]: carry.fields }); }
+        else setSelection(reconciled);
       })
       .catch(() => { if (!controller.signal.aborted) { setRecordError(true); } })
       .finally(() => { if (!controller.signal.aborted) setRecordsLoading(false); });
@@ -559,6 +577,23 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         onChange={event => setPurposeText(event.target.value)} placeholder={t(words("In a few words", "কয়েক শব্দে"))} />
       <span className={styles.meta}>{digits(purposeText.length, language)}/{digits(300, language)}</span>
     </label>}
+    {!consult && savedQuestions.length > 0 && <div className={styles.noteBox}>
+      <span><strong>{t(words("Your saved visit question — no retyping", "আপনার রাখা সাক্ষাতের প্রশ্ন — আবার লিখতে হবে না"))}</strong>
+      <br /><span className={styles.meta}>{t(words("Barta → Poth → Bondhon. Include it in your message, or leave it out — you decide.", "বার্তা → পথ → বন্ধন। বার্তায় যোগ করুন, অথবা বাদ রাখুন — সিদ্ধান্ত আপনার।"))}</span>
+      {savedQuestions.slice(0, 3).map(question => {
+        const included = messageHasCarriedQuestion(message, question)
+          && (message.includes("Barta → Poth → Bondhon") || message.includes("বার্তা → পথ → বন্ধন"));
+        return <span key={question} className={styles.actions}>
+          <span dir="auto">{question}</span>
+          <button type="button" className="pro-btn pro-btn-secondary" aria-pressed={included}
+            onClick={() => { const r = toggleCarriedQuestion(message, question, language === "bn" ? "bn" : "en");
+              if (r.tooLong) setCutNote(t(words("That question does not fit in 1,000 characters with your message. Shorten the message first.", "বার্তার সঙ্গে এই প্রশ্ন ১,০০০ অক্ষরে ধরছে না। আগে বার্তা ছোট করুন।")));
+              else setMessage(r.text); }}>
+            {t(included ? words("Remove from message", "বার্তা থেকে সরান") : words("Include in message", "বার্তায় যোগ করুন"))}
+          </button>
+        </span>;
+      })}</span>
+    </div>}
     <div className={styles.messageBlock}>
       <div className={styles.labelRow}><label className={styles.fieldLabel} htmlFor={`${id}-message`}>{t(words("Your message", "আপনার বার্তা"))}</label><span className={styles.meta}>{digits(message.length, language)}/{digits(1000, language)}</span></div>
       <textarea id={`${id}-message`} ref={messageInput} rows={4} className="pro-input" maxLength={1000} value={message}
@@ -650,6 +685,10 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       `আগে বাছা ${digits(droppedSelection.fields, "bn")}টি তথ্য রাখা যায়নি — সেগুলো আর উপলব্ধ নেই অথবা প্রথম ১০০টি রেকর্ডের বাইরে, তাই পাঠানো হবে না। নিচের বাছাই দেখে নিন।`))}</p>}
     <p role="status" className={styles.meta}>{shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} chosen from ${shown.records} ${shown.records === 1 ? "record" : "records"}.`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য বাছা হয়েছে।`)) : ""}</p>
     {recordError && <div className={styles.notice}><p role="status">{t(words("Records could not be loaded. You can send a message-only request, or retry without losing your text.", "রেকর্ড আনা যায়নি। শুধু বার্তার অনুরোধ পাঠাতে পারেন, অথবা লেখা না হারিয়ে আবার চেষ্টা করুন।"))}</p><button type="button" className="pro-btn pro-btn-secondary" disabled={loading} onClick={retry}>{t(words("Retry records", "রেকর্ড আবার আনুন"))}</button></div>}
+    {carriedHb && selection[carriedHb]?.length ? <p className={styles.notice} role="status">
+      {t(words("Your latest haemoglobin (Bujhi → Jibonrekha → Bondhon) is ticked for you. Untick it below if you do not want to share it.", "আপনার সর্বশেষ হিমোগ্লোবিন (বুঝি → জীবনরেখা → বন্ধন) টিক দেওয়া আছে। শেয়ার করতে না চাইলে নিচে টিক তুলুন।"))}
+      {" "}<button type="button" className={styles.textLink} onClick={() => { setSelection(prev => ({ ...prev, [carriedHb]: [] })); setCarriedHb(null); }}>{t(words("Remove it", "সরিয়ে দিন"))}</button>
+    </p> : null}
     <RecordPicker records={records} selection={selection} onChange={next => { setSelection(next); setDroppedSelection(null); }} />
     <details className={styles.softDetails}>
       <summary>{t(words("Optional record shortcuts", "রেকর্ড বাছার ঐচ্ছিক শর্টকাট"))}</summary>

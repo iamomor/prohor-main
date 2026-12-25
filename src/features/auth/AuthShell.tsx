@@ -387,9 +387,9 @@ export function AuthShell({
             {item.module && !item.hideModuleLabel && (
               <span
                 lang="en"
-                className="shell-nav-module text-[0.7rem] font-medium text-pro-muted"
+                className="shell-nav-module text-[0.8rem] font-semibold text-pro-muted"
               >
-                {item.module}
+                · {item.module}
               </span>
             )}
           </span>
