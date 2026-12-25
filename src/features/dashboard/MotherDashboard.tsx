@@ -219,6 +219,13 @@ export function MotherDashboard({
   const [requests, setRequests] = useState<Load<SupportRequest[]>>({
     state: "loading",
   });
+  // Birth-preparation checklist progress from her saved Poth plan draft
+  // (null = unknown: the S3 tile then prompts without a count, never a
+  // guessed one) and the stage she declared at sign-up (only used to word
+  // the no-records empty state honestly). Both reads are silent: failure
+  // leaves exactly the previous dashboard.
+  const [birthPlanDone, setBirthPlanDone] = useState<number | null>(null);
+  const [declaredStage, setDeclaredStage] = useState<string | null>(null);
   const hour = useSyncExternalStore(subscribeNever, dhakaHour, () => null);
   const today = useSyncExternalStore(subscribeNever, dhakaToday, () => null);
 
@@ -253,6 +260,28 @@ export function MotherDashboard({
     // One list read for the whole card: fetching every remembered request
     // one by one made the care-request card lag behind the rest of Home.
     // Status is always re-read from the server, never derived locally.
+    getJson<{ drafts?: { module?: unknown; payload?: unknown }[] }>("/api/module-drafts").then(
+      (body) => {
+        const draft = (body.drafts ?? []).find((item) => item.module === "poth");
+        const payload = draft?.payload as
+          | { checklist?: unknown; demoSample?: unknown; demoSampleConfirmed?: unknown }
+          | undefined;
+        // Sample ticks are not her progress until she confirms the plan.
+        if (!payload || (payload.demoSample === true && payload.demoSampleConfirmed !== true)) return;
+        if (Array.isArray(payload.checklist) && payload.checklist.length === 8 &&
+            payload.checklist.every((tick) => typeof tick === "boolean")) {
+          setBirthPlanDone(payload.checklist.filter(Boolean).length);
+        }
+      },
+      () => {},
+    );
+    getJson<{ account?: { details?: { careStage?: unknown } } }>("/auth/account").then(
+      (body) => {
+        const value = body.account?.details?.careStage;
+        if (typeof value === "string" && value) setDeclaredStage(value);
+      },
+      () => {},
+    );
     getJson<{ data?: { items?: unknown[] } | unknown[] }>("/api/care-requests?limit=50").then(
       (body) => {
         const raw = Array.isArray(body.data) ? body.data : body.data?.items ?? [];
@@ -372,6 +401,7 @@ export function MotherDashboard({
           babyDays={babyDays}
           babyBirth={latestBirth}
           pregnancy={pregnancy}
+          declaredStage={declaredStage}
           onRetry={loadRecords}
           num={num}
           day={day}
@@ -381,11 +411,45 @@ export function MotherDashboard({
           <h2 id="dash-tasks" className="text-lg font-semibold text-pro-text">
             {t({ en: "What would you like to do?", bn: "আপনি কী করতে চান?" })}
           </h2>
+          {/* Tiles by stage: the same four Tile slots, reordered and
+              detail-swapped only — same component, classes and grid.
+              S3 leads with her birth-preparation plan in Poth (progress
+              from her saved checklist when it could be read); S4/S5 lead
+              with recovery / baby records. Every destination stays one
+              tap away here or in the modules grid below, and a suppressed
+              or unknown stage keeps the original four exactly. */}
           <ul className="grid grid-cols-2 gap-3">
-            <Tile href="/app/ask" icon={MessageCircle} label={{ en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" }} detail={{ en: "Answers with sources", bn: "সূত্রসহ উত্তর" }} />
-            <Tile href="/app/jibonrekha" icon={Activity} label={{ en: "Log my health", bn: "স্বাস্থ্য তথ্য লিখুন" }} detail={{ en: "Mother and baby records", bn: "মা ও শিশুর রেকর্ড" }} />
-            <Tile href="/app/bujhi" icon={FolderOpen} label={{ en: "Understand a report", bn: "রিপোর্ট বুঝুন" }} detail={{ en: "Check, then save", bn: "যাচাই করে সংরক্ষণ" }} />
-            <Tile href="/app/care" icon={HandHeart} label={{ en: "Talk to a care worker", bn: "সেবাকর্মীর সঙ্গে কথা" }} detail={{ en: "Ask for a human follow-up", bn: "মানুষের সাহায্য চান" }} />
+            {motherhood?.stage === "birth_preparation" ? (
+              <>
+                <Tile href="/app/poth" icon={MapPin} label={{ en: "Birth preparation plan", bn: "জন্মের প্রস্তুতির পরিকল্পনা" }} detail={birthPlanDone !== null
+                  ? { en: `${birthPlanDone} of 8 checklist steps done`, bn: `চেকলিস্টের ${num(8)} ধাপের ${num(birthPlanDone)}টি শেষ` }
+                  : { en: "Birth place, transport and bag", bn: "প্রসবের জায়গা, যাতায়াত ও ব্যাগ" }} />
+                <Tile href="/app/ask" icon={MessageCircle} label={{ en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" }} detail={{ en: "Answers with sources", bn: "সূত্রসহ উত্তর" }} />
+                <Tile href="/app/bujhi" icon={FolderOpen} label={{ en: "Understand a report", bn: "রিপোর্ট বুঝুন" }} detail={{ en: "Check, then save", bn: "যাচাই করে সংরক্ষণ" }} />
+                <Tile href="/app/care" icon={HandHeart} label={{ en: "Talk to a care worker", bn: "সেবাকর্মীর সঙ্গে কথা" }} detail={{ en: "Ask for a human follow-up", bn: "মানুষের সাহায্য চান" }} />
+              </>
+            ) : motherhood?.stage === "postpartum_recovery" ? (
+              <>
+                <Tile href="/app/jibonrekha" icon={Activity} label={{ en: "Recovery & baby records", bn: "সেরে ওঠা ও শিশুর রেকর্ড" }} detail={{ en: "Your notes and baby's record", bn: "আপনার নোট ও শিশুর নথি" }} />
+                <Tile href="/app/care" icon={HandHeart} label={{ en: "Talk to a care worker", bn: "সেবাকর্মীর সঙ্গে কথা" }} detail={{ en: "Ask for an after-birth follow-up", bn: "প্রসবের পরের ফলো-আপ চান" }} />
+                <Tile href="/app/ask" icon={MessageCircle} label={{ en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" }} detail={{ en: "Answers with sources", bn: "সূত্রসহ উত্তর" }} />
+                <Tile href="/app/bujhi" icon={FolderOpen} label={{ en: "Understand a report", bn: "রিপোর্ট বুঝুন" }} detail={{ en: "Check, then save", bn: "যাচাই করে সংরক্ষণ" }} />
+              </>
+            ) : motherhood?.stage === "early_motherhood" ? (
+              <>
+                <Tile href="/app/jibonrekha" icon={Activity} label={{ en: "Baby & health records", bn: "শিশু ও স্বাস্থ্যের রেকর্ড" }} detail={{ en: "Baby visits and your notes", bn: "শিশুর চেকআপ ও আপনার নোট" }} />
+                <Tile href="/app/ask" icon={MessageCircle} label={{ en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" }} detail={{ en: "Answers with sources", bn: "সূত্রসহ উত্তর" }} />
+                <Tile href="/app/bujhi" icon={FolderOpen} label={{ en: "Understand a report", bn: "রিপোর্ট বুঝুন" }} detail={{ en: "Check, then save", bn: "যাচাই করে সংরক্ষণ" }} />
+                <Tile href="/app/care" icon={HandHeart} label={{ en: "Talk to a care worker", bn: "সেবাকর্মীর সঙ্গে কথা" }} detail={{ en: "Ask for a human follow-up", bn: "মানুষের সাহায্য চান" }} />
+              </>
+            ) : (
+              <>
+                <Tile href="/app/ask" icon={MessageCircle} label={{ en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" }} detail={{ en: "Answers with sources", bn: "সূত্রসহ উত্তর" }} />
+                <Tile href="/app/jibonrekha" icon={Activity} label={{ en: "Log my health", bn: "স্বাস্থ্য তথ্য লিখুন" }} detail={{ en: "Mother and baby records", bn: "মা ও শিশুর রেকর্ড" }} />
+                <Tile href="/app/bujhi" icon={FolderOpen} label={{ en: "Understand a report", bn: "রিপোর্ট বুঝুন" }} detail={{ en: "Check, then save", bn: "যাচাই করে সংরক্ষণ" }} />
+                <Tile href="/app/care" icon={HandHeart} label={{ en: "Talk to a care worker", bn: "সেবাকর্মীর সঙ্গে কথা" }} detail={{ en: "Ask for a human follow-up", bn: "মানুষের সাহায্য চান" }} />
+              </>
+            )}
           </ul>
         </section>
 
@@ -411,7 +475,11 @@ export function MotherDashboard({
             <div className="flex items-center gap-3">
               <DateChip value={nextVisit.occurred_at} locale={locale} />
               <div className="grid min-w-0">
-                <p className="font-semibold text-pro-text">{t({ en: "Visit you saved", bn: "আপনার সংরক্ষিত চেকআপ" })}</p>
+                <p className="font-semibold text-pro-text">{t(nextVisit.subject === "baby"
+                  ? { en: "Baby visit you saved", bn: "শিশুর সংরক্ষিত চেকআপ" }
+                  : motherhood?.stage === "postpartum_recovery"
+                    ? { en: "Follow-up visit you saved", bn: "আপনার সংরক্ষিত ফলো-আপ চেকআপ" }
+                    : { en: "Visit you saved", bn: "আপনার সংরক্ষিত চেকআপ" })}</p>
                 <p className="break-words text-sm text-pro-muted">{nextVisit.place_note || t({ en: "No place added", bn: "স্থান যোগ করা হয়নি" })}</p>
               </div>
             </div>
@@ -430,7 +498,11 @@ export function MotherDashboard({
                         {t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}
                       </button>
                     </>
-                  : t({ en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
+                  : t(motherhood?.stage === "postpartum_recovery"
+                      ? { en: "No follow-up visit saved. Add your next after-birth check-up to keep it on your timeline.", bn: "কোনো ফলো-আপ চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে প্রসবের পরের পরবর্তী চেকআপ যোগ করুন।" }
+                      : motherhood?.stage === "early_motherhood"
+                        ? { en: "No baby visit saved. Add your baby's next check-up to keep it on your timeline.", bn: "শিশুর কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে শিশুর পরের চেকআপ যোগ করুন।" }
+                        : { en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
             </p>
           )}
           {(latestRequest || requests.state === "error") && (
@@ -493,6 +565,7 @@ function JourneyCard({
   babyDays,
   babyBirth,
   pregnancy,
+  declaredStage,
   onRetry,
   num,
   day,
@@ -505,6 +578,8 @@ function JourneyCard({
   babyDays: number | null;
   babyBirth: number | null;
   pregnancy?: Pregnancy;
+  /** Stage she declared at sign-up; words the no-records state only. */
+  declaredStage: string | null;
   onRetry: () => void;
   num: (n: number) => string;
   day: (v: number) => string;
@@ -722,13 +797,36 @@ function JourneyCard({
       </div>
     );
   } else {
-    const copy =
-      dating.kind === "none"
+    // No records yet, but she declared a stage at sign-up: acknowledge it
+    // instead of contradicting her ("Start your pregnancy record" to a
+    // mother who said her baby is here). Same shell, classes and CTA
+    // patterns; the declared value only chooses the words and the existing
+    // new-baby deep link. Suppressed mode never reaches this branch.
+    const declaredAfterBirth =
+      dating.kind === "none" &&
+      (declaredStage === "postpartum" || declaredStage === "early_motherhood");
+    const declaredPregnant =
+      dating.kind === "none" &&
+      (declaredStage === "pregnant" || declaredStage === "birth_preparation");
+    const copy = declaredAfterBirth
+      ? {
+          title: {
+            en: "You told us your baby is here",
+            bn: "আপনি জানিয়েছেন, আপনার শিশু জন্মেছে",
+          },
+          cta: { en: "Add baby details", bn: "শিশুর তথ্য যোগ করুন" },
+        }
+      : dating.kind === "none"
         ? {
-            title: {
-              en: "Start your pregnancy record",
-              bn: "গর্ভাবস্থার রেকর্ড শুরু করুন",
-            },
+            title: declaredPregnant
+              ? {
+                  en: "You told us you are pregnant",
+                  bn: "আপনি জানিয়েছেন, আপনি গর্ভবতী",
+                }
+              : {
+                  en: "Start your pregnancy record",
+                  bn: "গর্ভাবস্থার রেকর্ড শুরু করুন",
+                },
             cta: { en: "Create my record", bn: "রেকর্ড তৈরি করুন" },
           }
         : dating.kind === "no-date"
@@ -750,7 +848,12 @@ function JourneyCard({
       <div className="grid gap-3">
         <p className="font-display text-2xl text-pro-text">{t(copy.title)}</p>
         <p className="max-w-[52ch] text-sm leading-relaxed text-pro-muted">
-          {dating.kind === "past-due"
+          {declaredAfterBirth
+            ? t({
+                en: "Add your baby's birth date so PROHOR can follow your recovery and your baby's visits. What you told us at sign-up is kept.",
+                bn: "শিশুর জন্মতারিখ যোগ করুন, যাতে প্রহর আপনার সেরে ওঠা ও শিশুর চেকআপের হিসাব রাখতে পারে। সাইন আপের সময় যা জানিয়েছেন, তা রাখা আছে।",
+              })
+            : dating.kind === "past-due"
             ? t({
                 en: "If your baby has arrived, you can add your baby's own record. Follow your clinician's advice.",
                 bn: "শিশু জন্মালে শিশুর আলাদা রেকর্ড যোগ করতে পারেন। চিকিৎসকের পরামর্শ মেনে চলুন।",
@@ -769,7 +872,10 @@ function JourneyCard({
             </Link>
           </div>
         ) : (
-          <Link href="/app/jibonrekha" className={ctaPrimary}>
+          <Link
+            href={declaredAfterBirth ? "/app/jibonrekha?open=new-baby" : "/app/jibonrekha"}
+            className={ctaPrimary}
+          >
             {t(copy.cta)}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
@@ -789,7 +895,10 @@ function JourneyCard({
         <h2 id="dash-journey" className="text-sm font-semibold text-pro-text">
           {suppressed
             ? t({ en: "Your records", bn: "আপনার রেকর্ড" })
-            : afterBirth
+            : afterBirth ||
+                (dating?.kind === "none" &&
+                  (declaredStage === "postpartum" ||
+                    declaredStage === "early_motherhood"))
               ? t({ en: "Your journey after birth", bn: "জন্মের পরের যাত্রা" })
               : t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
           {!suppressed && !afterBirth && pregnancy?.label && (

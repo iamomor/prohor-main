@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { accountMessage, careStages, effectiveCareStage, roleName, supporterTypes } from "./account-copy";
+import { accountMessage, careStageDisplayLabels, careStages, effectiveCareStage, roleName, supporterTypes } from "./account-copy";
 import type { Act } from "./types";
 
 type Family = {
@@ -79,7 +79,7 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
     pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
     babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
   });
-  const careStage = careStages.find((s) => s.value === derivedStage);
+  const careStage = careStageDisplayLabels.find((s) => s.value === derivedStage);
   const supporterType = supporterTypes.find((s) => s.value === d.supporterType);
 
   return (

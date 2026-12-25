@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { loadTs } from "../../src/features/voice/load-ts.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const { SHELL_NAV, shellNavItems, providerKindLabel } = await loadTs(
+const { SHELL_NAV, shellNavItems, shellNavForStage, providerKindLabel } = await loadTs(
   new URL("../../src/features/auth/shell-nav.ts", import.meta.url),
 );
 
@@ -149,4 +149,34 @@ test("sidebar links register one click: drawer closes on route change, pending +
   // Non-mother segments get the same instant loading skeleton as /app.
   for (const seg of ["provider", "supporter", "account"])
     assert.match(read(`src/app/${seg}/loading.tsx`), /export \{ default \} from "..\/app\/loading"/, seg);
+});
+
+test("mother nav surfaces stage needs by reorder only (S3 Poth first, S4 warning signs first)", () => {
+  const explore = (stage) => shellNavForStage("mother", stage).sections[1].items.map((i) => i.href);
+  const base = explore(null);
+  assert.deepEqual(explore("early_pregnancy"), base);
+  assert.deepEqual(explore("pregnancy_continuity"), base);
+  assert.deepEqual(explore("early_motherhood"), base);
+  assert.deepEqual(explore("birth_preparation").slice(0, 2), ["/app/poth", "/app/safety"]);
+  assert.deepEqual(explore("postpartum_recovery").slice(0, 2), ["/app/safety", "/app/poth"]);
+  // Nothing removed or renamed: same href set, same labels, mobile untouched.
+  for (const stage of ["birth_preparation", "postpartum_recovery"]) {
+    const nav = shellNavForStage("mother", stage);
+    assert.deepEqual([...explore(stage)].sort(), [...base].sort());
+    assert.deepEqual(nav.mobile, SHELL_NAV.mother.mobile);
+    for (const item of nav.sections[1].items) {
+      const original = SHELL_NAV.mother.sections[1].items.find((i) => i.href === item.href);
+      assert.equal(item.en, original.en);
+      assert.equal(item.bn, original.bn);
+    }
+  }
+  // S3 keeps "My pregnancy"; after birth it still reads "My journey".
+  const journey = (stage) => shellNavForStage("mother", stage).sections[0].items
+    .find((i) => i.href === "/app/jibonrekha").en;
+  assert.equal(journey("birth_preparation"), "My pregnancy");
+  assert.equal(journey("postpartum_recovery"), "My journey");
+  assert.equal(journey("early_motherhood"), "My journey");
+  // Other roles never get stage nav.
+  for (const role of ["provider", "supporter", "member"])
+    assert.equal(shellNavForStage(role, "birth_preparation"), SHELL_NAV[role]);
 });

@@ -72,7 +72,7 @@ export const strictPlanSchema = z.strictObject({
   nightNotes: z.array(z.string().min(1).max(maxNightNoteLength)).max(maxNightNotes).default([]),
   transport: z.string().max(300),
   donor: z.string().max(300),
-  bag: z.array(z.string()).max(8),
+  bag: z.array(z.string()).max(10),
   checklist: z.array(z.boolean()).length(8).default([false,false,false,false,false,false,false,false]),
   /** Call-ahead answers per place (Batch 5); absent in older stored plans. */
   callNotes: callNotesSchema.optional(),
@@ -330,7 +330,7 @@ export function sanitizePlanWithReport(value: unknown): PlanRecovery {
   const nightNotes = textListReport(raw.nightNotes, maxNightNotes, maxNightNoteLength);
   if (nightNotes.dropped) notices.push("note-dropped");
   if (nightNotes.shortened) notices.push("note-shortened");
-  const bag = textListReport(raw.bag, 8, 60);
+  const bag = textListReport(raw.bag, 10, 60);
   if (bag.dropped) notices.push("bag-dropped");
   const transport = shortText(raw.transport, 300);
   const donor = shortText(raw.donor, 300);
@@ -407,7 +407,7 @@ export function mergePlans(accountPlan: PothPlanData, devicePlan: PothPlanData):
     nightNotes: union(accountPlan.nightNotes, devicePlan.nightNotes, maxNightNotes),
     transport: accountPlan.transport.trim() ? accountPlan.transport : devicePlan.transport,
     donor: accountPlan.donor.trim() ? accountPlan.donor : devicePlan.donor,
-    bag: union(accountPlan.bag, devicePlan.bag, 8),
+    bag: union(accountPlan.bag, devicePlan.bag, 10),
     checklist: accountPlan.checklist.map((checked, index) => checked || devicePlan.checklist[index] === true),
     // Account notes win per place+need; device notes fill gaps, so folding
     // device call-notes into the account draft loses neither side.

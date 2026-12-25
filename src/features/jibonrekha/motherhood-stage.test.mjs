@@ -44,10 +44,10 @@ test("before pregnancy and planning with no record derive no stage", () => {
   const before = { stage: "before_pregnancy", pregnancyId: null, week: null, weeksSinceBirth: null, dueDatePassedWithoutBirthRecord: false };
   assert.equal(deriveStage(before).stage, null);
   assert.equal(deriveStage(before).label, null);
-  assert.equal(deriveStageOn("2026-12-25", { pregnancies: [], babies: [] }, { careStage: "planning" }).stage, null);
+  assert.equal(deriveStageOn("2026-12-25", { pregnancies: [], babies: [] }).stage, null); // declared careStage is not a derivation input
   // A dated record outranks a stale self-reported "planning".
   const records = { pregnancies: [{ id: "p1", estimated_due_date: "2027-03-01", last_menstrual_period_date: null }], babies: [] };
-  assert.equal(deriveStageOn("2026-12-25", records, { careStage: "planning" }).stage, "pregnancy_continuity");
+  assert.equal(deriveStageOn("2026-12-25", records).stage, "pregnancy_continuity");
 });
 
 test("due date passed without a baby record stays S3 with the flag, never an assumed birth", () => {

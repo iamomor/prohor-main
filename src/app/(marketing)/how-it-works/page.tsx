@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const PHASES = [
   {
-    phase: "Step 1",
+    phase: "Product step 1",
     title: "Arrive, Set Comfort & Explore Public Guidance",
     tag: "Instant Access &bull; No Login Required",
     icon: SlidersHorizontal,
@@ -32,7 +32,7 @@ const PHASES = [
     ],
   },
   {
-    phase: "Step 2",
+    phase: "Product step 2",
     title: "Ask Questions & Learn with Grounded AI",
     tag: "Barta RAG &bull; Medical Provenance",
     icon: Sparkles,
@@ -45,7 +45,7 @@ const PHASES = [
     ],
   },
   {
-    phase: "Step 3",
+    phase: "Product step 3",
     title: "Digitize Reports & Maintain Connected Records",
     tag: "Bujhi OCR &bull; Jibonrekha Timeline",
     icon: FileCheck2,
@@ -58,7 +58,7 @@ const PHASES = [
     ],
   },
   {
-    phase: "Step 4",
+    phase: "Product step 4",
     title: "Coordinate with Family & Accredited Care Providers",
     tag: "Bondhon Circle &bull; Poth Directory",
     icon: Users2,
@@ -71,7 +71,7 @@ const PHASES = [
     ],
   },
   {
-    phase: "Step 5",
+    phase: "Product step 5",
     title: "Seamless Transition to Postpartum & Infant Care",
     tag: "Dual Passports &bull; EPI Vaccine Tracker",
     icon: Baby,

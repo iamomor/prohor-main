@@ -211,24 +211,47 @@ export function shellNavForStage(
   stage: MotherhoodStage | null,
 ): ShellNav {
   const nav = SHELL_NAV[role];
-  if (
-    role !== "mother" ||
-    (stage !== "postpartum_recovery" && stage !== "early_motherhood")
-  ) {
-    return nav;
-  }
+  if (role !== "mother" || stage === null) return nav;
+  const afterBirth =
+    stage === "postpartum_recovery" || stage === "early_motherhood";
+  const lead = EXPLORE_LEAD[stage];
+  if (!afterBirth && !lead) return nav;
   return {
     ...nav,
-    sections: nav.sections.map((section) => ({
-      ...section,
-      items: section.items.map((item) =>
-        item.href === "/app/jibonrekha"
+    sections: nav.sections.map((section) => {
+      const items = section.items.map((item) =>
+        afterBirth && item.href === "/app/jibonrekha"
           ? { ...item, en: "My journey", bn: "আমার যাত্রা" }
           : item,
-      ),
-    })),
+      );
+      if (!lead || !items.some((item) => lead.includes(item.href))) {
+        return { ...section, items };
+      }
+      const rank = (href: string) => {
+        const index = lead.indexOf(href);
+        return index === -1 ? lead.length : index;
+      };
+      // Stable sort: lead items first in lead order, the rest keep theirs.
+      return {
+        ...section,
+        items: [...items].sort((a, b) => rank(a.href) - rank(b.href)),
+      };
+    }),
   };
 }
+
+/** Explore-section order that surfaces what the stage needs first:
+ * birth preparation (S3) leads with Find care (Poth: birth place, transport,
+ * bag) then Warning signs; postpartum recovery (S4) leads with Warning
+ * signs (after-birth danger signs) then Find care. Reorder only — every
+ * item keeps its exact label, href and icon, nothing is renamed (calling
+ * Jibonrekha "Birth preparation" would hide her records behind a stage
+ * name) and nothing is removed. Mobile order is unchanged (muscle memory
+ * on the five fixed slots), as are all other stages and roles. */
+const EXPLORE_LEAD: Partial<Record<MotherhoodStage, string[]>> = {
+  birth_preparation: ["/app/poth", "/app/safety"],
+  postpartum_recovery: ["/app/safety", "/app/poth"],
+};
 
 /** All sidebar destinations for a role (for titles / tests). */
 export function shellNavItems(role: ShellRole): ShellNavItem[] {

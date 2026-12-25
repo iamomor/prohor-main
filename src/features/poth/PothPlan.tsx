@@ -31,6 +31,8 @@ const bagItems = {
   sanitary: ["Sanitary pads and soap", "স্যানিটারি প্যাড ও সাবান"],
   phone: ["Phone and charger", "ফোন ও চার্জার"],
   waterSnack: ["Water and a snack", "পানি ও হালকা খাবার"],
+  vaccineCard: ["Baby's vaccine (EPI) card", "শিশুর টিকার (EPI) কার্ড"],
+  babyRecords: ["Baby's health records", "শিশুর স্বাস্থ্য রেকর্ড"],
 } as const;
 type BagKey = keyof typeof bagItems;
 /** Which bag items are suggested for each purpose; every item stays available. */
@@ -40,6 +42,13 @@ const bagForPurpose: Record<Purpose, BagKey[]> = {
   birth: ["records", "ancCard", "clothing", "babyClothes", "sanitary", "phone"],
   after: ["records", "ancCard", "babyClothes", "sanitary", "phone", "waterSnack"],
 };
+/** Early motherhood (S5) after-birth visits: the baby's vaccine card and
+ * records lead, and the ANC card is no longer suggested — she is past
+ * antenatal care. Suggestion order only: every item stays available and
+ * tickable, and S3/S4 (and every non-mother route) keep the lists above. */
+const bagForEarlyMotherhood: BagKey[] = [
+  "vaccineCard", "babyRecords", "records", "babyClothes", "phone", "waterSnack",
+];
 const emptyQuestions = () => "[]";
 const NO_PLACE = "none";
 const isDemoText = isDemoPlanText;
@@ -125,7 +134,9 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
     : "";
   const effectivePurpose: Purpose | "" =
     plan.purpose || (!purposeTouched && !demoPresent ? stagePurpose : "");
-  const suggestedBag = effectivePurpose ? bagForPurpose[effectivePurpose] : bagKeys;
+  const suggestedBag = effectivePurpose === "after" && motherhood?.stage === "early_motherhood"
+    ? bagForEarlyMotherhood
+    : effectivePurpose ? bagForPurpose[effectivePurpose] : bagKeys;
   const orderedBag = [...suggestedBag, ...bagKeys.filter(key => !suggestedBag.includes(key))];
   const packedBag = orderedBag.filter(key => plan.bag.includes(key));
   const legacyBag = plan.bag.filter(key => !bagKeys.includes(key as BagKey));
@@ -337,7 +348,9 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         </PlanSection>
 
         <PlanSection id="poth-plan-questions" number={num(3)} title={t("Questions to ask", "যা জিজ্ঞেস করবেন")}
-          hint={t("Write them now so nothing is forgotten in the room.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান।")}>
+          hint={motherhood?.stage === "early_motherhood"
+            ? t("Write them now so nothing is forgotten in the room — including anything about your baby's vaccine card or records.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান — শিশুর টিকার কার্ড বা রেকর্ড নিয়ে কোনো প্রশ্ন থাকলেও।")
+            : t("Write them now so nothing is forgotten in the room.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান।")}>
           <PothSavedVisitQuestions account={account} language={language} hasOtherQuestions={planOnlyQuestions.length > 0}
             onRemoveQuestion={text => { if (latestPlan.current.questions.includes(text)) change(current => ({ ...current, questions: current.questions.filter(item => item !== text) })); }} />
           {duplicateQuestions > 0 && <p className={styles.meta} data-no-print>{t("A question kept in both lists is shown only once.", "দুই তালিকায় রাখা প্রশ্ন একবারই দেখানো হচ্ছে।")}</p>}

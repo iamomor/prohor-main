@@ -27,12 +27,16 @@
  *   be derived. Callers that know the wallet mode must pass it; callers that
  *   do not know it must not guess it. Suppression only hides stage framing —
  *   it never removes records or features.
- * - `careStage: "planning"` (the self-reported sign-up value) yields null
- *   only when the records also show no pregnancy/birth. A dated pregnancy
- *   record or a recorded birth outranks a stale "planning" value, matching
- *   `effectiveCareStage` in src/features/auth/account/account-copy.ts.
- *   `prefer_not_to_say` is a choice about the profile field, not about her
- *   own records, so it does not suppress record-derived stage display.
+ * - The self-reported account careStage is deliberately NOT an input here:
+ *   it carries no date, so it cannot place her in S1–S5 without inventing
+ *   one (a declared "postpartum" could be S4 or S5). It seeds derivation
+ *   only through the sign-up date that creates a real record, and the
+ *   dashboard empty state acknowledges a declared stage in words. A dated
+ *   pregnancy record or a recorded birth therefore always outranks a stale
+ *   declared value, matching `effectiveCareStage` in
+ *   src/features/auth/account/account-copy.ts, and `prefer_not_to_say`
+ *   (a choice about the profile field) never suppresses record-derived
+ *   stage display.
  */
 
 // ".ts" extension so node --test can import this module directly (same as health-history.ts).
@@ -51,8 +55,6 @@ export type StageSensitivity = "after_loss" | "baby_in_hospital";
 export type DeriveStageOptions = {
   /** Mother-set Adapt wallet mode, when the caller legitimately knows it. */
   sensitivity?: StageSensitivity | null;
-  /** Self-reported account careStage, when known ("planning" | "pregnant" | …). */
-  careStage?: string | null;
 };
 
 export type MotherhoodStageResult = {
