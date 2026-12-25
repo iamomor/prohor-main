@@ -1199,6 +1199,29 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     <div className="grid gap-2">{headerMeta}{headerNotice}
       <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button></div>
   </details>;
+  const togetherDetails = <details className="jr-week-card jr-fold">
+    <summary><span><h2 id="together-title">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
+      <small>{upcomingVisit ? <>{L("Next recorded visit", "পরের লেখা ভিজিট")} · {new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</> : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</small></span></summary>
+    <ul className="jr-plain-list">
+      {journey && <li className="jr-plain-row">
+        <small className="text-pro-muted">সপ্তাহ {bengaliNumber(journey.weeks)}</small>
+        <span><b>এই সপ্তাহের যত্ন ও বিকাশ</b><small className="block text-pro-muted">সাধারণত যে পরীক্ষা ও আলোচনা হয় · উৎসসহ</small></span>
+        <button type="button" onClick={() => changeArea("journey")} className={`${ui.secondary} ${ui.small}`} aria-label="এই সপ্তাহের যত্ন ও বিকাশ দেখুন">দেখুন</button>
+      </li>}
+      <li className="jr-plain-row">
+        <small className="text-pro-muted">{L("Visits", "ভিজিট")}</small>
+        <span>
+          <b>{upcomingVisit ? L("Next recorded visit", "পরের লেখা ভিজিট") : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</b>
+          {upcomingVisit && <time className="block text-pro-muted" dateTime={upcomingVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</time>}
+          {!upcomingVisit && recentVisit && <small className="block text-pro-muted">{L("Last recorded visit", "সর্বশেষ লেখা ভিজিট")} · <time dateTime={recentVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(recentVisit.occurred_at))}</time></small>}
+        </span>
+        <button type="button" onClick={() => openPreparation("pack")} className={`${ui.secondary} ${ui.small}`}>{L("Prepare visit summary", "ভিজিটের সারাংশ তৈরি করুন")}</button>
+      </li>
+    </ul>
+  </details>;
+  // Important information only, prominent at the top under the week header:
+  // pregnancy/birth details and this week together, before the daily cards.
+  const importantInfo = shellStage === "pregnancy" && <div className="jr-important-info">{pregnancyDetails}{togetherDetails}</div>;
   function revealHealthCard(card: "google-health" | "smartwatch" | "phone-sync", connect = false) {
     if (savingRequest.current) { setMessage(L("Saving… please wait a moment.", "সংরক্ষণ হচ্ছে, একটু অপেক্ষা করুন।")); return; }
     if (task === "observation") setTask("home");
@@ -1530,7 +1553,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             </div>
             {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}
               joinedWeek={joinedJourney?.weeks} dueDatePassed={stageNow?.dueDatePassedWithoutBirthRecord} />}
-            {overdueWithoutBirth && pregnancyDetails}
           </>}
           {area === "care" && <p className="text-pro-muted">{L("Get ready for the hospital and your next visit.", "হাসপাতালে যাওয়া আর ডাক্তার দেখানোর আগে যা লাগবে।")}</p>}
           {area === "journey" && !onBabyPage && <p className="text-pro-muted">{journey && !afterBirth
@@ -1659,6 +1681,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
           </div>}
               {!(area === "today" && shellStage === "pregnancy") && <p className="jr-screen-summary sr-only" role="note">{areaSummary}</p>}
               {area === "today" && <div className="jr-area-stack">
+                {importantInfo}
                 {shellStage === "pregnancy" && journey && daysToDue !== null && <p className="jr-screen-summary sr-only" role="note">{L(`Screen reader summary: pregnancy week ${journey.weeks} and ${journey.days} days, worked out from today's date. ${daysToDue >= 0 ? `${daysToDue} days to go.` : "The written due date has passed."}`, `স্ক্রিন রিডারের সারাংশ: গর্ভাবস্থা, সপ্তাহ ${bengaliNumber(journey.weeks)} এবং ${bengaliNumber(journey.days)} দিন, ${trimesterName}। আজকের তারিখ থেকে নিজে হিসাব হয়েছে। ${daysToDue >= 0 ? `আর ${bengaliNumber(daysToDue)} দিন।` : "সম্ভাব্য তারিখ পেরিয়েছে।"}`)}</p>}
                 {afterBirth
                   ? null
@@ -1706,27 +1729,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     <button type="button" className={ui.link} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L("Open notes", "নোট খুলুন")}</button>
                   </section>;
                 })()}
-                {!overdueWithoutBirth && pregnancyDetails}
-                {shellStage === "pregnancy" && <details className="jr-week-card jr-fold">
-                  <summary><span><h2 id="together-title">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
-                    <small>{upcomingVisit ? <>{L("Next recorded visit", "পরের লেখা ভিজিট")} · {new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</> : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</small></span></summary>
-                  <ul className="jr-plain-list">
-                    {journey && <li className="jr-plain-row">
-                      <small className="text-pro-muted">সপ্তাহ {bengaliNumber(journey.weeks)}</small>
-                      <span><b>এই সপ্তাহের যত্ন ও বিকাশ</b><small className="block text-pro-muted">সাধারণত যে পরীক্ষা ও আলোচনা হয় · উৎসসহ</small></span>
-                      <button type="button" onClick={() => changeArea("journey")} className={`${ui.secondary} ${ui.small}`} aria-label="এই সপ্তাহের যত্ন ও বিকাশ দেখুন">দেখুন</button>
-                    </li>}
-                    <li className="jr-plain-row">
-                      <small className="text-pro-muted">{L("Visits", "ভিজিট")}</small>
-                      <span>
-                        <b>{upcomingVisit ? L("Next recorded visit", "পরের লেখা ভিজিট") : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</b>
-                        {upcomingVisit && <time className="block text-pro-muted" dateTime={upcomingVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</time>}
-                        {!upcomingVisit && recentVisit && <small className="block text-pro-muted">{L("Last recorded visit", "সর্বশেষ লেখা ভিজিট")} · <time dateTime={recentVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(recentVisit.occurred_at))}</time></small>}
-                      </span>
-                      <button type="button" onClick={() => openPreparation("pack")} className={`${ui.secondary} ${ui.small}`}>{L("Prepare visit summary", "ভিজিটের সারাংশ তৈরি করুন")}</button>
-                    </li>
-                  </ul>
-                </details>}
+                {shellStage !== "pregnancy" && pregnancyDetails}
                 </div>
                 <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
               </div>}
