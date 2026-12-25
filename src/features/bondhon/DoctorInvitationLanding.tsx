@@ -10,6 +10,8 @@ import { invitationFetch, invitationToken } from "./doctor-invitation";
 
 const storageKey = "prohor:doctor-invite";
 const authNext = "?next=%2Fdoctor-invite";
+const applyPath = "/account?doctorInvite=1";
+const applyAuthNext = `?next=${encodeURIComponent(applyPath)}`;
 
 export function DoctorInviteReturn() {
   const { t } = useLanguage();
@@ -90,7 +92,28 @@ export function DoctorInvitationLanding({ account, unavailable }: { account: { i
           <p>{accepted === "pending"
             ? t(words("Your doctor verification is still pending. You can check its status in Account.", "চিকিৎসকের যাচাই এখনো বাকি। অ্যাকাউন্টে এর অবস্থা দেখতে পারেন।"))
             : t(words("The mother can now review your account and choose whether to send a request.", "মা এখন আপনার অ্যাকাউন্ট দেখে অনুরোধ পাঠাবেন কি না ঠিক করতে পারবেন।"))}</p>
-        </div> : !hasToken ? <p>{t(words("Open the full invitation link you received to continue.", "এগিয়ে যেতে আপনার পাওয়া সম্পূর্ণ আমন্ত্রণের লিংকটি খুলুন।"))}</p>
+        </div> : !hasToken ? <div className="grid justify-items-start gap-3">
+          <p>{t(words(
+            "A mother who knows you may have shared this generic link herself. It carries no health data and shares no records. You can apply to join PROHOR as a doctor from here.",
+            "আপনার পরিচিত কোনো মা নিজে এই সাধারণ লিংকটি পাঠিয়ে থাকতে পারেন। এতে স্বাস্থ্যের কোনো তথ্য নেই, কোনো রেকর্ডও শেয়ার হয় না। এখান থেকে চিকিৎসক হিসেবে প্রহরে যোগ দিতে আবেদন করতে পারবেন।",
+          ))}</p>
+          <ol className="grid list-decimal gap-1 ps-5">
+            <li>{t(words("Apply with your credentials. The PROHOR team reviews the application; while it is pending you cannot see any mother’s records.", "আপনার যোগ্যতার তথ্য দিয়ে আবেদন করুন। প্রহর দল আবেদনটি যাচাই করবে; যাচাই বাকি থাকলে কোনো মায়ের রেকর্ড দেখতে পাবেন না।"))}</li>
+            <li>{t(words("Team approval is not by itself proof of clinical credentials, and paying never grants approval, priority or ranking.", "দলের অনুমোদন মানেই চিকিৎসকের যোগ্যতার প্রমাণ নয়, আর টাকা দিলে অনুমোদন, অগ্রাধিকার বা র‍্যাংকিং পাওয়া যায় না।"))}</li>
+            <li>{t(words("After approval, a mother must separately choose you and consent before you can see anything she shares. Requests and responses are never guaranteed.", "অনুমোদনের পর মাকে আলাদাভাবে আপনাকে বেছে নিয়ে সম্মতি দিতে হবে, তবেই তিনি যা শেয়ার করবেন তা দেখতে পাবেন। অনুরোধ বা উত্তরের কোনো নিশ্চয়তা নেই।"))}</li>
+          </ol>
+          {account ? <>
+            <p className="break-words">{t(words("Signed in as", "যে অ্যাকাউন্টে সাইন ইন করেছেন"))} <strong>{account.name}</strong></p>
+            <AppButton href={applyPath}>{t(words("Apply as a doctor", "চিকিৎসক হিসেবে আবেদন করুন"))}</AppButton>
+          </> : <div className="flex flex-wrap gap-2">
+            <AppButton href={`/sign-in${applyAuthNext}`}>{t(words("Sign in to apply", "আবেদন করতে সাইন ইন করুন"))}</AppButton>
+            <AppButton variant="secondary" href={`/sign-up${applyAuthNext}`}>{t(words("Register as a doctor", "চিকিৎসক হিসেবে নিবন্ধন করুন"))}</AppButton>
+          </div>}
+          <p>{t(words(
+            "If you received a personal invitation link instead, open that full link to accept that invitation.",
+            "এর বদলে ব্যক্তিগত আমন্ত্রণের লিংক পেয়ে থাকলে, সেই আমন্ত্রণ গ্রহণ করতে সম্পূর্ণ লিংকটি খুলুন।",
+          ))}</p>
+        </div>
         : account ? <div className="grid justify-items-start gap-3">
           <p className="break-words">{t(words("Signed in as", "যে অ্যাকাউন্টে সাইন ইন করেছেন"))} <strong>{account.name}</strong></p>
           <AppButton disabled={busy || error === "account_changed" || error === "session_required"} onClick={() => void accept()}>
