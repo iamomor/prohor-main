@@ -7,7 +7,12 @@ export const signupPurposeSchema = z.enum(["mother", "supporter", "doctor", "chw
 export const roleDetailsSchema = z.strictObject({
   phone: z.string().trim().max(32).default(""),
   district: z.string().trim().max(100).default(""),
-  careStage: z.enum(["", "planning", "pregnant", "postpartum", "prefer_not_to_say"]).default(""),
+  // birth_preparation / early_motherhood (five motherhood stages, Batch 5)
+  // are accepted here and in both profile RPCs, but no UI sends them yet:
+  // the sign-up/profile selects still offer only the original values, and
+  // jr_record_birth writes the legacy "postpartum". Widening the parse side
+  // first means a stored new value can never break /auth/account.
+  careStage: z.enum(["", "planning", "pregnant", "birth_preparation", "postpartum", "early_motherhood", "prefer_not_to_say"]).default(""),
   supporterType: z.enum(["", "family", "caregiver", "supporter"]).default(""),
   qualification: z.string().trim().max(120).default(""),
   specialty: z.string().trim().max(120).default(""),

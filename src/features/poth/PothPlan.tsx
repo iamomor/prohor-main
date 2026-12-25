@@ -13,7 +13,7 @@ import { placeName, usePothEvidence, type PothCopy } from "./PothPlace";
 import { downloadPlanPdf } from "./poth-pdf";
 import { needQuestions } from "./poth-intent";
 import { truncateGraphemes } from "./poth-text";
-import { confirmPlanAsOwn, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { confirmPlanAsOwn, hasCallNotes, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planCallNotesForPlace, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import styles from "./poth.module.css";
 import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 
@@ -132,7 +132,11 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const realNightNotes = plan.nightNotes.filter(text => !isDemoText(text));
   // (demoPresent above: seeded/sample plan until she confirms it is hers.)
   const ownQuestions = questions.filter(text => !isSeededDemoQuestion(text));
-  const birthAnswers = birth ? readBirthCallNotes(birth.id, account) : [];
+  // Account-draft call notes first (they follow her across devices); the
+  // device copy is the fallback until the fold-in has run.
+  const draftBirthAnswers = birth ? planCallNotesForPlace(plan.callNotes, birth.id) : [];
+  const birthAnswers = draftBirthAnswers.length ? draftBirthAnswers
+    : birth ? readBirthCallNotes(birth.id, account) : [];
   const emergency = sosDraft ?? { ...readPothEmergency(account), dirty: false };
 
   const summaryLines = [
@@ -386,7 +390,12 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
             {birth && <PothBirthReady place={{ ...birth, name: displayName(birth) }} bn={language === "bn"} account={account}
               birthPlaceId={plan.roles.birth}
               verified={key => { const claim = evidence[birth.id]?.[key as keyof typeof evidence[string]]; return Boolean(claim && claim.value !== "unknown"); }}
-              showBirthChoice={false} onNotesChange={() => setNotesTick(value => value + 1)} />}
+              showBirthChoice={false} onNotesChange={() => setNotesTick(value => value + 1)}
+              draftNotes={plan.callNotes}
+              onCallNotesChange={notes => change(current => ({
+                ...current,
+                callNotes: hasCallNotes(notes) ? notes : undefined,
+              }), { debounce: true })} />}
             <div className={styles.fieldPair}>
               <label className={styles.field}>{t("Transport", "যাতায়াত")}
                 <input value={plan.transport} maxLength={300} placeholder={t("Who takes you, and how", "কে নিয়ে যাবেন, কীভাবে")}
