@@ -36,6 +36,28 @@ test("workflow copy runs watch Bluetooth -> code -> PROHOR Sync app", () => {
   assert.match(phoneSync, /স্মার্টওয়াচটি ব্লুটুথে ফোনের সঙ্গে যুক্ত/);
 });
 
+test("primary smartwatch buttons keep their filled background (live defect 2026-12-26)", () => {
+  // The connections prototype rule made every button transparent, leaving
+  // white on-primary text on the cream page. Filled primaries are excluded.
+  const css = read("src/features/jibonrekha/wellbeing.css");
+  assert.match(css, /\.jr-health-connection-list button:not\(\[aria-pressed\]\):not\(\[class~="bg-pro-primary"\]\)/);
+  const card = read("src/features/jibonrekha/SmartwatchCard.tsx");
+  assert.match(card, /className=\{`\$\{ui\.primary\} \$\{ui\.small\}`\} onClick=\{onManage\}>\{L\("Connect watch", "ঘড়ি যুক্ত করুন"\)\}/);
+  const phoneSync = read("src/features/jibonrekha/PhoneSync.tsx");
+  assert.match(phoneSync, /className=\{`\$\{ui\.primary\} w-fit`\}/);
+});
+
+test("workflow steps show in the linked/manage state too, intro names the watch", () => {
+  const phoneSync = read("src/features/jibonrekha/PhoneSync.tsx");
+  // The ordered steps are not gated on the unlinked state any more.
+  assert.doesNotMatch(phoneSync, /connection\?\.state !== "linked" && <ol/);
+  assert.match(phoneSync, /Measurements then arrive here directly\./);
+  assert.match(phoneSync, /তারপর মাপ সরাসরি এখানে এসে যাবে।/);
+  const records = read("src/features/jibonrekha/AccountRecords.tsx");
+  assert.match(records, /recent measurements, smartwatch and optional Google Health/);
+  assert.match(records, /সাম্প্রতিক মাপ, স্মার্টওয়াচ এবং ঐচ্ছিক Google Health/);
+});
+
 test("UI gates default on; server sync honesty is untouched", () => {
   const gates = read("src/features/jibonrekha/feature-gates.ts");
   assert.match(gates, /return value !== "false";/);

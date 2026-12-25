@@ -342,7 +342,10 @@ dialog.jr-health-entry-dialog .jr-tracker-earlier > span { flex: 1 1 12rem; }
 .jr-health-connection-list .jr-google-state::before, .jr-health-connection-list p[role="status"]::before, .jr-health-manual-source h2 small::before {
   content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--pro-primary, #147a5a); flex: none;
 }
-.jr-health-connection-list button:not([aria-pressed]) {
+/* Filled primary buttons (bg-pro-primary) keep their fill: this unlayered
+   rule would otherwise beat the Tailwind utility and leave white
+   on-primary text on the cream page (live defect, 2026-12-26). */
+.jr-health-connection-list button:not([aria-pressed]):not([class~="bg-pro-primary"]) {
   border: 1px solid var(--jr-line); border-radius: 999px; padding: .45rem 1rem; min-height: 44px;
   background: transparent; font-weight: 600;
 }
