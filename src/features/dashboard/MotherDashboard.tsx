@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { accountJourney, accountDueDate } from "@/features/jibonrekha/account-journey";
+import {
+  deriveStageOn,
+  type MotherhoodStageResult,
+} from "@/features/jibonrekha/motherhood-stage";
 import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
 import {
   useCallback,
@@ -270,6 +274,38 @@ export function MotherDashboard({
     records.state === "ready" && today !== null
       ? datePregnancy(pregnancy, today)
       : null;
+  // Five-stage derivation from her own records (shared with every module).
+  // After a recorded birth this outranks the pregnancy dating above, so the
+  // card never keeps counting pregnancy weeks or a passed due date forever —
+  // including an early birth recorded before the due date.
+  const motherhood =
+    records.state === "ready" && today !== null
+      ? deriveStageOn(new Date(today).toISOString().slice(0, 10), {
+          pregnancies: records.data.pregnancies.map((item) => ({
+            id: item.id,
+            estimated_due_date: item.estimated_due_date ?? null,
+            last_menstrual_period_date: item.last_menstrual_period_date ?? null,
+          })),
+          babies: records.data.babies.map((baby) => ({
+            id: baby.id,
+            pregnancy_id: baby.pregnancy_id ?? null,
+            birth_date: baby.birth_date ?? null,
+          })),
+        }, { preferredPregnancyId: pregnancy?.id ?? null })
+      : null;
+  const latestBirth =
+    records.state === "ready" && today !== null
+      ? records.data.babies
+          .map((baby) => baby.birth_date)
+          .filter((value): value is string => Boolean(value))
+          .map((value) => dateOnly(value))
+          .filter((value) => Number.isFinite(value) && value <= today)
+          .sort((a, b) => b - a)[0] ?? null
+      : null;
+  const babyDays =
+    latestBirth !== null && today !== null
+      ? Math.floor((today - latestBirth) / 86_400_000)
+      : null;
   const lastCheckIn =
     wellness.state === "ready"
       ? [...wellness.data].sort((a, b) =>
@@ -311,6 +347,9 @@ export function MotherDashboard({
         <JourneyCard
           records={records}
           dating={dating}
+          motherhood={motherhood}
+          babyDays={babyDays}
+          babyBirth={latestBirth}
           pregnancy={pregnancy}
           onRetry={loadRecords}
           num={num}
@@ -428,6 +467,9 @@ export function MotherDashboard({
 function JourneyCard({
   records,
   dating,
+  motherhood,
+  babyDays,
+  babyBirth,
   pregnancy,
   onRetry,
   num,
@@ -435,6 +477,9 @@ function JourneyCard({
 }: {
   records: Load<Records>;
   dating: Dating | null;
+  motherhood: MotherhoodStageResult | null;
+  babyDays: number | null;
+  babyBirth: number | null;
   pregnancy?: Pregnancy;
   onRetry: () => void;
   num: (n: number) => string;
@@ -446,6 +491,28 @@ function JourneyCard({
     { en: "Second trimester", bn: "দ্বিতীয় ত্রৈমাসিক" },
     { en: "Third trimester", bn: "তৃতীয় ত্রৈমাসিক" },
   ];
+  // Exact class strings already used by this card's states (primary CTA from
+  // the start/past-due state, secondary from the error state's retry button).
+  const ctaPrimary =
+    "inline-flex min-h-11 w-fit items-center gap-2 rounded-field bg-pro-primary px-5 font-semibold text-pro-on-primary hover:bg-pro-primary-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus";
+  const ctaSecondary =
+    "inline-flex min-h-11 w-fit items-center gap-2 rounded-field border border-pro-border bg-pro-elevated px-4 font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus";
+  const babyBornCta = (
+    <Link href="/app/jibonrekha?open=new-baby" className={ctaPrimary}>
+      {t({
+        en: "My baby is born — add details",
+        bn: "শিশু জন্মেছে — তথ্য লিখুন",
+      })}
+      <ArrowRight size={16} aria-hidden="true" />
+    </Link>
+  );
+  const afterBirth =
+    (motherhood?.stage === "postpartum_recovery" ||
+      motherhood?.stage === "early_motherhood") &&
+    motherhood.label !== null &&
+    babyDays !== null
+      ? motherhood
+      : null;
   let body: ReactNode;
 
   if (records.state === "error") {
@@ -475,6 +542,74 @@ function JourneyCard({
         </span>
         <div aria-hidden="true" className="h-14 w-48 animate-pulse rounded-field bg-pro-surface-2 motion-reduce:animate-none" />
         <div aria-hidden="true" className="h-1.5 animate-pulse rounded-pill bg-pro-surface-2 motion-reduce:animate-none" />
+      </div>
+    );
+  } else if (afterBirth && babyDays !== null) {
+    // Same shell and same big-number structure as the dated pregnancy state;
+    // only the content state changes. Wording follows Jibonrekha's
+    // PostpartumHero ("Recovery takes time…") without importing its
+    // differently-styled hero into the dashboard.
+    const weeks = Math.floor(babyDays / 7);
+    const days = babyDays % 7;
+    const recovery = afterBirth.stage === "postpartum_recovery";
+    body = (
+      <div className="grid gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <span className="font-display text-6xl leading-none text-pro-text">
+              {num(weeks < 1 ? babyDays : weeks)}
+            </span>
+            <span className="grid">
+              <span className="text-lg font-semibold text-pro-text">
+                {weeks < 1
+                  ? t({
+                      en: babyDays === 1 ? "day since birth" : "days since birth",
+                      bn: "জন্মের পর দিন",
+                    })
+                  : t({ en: "weeks since birth", bn: "জন্মের পর সপ্তাহ" })}
+                {weeks >= 1 && days > 0 && (
+                  <span className="font-normal text-pro-muted">
+                    {" "}
+                    + {num(days)}{" "}
+                    {t({ en: days === 1 ? "day" : "days", bn: "দিন" })}
+                  </span>
+                )}
+              </span>
+              <span className="text-sm text-pro-muted">
+                {afterBirth.label ? t(afterBirth.label) : ""}
+                {babyBirth !== null && (
+                  <>
+                    {" "}
+                    · {t({ en: "born", bn: "জন্ম" })} {day(babyBirth)}
+                  </>
+                )}
+              </span>
+            </span>
+          </div>
+        </div>
+        <p className="max-w-[52ch] text-sm leading-relaxed text-pro-muted">
+          {recovery
+            ? t({
+                en: "Recovery takes time. Rest when you can, and keep your own health notes here alongside your baby's separate record.",
+                bn: "সেরে উঠতে সময় লাগে। সুযোগ পেলে বিশ্রাম নিন, আর শিশুর আলাদা নথির পাশে নিজের স্বাস্থ্য নোটও এখানে রাখুন।",
+              })
+            : t({
+                en: "Your baby is growing, and your own health still matters. Keep your notes and your baby's separate record together in Jibonrekha.",
+                bn: "শিশু বড় হচ্ছে, আর আপনার নিজের স্বাস্থ্যও জরুরি। নিজের নোট ও শিশুর আলাদা নথি জীবনরেখায় একসঙ্গে রাখুন।",
+              })}
+        </p>
+        <Link href="/app/jibonrekha" className={ctaPrimary}>
+          {recovery
+            ? t({
+                en: "Open recovery & baby records",
+                bn: "সেরে ওঠা ও শিশুর রেকর্ড খুলুন",
+              })
+            : t({
+                en: "Open baby & health records",
+                bn: "শিশু ও স্বাস্থ্যের রেকর্ড খুলুন",
+              })}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     );
   } else if (dating.kind === "dated") {
@@ -532,6 +667,7 @@ function JourneyCard({
             bn: "আপনার দেওয়া তারিখ থেকে আনুমানিক। চিকিৎসকের হিসাবই প্রধান।",
           })}
         </p>
+        {dating.weeks >= 37 && babyBornCta}
       </div>
     );
   } else {
@@ -573,13 +709,20 @@ function JourneyCard({
                 bn: "চিকিৎসকের দেওয়া প্রত্যাশিত তারিখ বা শেষ মাসিকের প্রথম দিন দিন। প্রহর তখন আপনার সপ্তাহ দেখাবে ও সব তথ্য এক টাইমলাইনে রাখবে।",
               })}
         </p>
-        <Link
-          href="/app/jibonrekha"
-          className="inline-flex min-h-11 w-fit items-center gap-2 rounded-field bg-pro-primary px-5 font-semibold text-pro-on-primary hover:bg-pro-primary-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
-        >
-          {t(copy.cta)}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+        {dating.kind === "past-due" ? (
+          <div className="flex flex-wrap gap-3">
+            {babyBornCta}
+            <Link href="/app/jibonrekha" className={ctaSecondary}>
+              {t(copy.cta)}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        ) : (
+          <Link href="/app/jibonrekha" className={ctaPrimary}>
+            {t(copy.cta)}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
       </div>
     );
   }
@@ -593,8 +736,10 @@ function JourneyCard({
       <JourneyArt />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="dash-journey" className="text-sm font-semibold text-pro-text">
-          {t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
-          {pregnancy?.label && (
+          {afterBirth
+            ? t({ en: "Your journey after birth", bn: "জন্মের পরের যাত্রা" })
+            : t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
+          {!afterBirth && pregnancy?.label && (
             <span className="font-normal text-pro-muted">
               {" "}
               · {pregnancy.label}
