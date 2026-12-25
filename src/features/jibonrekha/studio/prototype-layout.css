@@ -226,9 +226,16 @@
 }
 @media (min-width: 1360px) {
   .jr-v4-today { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  /* Pregnancy Today: baby this week on the left, check-in (feeling/listen) on the
+     right. Column widths swap with the cards so each keeps its exact size; DOM
+     order (and the single-column layout below 1360px) is unchanged. */
+  .jr-v4-today.jr-today-premium { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .jr-today-premium > .jr-today-stage { grid-column: 1; grid-row: 1; }
+  .jr-today-premium > section { grid-column: 2; grid-row: 1; }
   .jr-today-premium > :last-child { grid-column: 1 / -1; }
   .jr-v4-today.jr-today-premium .jr-track-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.jr-today-premium > * { min-width: 0; }
 @media (max-width: 420px) {
   .jr-v4-today .jr-action-row { grid-template-columns: auto minmax(0, 1fr); }
   .jr-v4-today .jr-action-row > :nth-child(3) { grid-column: 2; justify-self: start; }
@@ -421,7 +428,8 @@
 .jr-v4-today .jr-track-grid { align-items: start; }
 .jr-v4-today .jr-track-tile { min-height: 126px; height: auto; padding: .85rem; }
 .jr-v4-today .jr-track-tile.has { min-height: 126px; }
-@media (min-width: 1360px) { .jr-v4-today > .jr-today-stage { position: sticky; top: 140px; } }
+/* The baby card is not sticky: sticking it made it slide over the Today's body
+   cards below while scrolling, hiding the blood-pressure and weight tiles. */
 .jr-device-chart { max-height: 240px; }
 
 .jr-tracker-compact header > div:first-child > p { display: none; }
@@ -812,6 +820,11 @@ div:has(> .jr-record-heading) > p { display:none; }
 .jr-gh-day-chips small { color:var(--pro-muted); font-size:.76rem; }
 
 .jr-week-card { padding:1.15rem; border:1px solid var(--jr-line); border-radius:18px; background:var(--pro-elevated); }
+/* Important information first: pregnancy/birth details + this week together,
+   directly under the week header, side by side when the column is wide enough. */
+.jr-important-info { display:grid; align-items:start; gap:.75rem; }
+.jr-important-info > * { min-width:0; }
+@container (min-width: 620px) { .jr-important-info { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .jr-fold > summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:44px; cursor:pointer; list-style:none; }
 .jr-fold > summary::-webkit-details-marker { display:none; }
 .jr-fold > summary::after { content:"+"; flex:none; font-size:1.4rem; line-height:1; color:var(--pro-primary); }
