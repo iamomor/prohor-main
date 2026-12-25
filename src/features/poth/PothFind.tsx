@@ -243,7 +243,7 @@ export function PothFind({ params, update, t, language, afterBirth = false, visi
     if (!afterBirth || stageDefaultApplied.current) return;
     stageDefaultApplied.current = true;
     if (privateFilters || intent || kind || needs.length || q) return;
-    update({ intent: "after", kinds: "maternity", need: "newborn", page: "" }, true);
+    update({ intent: "after", need: "newborn", page: "" }, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time stage default; later choices are hers
   }, [afterBirth]);
   const order = get("sort");

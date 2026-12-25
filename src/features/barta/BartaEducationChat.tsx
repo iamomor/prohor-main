@@ -650,7 +650,9 @@ export function BartaEducationChat({
   const hiddenTopics = hiddenTopicsFor(lifeStage);
   const shownStarters = lifeStage === "after_loss"
     ? (["postnatal", "mentalWellbeing", "warningSigns"] as const)
-    : (stageStarters[sharedStage ?? "none"] ?? starterTopics).filter((topic) => !hiddenTopics.has(topic));
+    : lifeStage === "baby_in_hospital"
+      ? (stageStarters.baby_in_hospital ?? starterTopics).filter((topic) => !hiddenTopics.has(topic))
+      : (stageStarters[sharedStage ?? "none"] ?? starterTopics).filter((topic) => !hiddenTopics.has(topic));
   const shownGroups = topicGroups
     .map((group) => ({ ...group, topics: group.topics.filter((topic) => !hiddenTopics.has(topic)) }))
     .filter((group) => group.topics.length > 0);
@@ -729,7 +731,8 @@ export function BartaEducationChat({
   // Otherwise her record-derived stage wins (it is more specific than the
   // wallet's three values and works with sharing off); with no derived
   // stage, the shared wallet stage, then the general starters, as before.
-  const welcomeTopics: readonly EducationTopic[] = lifeStage === "after_loss"
+  const welcomeTopics: readonly EducationTopic[] =
+    lifeStage === "after_loss" || lifeStage === "baby_in_hospital"
     ? shownStarters
     : derivedStage
       ? derivedStageStarters[derivedStage].filter(topic => !hiddenTopics.has(topic))

@@ -372,7 +372,10 @@ function ProfileForm({ account, derivedStage, busy, isMother, isSupporter, onSav
   // RPC does not accept yet to their coarse equivalents.
   const stageOptions = careStages.some((s) => s.value === details.careStage)
     ? careStages
-    : [...careStages, ...careStageDisplayLabels.filter((s) => s.value === details.careStage)];
+    // Derived value replaces its coarse equivalent (no "After birth" beside
+    // "Postpartum recovery" saying the same thing twice).
+    : [...careStages.filter((s) => s.value !== careStageForSave(details.careStage)),
+       ...careStageDisplayLabels.filter((s) => s.value === details.careStage)];
   const cancel = onCancel;
   return (
     <form className="grid gap-6" onSubmit={(event: FormEvent) => { event.preventDefault(); onSave(name, { ...details, careStage: careStageForSave(details.careStage) as ProfileDetails["careStage"] }); }}>

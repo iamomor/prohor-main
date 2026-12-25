@@ -10,7 +10,7 @@ export type SyncState = {
   etag: string | null; updatedAt: string | null; patch: PatchAccessPreferences;
   enabled: boolean; syncOff: boolean; message: string;
 };
-export type StoredSession = { userId: string; backup: DevicePreferences; enabled: boolean; syncOff?: boolean };
+export type StoredSession = { userId: string; backup: DevicePreferences; enabled: boolean; syncOff?: boolean; explicitLanguage?: boolean };
 export type SyncDependencies = {
   identity(signal: AbortSignal): Promise<AccountIdentity | null>;
   load(signal: AbortSignal, accountId: string): Promise<AccountPreferences>;
@@ -30,6 +30,7 @@ export class PreferenceSyncController {
   private request: AbortController | null = null;
   private session: StoredSession | null = null;
   private applying = false;
+  private lastDeviceLanguage: string | null = null;
   constructor(private readonly deps: SyncDependencies) {}
   getSnapshot = (): SyncState => this.state;
   getServerSnapshot = (): SyncState => initialState;
@@ -44,20 +45,23 @@ export class PreferenceSyncController {
   private current(generation: number) { return generation === this.generation; }
   private persist() { this.deps.writeSession(this.session); }
   private writeDevice(value: DevicePreferences) {
+    this.lastDeviceLanguage = value.access.language;
     this.applying = true;
     try { this.deps.writeDevice(value); } finally { this.applying = false; }
   }
   private transition(identity: AccountIdentity | null) {
     this.session ??= this.deps.readSession();
     if (this.session && this.session.userId !== identity?.id) {
-      const { surfaces, feedbackSeconds, highlightControl, largeControls } = this.deps.readDevice().access;
+      const { surfaces, feedbackSeconds, highlightControl, largeControls, language } = this.deps.readDevice().access;
       this.writeDevice({
         ...this.session.backup,
-        // Language restores from the pre-sign-in backup here: preserving the
-        // current device language would leak one account's language to the
-        // anonymous/next account. A toggle on the sign-in page updates that
-        // backup first (deviceChanged), so her Bangla choice still survives.
-        access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls },
+        // An explicit in-app EN/BN choice sticks until she changes it:
+        // identity refresh / account switch must not flip it back to the
+        // pre-sign-in backup language. A language that merely came from
+        // applying account choices is not explicit, so another account
+        // still cannot inherit it.
+        access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls,
+          language: this.session.explicitLanguage ? language : this.session.backup.access.language },
       });
       this.session = null;
       this.persist();
@@ -74,12 +78,13 @@ export class PreferenceSyncController {
     // first: a toggle on the sign-in page can land before the first
     // identity refresh has populated it.
     this.session ??= this.deps.readSession();
-    if (this.session) {
-      const language = this.deps.readDevice().access.language;
-      if (this.session.backup.access.language !== language) {
-        this.session = { ...this.session, backup: { ...this.session.backup, access: { ...this.session.backup.access, language } } };
-        this.persist();
-      }
+    const language = this.deps.readDevice().access.language;
+    const languageChanged = this.lastDeviceLanguage !== null && this.lastDeviceLanguage !== language;
+    this.lastDeviceLanguage = language;
+    if (this.session && (languageChanged || this.session.backup.access.language !== language)) {
+      this.session = { ...this.session, explicitLanguage: this.session.explicitLanguage || languageChanged,
+        backup: { ...this.session.backup, access: { ...this.session.backup.access, language } } };
+      this.persist();
     }
     if (!this.state.account) return;
     const patch = accountPatch(this.deps.readDevice(), this.state.account);

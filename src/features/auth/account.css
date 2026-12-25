@@ -79,7 +79,7 @@
 /* Tabs: one section at a time, so nothing on the page repeats another control. */
 .acct-tabs { display: flex; gap: 0.25rem; max-width: 100%; padding: 0.3rem; width: fit-content;
   border: 1px solid var(--pro-border); border-radius: var(--pro-radius-card); background: var(--pro-elevated); }
-.acct-tabs button { flex: 1 1 0; min-height: 2.75rem; padding: 0.35rem 1.1rem; border: 0; border-radius: var(--pro-radius-control); background: transparent;
+.acct-tabs button { flex: 1 1 auto; overflow-wrap: normal; word-break: normal; hyphens: none; min-height: 2.75rem; padding: 0.35rem 1.1rem; border: 0; border-radius: var(--pro-radius-control); background: transparent;
   color: var(--pro-muted); font: inherit; font-weight: 650; line-height: 1.25; cursor: pointer; transition: background-color 0.16s ease, color 0.16s ease; }
 /* Phones: tabs share the full width and long Bangla labels wrap instead of scrolling sideways. */
 @media (max-width: 40rem) { .acct-hero { grid-template-columns: minmax(0, 1fr); } .acct-tabs { width: 100%; flex-wrap: wrap; } .acct-tabs button { padding-inline: 0.5rem; } }

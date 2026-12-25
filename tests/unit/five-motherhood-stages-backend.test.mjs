@@ -153,3 +153,22 @@ test("residual: account mother label and Bondhon prompt use stage truth", () => 
   const records = readFileSync(new URL("../../src/features/jibonrekha/AccountRecords.tsx", import.meta.url), "utf8");
   assert.match(records, /afterBirth\s*\? \[visitTab, passTab, packTab, birthTab, bagTab\]/);
 });
+
+test("retest2: organizer sample flag, picker, demo questions, Barta sensitivity, Poth default", () => {
+  const organizer = readFileSync(new URL("../../src/features/poth/PersonalOrganizer.tsx", import.meta.url), "utf8");
+  // Opening a real visit clears the synthetic-sample banner/preview.
+  assert.match(organizer, /function open\(row: OrganizerRow\) \{\s*\/\/ A real\/saved visit[\s\S]*?setSample\(false\);\s*setPreview\(false\);/);
+  // Free mothers cannot be offered a save that must fail server-side.
+  assert.match(organizer, /disabled=\{!dirty \|\| !premium\}/);
+  // Picker dedupes by title and unchecking removes the section.
+  assert.match(organizer, /new Map\(\[\.\.\.existingQuestions, \.\.\.checklistItems\]/);
+  assert.match(organizer, /added \? removeExisting\(title\) : addExisting\(text\)/);
+  const directory = readFileSync(new URL("../../src/features/poth/PothDirectoryMvp.tsx", import.meta.url), "utf8");
+  assert.match(directory, /plan\.demoSampleConfirmed \? plan\.questions : plan\.questions\.filter\(text => !isSeededDemoQuestion\(text\)\)/);
+  const barta = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
+  assert.match(barta, /lifeStage === "after_loss" \|\| lifeStage === "baby_in_hospital"\s*\n\s*\? shownStarters/);
+  assert.match(barta, /lifeStage === "baby_in_hospital"\s*\n\s*\? \(stageStarters\.baby_in_hospital/);
+  const find = readFileSync(new URL("../../src/features/poth/PothFind.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(find, /intent: "after", kinds: "maternity"/);
+  assert.match(find, /intent: "after", need: "newborn"/);
+});

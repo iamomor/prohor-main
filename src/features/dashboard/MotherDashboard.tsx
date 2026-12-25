@@ -394,11 +394,13 @@ export function MotherDashboard({
   const greeting: Text =
     hour === null
       ? { en: "Welcome back", bn: "স্বাগতম" }
-      : hour < 12
+      : hour >= 5 && hour < 12
         ? { en: "Good morning", bn: "শুভ সকাল" }
-        : hour < 17
+        : hour >= 12 && hour < 17
           ? { en: "Good afternoon", bn: "শুভ দুপুর" }
-          : { en: "Good evening", bn: "শুভ সন্ধ্যা" };
+          : hour >= 17 && hour < 21
+            ? { en: "Good evening", bn: "শুভ সন্ধ্যা" }
+            : { en: "Good night", bn: "শুভ রাত্রি" };
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
@@ -658,12 +660,10 @@ function JourneyCard({
       <div role="alert" className="grid gap-3">
         <p>
           {t({
-            en: suppressed
-              ? "Your records could not load. Nothing was changed."
-              : "Your pregnancy record could not load. Nothing was changed.",
-            bn: suppressed
-              ? "আপনার রেকর্ড আনা যায়নি। কিছুই বদলায়নি।"
-              : "গর্ভাবস্থার রেকর্ড আনা যায়নি। কিছুই বদলায়নি।",
+            // Load failure means her stage is unknown here: never default
+            // to pregnancy framing for an after-birth mother.
+            en: "Your records could not load. Nothing was changed.",
+            bn: "আপনার রেকর্ড আনা যায়নি। কিছুই বদলায়নি।",
           })}
         </p>
         <button
@@ -976,7 +976,7 @@ function JourneyCard({
       <JourneyArt />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="dash-journey" className="text-sm font-semibold text-pro-text">
-          {records.state === "loading" || (dating?.kind === "none" && !declaredLoaded && !suppressed)
+          {records.state === "loading" || records.state === "error" || (dating?.kind === "none" && !declaredLoaded && !suppressed)
             ? t({ en: "Your journey", bn: "আপনার যাত্রা" })
             : suppressed
             ? t({ en: "Your records", bn: "আপনার রেকর্ড" })
