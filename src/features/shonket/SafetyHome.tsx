@@ -11,6 +11,7 @@ import { useLanguageSync } from "./care/CareFrame";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 import { ShonketHeroArt, SvcVisual } from "./ShonketArt";
 import { useSafetyBase } from "./safety-base";
+import { topicContent } from "./topic-content";
 
 /** Listen for the reviewed card text, shown only when she chose "Show Listen buttons"; it never plays by itself. */
 function Listen({ parts }: { parts: string[] }) {
@@ -82,6 +83,17 @@ export function SafetyHome() {
         </div>
         <div className={styles.sotHeroArt}><ShonketHeroArt /></div>
       </header>
+
+      <section aria-labelledby="shonket-danger-now" className={styles.sotPanel}>
+        <p className={styles.sotEyebrow}>{t({ en: "Danger signs — act now", bn: "বিপদের লক্ষণ — এখনই ব্যবস্থা নিন" })}</p>
+        <h2 id="shonket-danger-now" className={styles.sotH2}>{t(topicContent.pregnancy.groups[0].title)}</h2>
+        <ul>
+          {topicContent.pregnancy.groups[0].items.map(item => <li key={item.en}>{t(item)}</li>)}
+        </ul>
+        <p><a className="pro-btn pro-btn-primary" href="tel:999">{t({ en: "Call 999 now", bn: "এখনই ৯৯৯-এ কল করুন" })}</a>{" "}
+        <Link href={`${base}/information/pregnancy`}>{t({ en: "All warning signs and sources", bn: "সব সতর্কতার লক্ষণ ও উৎস" })}</Link></p>
+        <p className={styles.sotSub}>{t({ en: "WHO guide, clinician review pending. One tap opens your dialer — PROHOR does not dispatch help.", bn: "ডব্লিউএইচও নির্দেশিকা, চিকিৎসকের পর্যালোচনা বাকি। একবার চাপলে ডায়ালার খুলবে — প্রহর সাহায্য পাঠায় না।" })}</p>
+      </section>
 
       <div className={styles.sotRailHead}>
         <span>{t({ en: "Choose a chapter", bn: "অধ্যায় বেছে নিন" })}</span>

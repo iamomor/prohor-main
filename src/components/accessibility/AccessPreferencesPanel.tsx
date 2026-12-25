@@ -407,6 +407,8 @@ export function AccessPreferencesPanel({
               en: "Picture and sentence board — build what you want to say by choosing pictures. You will find it on the “Talking board” button at the bottom of the Accessibility page.",
             }}
             t={t}
+            href="/accessibility#talking-board"
+            linkLabel={{ bn: "কথা বলার বোর্ড খুলুন", en: "Open the talking board" }}
           />
           <ToolRow
             title={{ bn: "ব্রেইল", en: "Braille" }}
@@ -723,10 +725,14 @@ function ToolRow({
   title,
   body,
   t,
+  href,
+  linkLabel,
 }: {
   title: Text;
   body: Text;
   t: (text: Text) => string;
+  href?: string;
+  linkLabel?: Text;
 }) {
   return (
     <details className="pro-access-tool">
@@ -735,6 +741,9 @@ function ToolRow({
         <ChevronDown className="pro-access-chevron" size={19} aria-hidden="true" />
       </summary>
       <p>{t(body)}</p>
+      {href && linkLabel && (
+        <p><a className="pro-btn pro-btn-secondary" href={href}>{t(linkLabel)}</a></p>
+      )}
     </details>
   );
 }

@@ -160,12 +160,12 @@ export function AdaptPage() {
     <AdaptReadingChapter key="reading" />,
     <>
       <AdaptListeningChapter />
-      <AACComposer
+      <div id="talking-board"><AACComposer
         adaptBoard
         initialLanguage={bn ? "bn" : "en"}
         onInsert={dispatchAacInsert}
         targetLabel={bn ? "বার্তার জন্য রাখুন" : "Keep for Barta"}
-      />
+      /></div>
     </>,
     <AdaptNavigationChapter key="nav" />,
     <>

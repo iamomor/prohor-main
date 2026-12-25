@@ -494,7 +494,10 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
     const body = JSON.stringify({ module: "poth", payload: job.plan });
     void (async () => {
       try {
+        // A hung request must never leave "Saving…" forever: time out
+        // and fall into the honest unconfirmed-save path below.
         const response = await fetch("/api/module-drafts", { method: "PUT", credentials: "same-origin",
+          signal: AbortSignal.timeout(15000),
           // keepalive bodies are capped near 64KB by browsers; larger plans
           // use a normal request so they are not silently dropped.
           keepalive: new Blob([body]).size <= 60000,

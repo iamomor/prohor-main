@@ -74,3 +74,23 @@
 @media (prefers-reduced-motion: reduce) {
   .module-chip { transition: none; }
 }
+
+/* 200% text (data-text-scale="huge" doubles the root font): rem-based
+   widths double too, so cap the shell pieces in px/vw and let every
+   label wrap instead of clipping or overlapping. */
+html[data-text-scale="huge"] .auth-sidebar { width: min(20rem, 42vw); }
+html[data-text-scale="huge"] [data-shell-nav] a { flex-wrap: wrap; row-gap: 0.25rem; }
+html[data-text-scale="huge"] [data-shell-nav] a span { overflow-wrap: anywhere; min-width: 0; }
+html[data-text-scale="huge"] .app-module { max-width: 100%; overflow-wrap: anywhere; }
+html[data-text-scale="huge"] .app-module h1,
+html[data-text-scale="huge"] .app-module h2 { line-height: 1.25; overflow-wrap: anywhere; }
+html[data-text-scale="huge"] .pro-shell-header { flex-wrap: wrap; }
+html[data-text-scale="huge"] .prohor-voice-fab { max-width: min(16rem, 70vw); font-size: 0.75rem; }
+html[data-text-scale="huge"] .prohor-voice-fab-label { font-size: 0.75rem; }
+html[data-text-scale="huge"] body { padding-bottom: 7rem; }
+html[data-text-scale="huge"] [class*="pro-access-panel"],
+html[data-text-scale="huge"] dialog { max-width: min(42rem, 96vw); max-height: 92dvh; overflow-y: auto; }
+@media (max-width: 640px) {
+  html[data-text-scale="huge"] .app-module { padding-inline: 0.75rem; }
+  html[data-text-scale="huge"] .prohor-voice-fab { max-width: 60vw; }
+}
