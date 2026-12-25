@@ -75,7 +75,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
       <button ref={inDialog ? fullScreenPickerTrigger : pickerTrigger} type="button" aria-haspopup="true" aria-controls={`${pickerId}-${inDialog ? "dialog" : "page"}`} aria-expanded={pickerOpen} onClick={() => setPickerOpen(open => !open)}
         className="jr-week-picker-trigger flex min-w-0 flex-1 items-center justify-between gap-1 border border-pro-control-border bg-pro-elevated text-start focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
         onKeyDown={event => { if (event.key === "Escape" && pickerOpen) { event.preventDefault(); closePicker(inDialog); } }}>
-        <span className="grid min-w-0 [overflow-wrap:anywhere]"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b>{!inDialog && isCurrent && <span className="jr-week-current">আপনার সপ্তাহ</span>}</span><span aria-hidden="true">▾</span>
+        <span className="grid min-w-0 [overflow-wrap:anywhere]"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b>{!inDialog && isCurrent && <span className="jr-week-current">{t("Your week", "আপনার সপ্তাহ")}</span>}</span><span aria-hidden="true">▾</span>
       </button>
       <button type="button" className={roundBtn} disabled={week >= guideWeekRange.last} onClick={() => go(week + 1)}><ChevronRight className="size-5" aria-hidden="true" /><span className="sr-only">{t("Next week", "পরের সপ্তাহ")}</span></button>
       {pickerOpen && <div id={`${pickerId}-${inDialog ? "dialog" : "page"}`} role="group" aria-label={t("Choose a week", "সপ্তাহ বাছুন")} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); closePicker(inDialog); } }}
@@ -108,7 +108,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
       <div className="jr-viewer grid gap-4">
         <div className="jr-viewer-stage">
           <BabyStage week={week} current={isCurrent} active={!expanded} actionsAfterControls action={<>
-            <button type="button" onClick={event => openLarger(event, true)}><Maximize2 size={18} aria-hidden="true" />পুরো পর্দা</button>
+            <button type="button" onClick={event => openLarger(event, true)}><Maximize2 size={18} aria-hidden="true" />{t("Full screen", "পুরো পর্দা")}</button>
 
           </>} />
         </div>

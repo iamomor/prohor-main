@@ -123,7 +123,7 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
               {isMother && fact(CalendarDays, t({ en: "Date of birth", bn: "জন্ম তারিখ" }), d.dateOfBirth
                 ? `${date(d.dateOfBirth)} · ${t({ en: `${age(d.dateOfBirth)} years`, bn: `${number(age(d.dateOfBirth))} বছর` })}` : notAdded)}
               {isMother && fact(Droplet, t({ en: "Blood group", bn: "রক্তের গ্রুপ" }), d.bloodGroup ? <span lang="en">{d.bloodGroup}</span> : notAdded)}
-              {isMother && fact(HeartPulse, t({ en: "Where you are now", bn: "এখন আপনি কোন পর্যায়ে" }), careStage ? t(careStage.label) : notAdded)}
+              {isMother && fact(HeartPulse, t({ en: "Where you are now", bn: "এখন আপনি কোন পর্যায়ে" }), !family && !familyFailed ? <span className="acct-empty-value">{t({ en: "Loading…", bn: "আনা হচ্ছে…" })}</span> : careStage ? t(careStage.label) : notAdded)}
               {isSupporter && fact(UserRound, t({ en: "How you support", bn: "আপনি কীভাবে সহায়তা করেন" }), supporterType ? t(supporterType.label) : notAdded)}
               {account.provider && fact(Stethoscope, t({ en: "Qualification and specialty", bn: "যোগ্যতা ও বিশেষত্ব" }), [d.qualification, d.specialty].filter(Boolean).join(" · ") || notAdded)}
               {account.provider && fact(MapPin, t({ en: "Service area", bn: "সেবার এলাকা" }), d.serviceArea || notAdded)}
