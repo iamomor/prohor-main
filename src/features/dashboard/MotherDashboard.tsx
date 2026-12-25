@@ -27,7 +27,10 @@ import { accountJourney, accountDueDate } from "@/features/jibonrekha/account-jo
 import {
   deriveStageOn,
   type MotherhoodStageResult,
+  type StageSensitivity,
 } from "@/features/jibonrekha/motherhood-stage";
+import { motherhoodStageBadgeText } from "@/features/jibonrekha/use-motherhood-stage";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
 import {
   useCallback,
@@ -206,6 +209,7 @@ export function MotherDashboard({
   demoAccount: boolean;
 }) {
   const { t, language } = useLanguage();
+  const { lifeStage } = useWallet();
   const [records, setRecords] = useState<Load<Records>>(() =>
     lastRecords ? { state: "ready", data: lastRecords } : { state: "loading" },
   );
@@ -293,6 +297,40 @@ export function MotherDashboard({
           })),
         }, { preferredPregnancyId: pregnancy?.id ?? null })
       : null;
+  // Greeting stage badge: same records already fetched above (no extra
+  // fetch), with her own Adapt wallet sensitivity mode applied so an
+  // after-loss / baby-in-hospital setting suppresses the badge. The
+  // JourneyCard derivation above is unchanged.
+  const stageSensitivity: StageSensitivity | null =
+    lifeStage === "after_loss" || lifeStage === "baby_in_hospital"
+      ? lifeStage
+      : null;
+  const stageBadge =
+    records.state === "ready" && today !== null
+      ? motherhoodStageBadgeText(
+          deriveStageOn(
+            new Date(today).toISOString().slice(0, 10),
+            {
+              pregnancies: records.data.pregnancies.map((item) => ({
+                id: item.id,
+                estimated_due_date: item.estimated_due_date ?? null,
+                last_menstrual_period_date:
+                  item.last_menstrual_period_date ?? null,
+              })),
+              babies: records.data.babies.map((baby) => ({
+                id: baby.id,
+                pregnancy_id: baby.pregnancy_id ?? null,
+                birth_date: baby.birth_date ?? null,
+              })),
+            },
+            {
+              preferredPregnancyId: pregnancy?.id ?? null,
+              sensitivity: stageSensitivity,
+            },
+          ),
+          language,
+        )
+      : null;
   const latestBirth =
     records.state === "ready" && today !== null
       ? records.data.babies
@@ -340,9 +378,16 @@ export function MotherDashboard({
       {/* ════ Main column ════ */}
       <div className="grid min-w-0 gap-6">
         {/* The sidebar owns the account card, so Home only greets. */}
-        <h1 className="font-display text-xl font-normal leading-tight text-pro-text sm:text-2xl">
-          {t(greeting)}{name ? `, ${name}` : ""}
-        </h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="min-w-0 font-display text-xl font-normal leading-tight text-pro-text sm:text-2xl">
+            {t(greeting)}{name ? `, ${name}` : ""}
+          </h1>
+          {stageBadge && (
+            // Chip class copied verbatim from the shell module pill
+            // (AuthShell.tsx) — this file has no text chip of its own.
+            <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">{stageBadge}</span>
+          )}
+        </div>
 
         <JourneyCard
           records={records}

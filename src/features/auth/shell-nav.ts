@@ -8,6 +8,8 @@
  * the `provider` workspace role (providerKinds doctor/chw), so they share
  * this nav. Pure data so unit tests can assert the role filtering.
  */
+import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
+
 export type ShellRole = "mother" | "provider" | "supporter" | "member";
 
 export type ShellNavItem = {
@@ -191,6 +193,41 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
 
 export function shellNavFor(role: ShellRole): ShellNav {
   return SHELL_NAV[role];
+}
+
+/**
+ * Stage-aware mother nav: after a recorded birth (postpartum recovery /
+ * early motherhood) the Jibonrekha entry reads "My journey / আমার যাত্রা"
+ * instead of "My pregnancy / আমার গর্ভাবস্থা" — the destination holds her own
+ * recovery record alongside the baby's, so it is not labelled as the baby's
+ * alone (existing copy already says "Your journey after birth /
+ * জন্মের পরের যাত্রা"). Same href, icon and order; label text only. The
+ * mobile entry already reads "Journey / সফর" at every stage, so it is
+ * unchanged. Every other role, and a mother with no derived stage (or a
+ * suppressed one), gets the exact static nav above.
+ */
+export function shellNavForStage(
+  role: ShellRole,
+  stage: MotherhoodStage | null,
+): ShellNav {
+  const nav = SHELL_NAV[role];
+  if (
+    role !== "mother" ||
+    (stage !== "postpartum_recovery" && stage !== "early_motherhood")
+  ) {
+    return nav;
+  }
+  return {
+    ...nav,
+    sections: nav.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) =>
+        item.href === "/app/jibonrekha"
+          ? { ...item, en: "My journey", bn: "আমার যাত্রা" }
+          : item,
+      ),
+    })),
+  };
 }
 
 /** All sidebar destinations for a role (for titles / tests). */
