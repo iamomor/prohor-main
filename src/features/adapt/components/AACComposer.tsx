@@ -41,7 +41,6 @@ import {
   type AACCategory,
 } from "../lib/aac-phrases";
 import { aacDraftStorageKey, dispatchAacInsert } from "../lib/aac-events";
-import { AacPictogram } from "./AacPictogram";
 
 export type AACComposerProps = {
   /** Custom label for the insert action button */
@@ -492,93 +491,22 @@ export function AACComposer({
 
 
   if (adaptBoard) {
+    // Prototype: board chrome follows the page language; only the
+    // picture tiles / sentence follow the sentence-language toggle.
+    const chromeBn = prefs.language !== "en";
+    const chromeLang = chromeBn ? "bn" : "en";
     return (
       <section className="blk" aria-labelledby={`${composerId}-aac-title`}>
-        <h2 id={`${composerId}-aac-title`} className="sr-only" lang={language}>{bn ? "কথা বলার বোর্ড" : "Talking board"}</h2>
-        <div className="aac-strip" data-aac="sentence">
-          <div style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
-            <b lang={language}>{bn ? "কথা বলার বোর্ড" : "Talking board"}</b>
-            <div className="seg" role="group" aria-label={language === "bn" ? "বাক্যের ভাষা" : "Sentence language"}>
-              {(["bn", "en"] as const).map((code) => (
-                <button key={code} type="button" lang={code} role="radio" aria-checked={language === code}
-                  onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }}>
-                  {code === "bn" ? "বাংলা" : "English"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="sub" lang={language} style={{ marginTop: "0.25rem" }}>
-            {bn ? "ছবি ও বাক্য দিয়ে কথা বলুন। ছবিতে চাপ দিলে বাক্য তৈরি হবে; পাঠানোর আগে দেখে নিতে পারবেন।" : "Picture and sentence board. Tap pictures to build a sentence; you can review it before anything is sent."}
-          </p>
-          {selected.length > 0 ? (
-            <div className="chips" aria-label={bn ? "বাছাই করা ছবি, ক্রমানুসারে" : "Picked pictures, in order"}>
-              {selected.map((item, index) => (
-                <span key={`${item.id}-${index}`} className="chip2">
-                  <span aria-hidden="true">{index + 1}. </span>
-                  <span lang={language}>{bn ? item.labelBn : item.labelEn}</span>
-                  <button type="button" onClick={() => moveItem(index, "earlier")} disabled={index === 0}
-                    aria-label={bn ? `${item.labelBn} আগে নিন` : `Move ${item.labelEn} earlier`}>‹</button>
-                  <button type="button" onClick={() => moveItem(index, "later")} disabled={index === selected.length - 1}
-                    aria-label={bn ? `${item.labelBn} পরে নিন` : `Move ${item.labelEn} later`}>›</button>
-                  <button type="button" onClick={() => removeItem(index)}
-                    aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`}>×</button>
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <label className="sr-only" htmlFor={textareaId} lang={language}>{bn ? "আপনার বাক্য" : "Your sentence"}</label>
-          <textarea
-            id={textareaId}
-            rows={2}
-            value={currentMessageText}
-            aria-describedby={`${textareaId}-hint`}
-            placeholder={bn ? "একটি ছবিতে চাপ দিয়ে শুরু করুন।" : "Tap a picture to start your sentence."}
-            className="placeholder:opacity-100"
-            onChange={(e) => { setIsCustomEdited(true); setCustomText(e.target.value); }}
-          />
-          <p id={`${textareaId}-hint`} className="devonly" lang={language}>
-            {customStale
-              ? (bn ? "ছবি বদলেছে, কিন্তু আপনার লেখা বাক্যটি আগের মতোই আছে। ঠিক যেমন লিখেছেন তেমনই যাবে, অথবা ছবির বাক্য ফিরিয়ে আনুন।" : "The pictures changed, but your edited sentence stayed as it was. It will be added exactly as written, or use the picture wording again.")
-              : isCustomEdited
-              ? (bn ? "আপনি বাক্যটি বদলেছেন। ঠিক যেমন লিখেছেন তেমনই যাবে।" : "You changed this sentence. It will be added exactly as written.")
-              : (bn ? "পাঠানোর আগে শব্দ বদলাতে পারেন।" : "You can change the words before adding them.")}
-            {isCustomEdited && (
-              <> <button type="button" className="btn plain" onClick={handleResetToPhrase} lang={language}>
-                {bn ? "ছবির বাক্য ফিরিয়ে আনুন" : "Use the picture wording again"}
-              </button></>
-            )}
-          </p>
-          {selected.some((item) => item.dangerSign) && (
-            <p role="note" className="danger-note" lang={language}>
-              {bn
-                ? "এটি জরুরি লক্ষণ হতে পারে। এখনই ৯৯৯ নম্বরে কল করুন বা কাছের জরুরি সেবায় যান। প্রশ্ন পাঠানোর জন্য অপেক্ষা করবেন না। (এই শব্দচয়ন চিকিৎসক-পর্যালোচনার অপেক্ষায়।)"
-                : "This may be an urgent sign. Call 999 or go to the nearest emergency care now; do not wait for an answer here. (This wording is pending clinician review.)"}
-            </p>
-          )}
-          <div style={{ display: "flex", gap: "0.625rem", flexWrap: "wrap", marginTop: "0.625rem" }}>
-            <button type="button" className="btn" onClick={handleInsert} disabled={!currentMessageText.trim() || currentMessageText.trim() === insertedText} lang={language}>
-              {targetLabel ?? (bn ? "বার্তার জন্য রাখুন" : "Keep for Barta")}
+        <h2 id={`${composerId}-aac-title`} lang={chromeLang}>{chromeBn ? "কথা বলার বোর্ড" : "Talking board"}</h2>
+        <div className="aac-lang" role="group" aria-label={chromeBn ? "বাক্যের ভাষা" : "Sentence language"}>
+          {(["bn", "en"] as const).map((code) => (
+            <button key={code} type="button" lang={code} role="radio" aria-checked={language === code}
+              onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }}>
+              {code === "bn" ? "বাংলা" : "English"}
             </button>
-            {currentMessageText && (
-              <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={bn ? "পড়ে শুনুন" : "Listen aloud"} />
-            )}
-            <button type="button" className="btn plain" onClick={handleUndo} disabled={undoStack.length === 0}
-              aria-label={bn ? "শেষ পরিবর্তন ফেরান" : "Undo last selection change"} lang={language}>
-              {bn ? "শেষটা ফেরান" : "Undo"}
-            </button>
-            <button type="button" className="btn plain" onClick={handleClearAll} disabled={selected.length === 0 && !customText}
-              aria-label={bn ? "সব বাছাই মুছুন" : "Clear all selected items"} lang={language}>
-              {bn ? "সব মুছুন" : "Clear all"}
-            </button>
-          </div>
-          <p className="devonly" lang={language}>
-            {bn
-              ? "এটি এই ট্যাবেই থাকে, বার্তায় বসিয়ে দেখে নিতে পারবেন। নিজে থেকে কখনো পাঠানো হয় না।"
-              : "This stays in this tab; you can review it in Barta. It is never sent by itself."}
-          </p>
+          ))}
         </div>
-
-        <div role="tablist" aria-label={bn ? "ছবির দল" : "Picture groups"} onKeyDown={onTabKeyDown} className="aac-tabs">
+        <div role="tablist" aria-label={chromeBn ? "ছবির দল" : "Picture groups"} onKeyDown={onTabKeyDown} className="aac-tabs">
           {catalog.map((cat) => {
             const isActive = cat.id === activeCategory;
             return (
@@ -592,12 +520,11 @@ export function AACComposer({
                 aria-controls={`${composerId}-panel-${cat.id}`}
                 onClick={() => { setActiveCategory(cat.id); setAnnouncement(""); }}
               >
-                <span lang={language}>{bn ? cat.labelBn : cat.labelEn}</span>
+                <span lang={chromeLang}>{chromeBn ? cat.labelBn : cat.labelEn} ({cat.items.length})</span>
               </button>
             );
           })}
         </div>
-        <p className="sub" style={{ marginTop: "0.5rem" }} lang={language}>{bn ? activeCatalog.descriptionBn : activeCatalog.descriptionEn}</p>
         <div
           role="tabpanel"
           id={`${composerId}-panel-${activeCategory}`}
@@ -618,8 +545,8 @@ export function AACComposer({
                 onClick={() => toggleItem(item)}
               >
                 {isSelected && <span className="ord" aria-hidden="true">{order}</span>}
-                <AacPictogram id={item.id} />
-                <b lang={language}>{bn ? item.labelBn : item.labelEn}</b>
+                <span className="aac-emoji" aria-hidden="true">{item.emoji}</span>
+                <span lang={language}>{bn ? item.labelBn : item.labelEn}</span>
               </button>
             );
           })}
@@ -627,7 +554,70 @@ export function AACComposer({
         <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
           {bn ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}
         </p>
-        <span className="inline-flex flex-wrap items-center gap-2"><InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />{undoStack.length > 0 && announcement && <button type="button" onClick={handleUndo} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}</span>
+        {selected.length > 0 && (
+          <>
+            <b lang={chromeLang}>{chromeBn ? "বেছে নেওয়া বাক্যাংশ" : "Chosen phrases"}</b>
+            <div className="chips" aria-label={chromeBn ? "বাছাই করা ছবি, ক্রমানুসারে" : "Picked pictures, in order"}>
+              {selected.map((item, index) => (
+                <span key={`${item.id}-${index}`} className="chip2">
+                  <button type="button" onClick={() => moveItem(index, "earlier")} disabled={index === 0}
+                    aria-label={bn ? `${item.labelBn} আগে নিন` : `Move ${item.labelEn} earlier`}>←</button>
+                  <span lang={language}>{bn ? item.labelBn : item.labelEn}</span>
+                  <button type="button" onClick={() => moveItem(index, "later")} disabled={index === selected.length - 1}
+                    aria-label={bn ? `${item.labelBn} পরে নিন` : `Move ${item.labelEn} later`}>→</button>
+                  <button type="button" onClick={() => removeItem(index)}
+                    aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`}>✕</button>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+        <div data-aac="sentence">
+          <label className="f" htmlFor={textareaId} lang={chromeLang}>
+            {chromeBn ? "আপনার বাক্য (বদলাতে পারেন)" : "Your sentence (you can edit it)"}
+          </label>
+          <textarea
+            id={textareaId}
+            value={currentMessageText}
+            aria-describedby={`${textareaId}-hint`}
+            placeholder={chromeBn ? "শুরু করতে ছবিতে চাপ দিন" : "Tap a picture to start"}
+            className="placeholder:opacity-100"
+            onChange={(e) => { setIsCustomEdited(true); setCustomText(e.target.value); }}
+          />
+          <p id={`${textareaId}-hint`} className="devonly" lang={chromeLang}>
+            {customStale
+              ? (chromeBn ? "ছবি বদলেছে, কিন্তু আপনার লেখা বাক্যটি আগের মতোই আছে। ঠিক যেমন লিখেছেন তেমনই যাবে, অথবা ছবির বাক্য ফিরিয়ে আনুন।" : "The pictures changed, but your edited sentence stayed as it was. It will be added exactly as written, or use the picture wording again.")
+              : isCustomEdited
+              ? (chromeBn ? "আপনি বাক্যটি বদলেছেন। ঠিক যেমন লিখেছেন তেমনই যাবে।" : "You changed this sentence. It will be added exactly as written.")
+              : (chromeBn ? "এটি এই ট্যাবেই থাকে, বার্তায় বসিয়ে দেখে নিতে পারবেন। নিজে থেকে কখনো পাঠানো হয় না।" : "This stays in this tab; you can review it in Barta. It is never sent by itself.")}
+          </p>
+          {selected.some((item) => item.dangerSign) && (
+            <div className="warn" role="alert" lang={chromeLang}>
+              <b>{chromeBn ? "এটি জরুরি হতে পারে। বার্তা পাঠানোর অপেক্ষা করবেন না।" : "This may be urgent. Do not wait to send a message."}</b>
+              <a className="btn" href="tel:999">{chromeBn ? "৯৯৯-এ কল করুন" : "Call 999"}</a>
+            </div>
+          )}
+          <div className="acts">
+            <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={chromeBn ? "জোরে শুনুন" : "Listen aloud"} />
+            <button type="button" className="btn" onClick={handleInsert} disabled={!currentMessageText.trim() || currentMessageText.trim() === insertedText} lang={chromeLang}>
+              {targetLabel ?? (chromeBn ? "বার্তার জন্য রাখুন" : "Keep for Barta")}
+            </button>
+            <button type="button" className="btn ghost" onClick={handleUndo} disabled={undoStack.length === 0}
+              aria-label={chromeBn ? "শেষ পরিবর্তন ফেরান" : "Undo last selection change"} lang={chromeLang}>
+              {chromeBn ? "ফিরিয়ে আনুন" : "Undo"}
+            </button>
+            <button type="button" className="btn ghost" onClick={handleClearAll} disabled={selected.length === 0 && !customText}
+              aria-label={chromeBn ? "সব বাছাই মুছুন" : "Clear all selected items"} lang={chromeLang}>
+              {chromeBn ? "সব মুছুন" : "Clear all"}
+            </button>
+            {isCustomEdited && (
+              <button type="button" className="btn ghost" onClick={handleResetToPhrase} lang={language}>
+                {chromeBn ? "ছবির বাক্য ফিরিয়ে আনুন" : "Use picture wording"}
+              </button>
+            )}
+          </div>
+        </div>
+        <span className="inline-flex flex-wrap items-center gap-2"><InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />{undoStack.length > 0 && announcement && <button type="button" onClick={handleUndo} className={link}><Undo2 size={16} aria-hidden="true" />{chromeBn ? "ফিরিয়ে আনুন" : "Undo"}</button>}</span>
       </section>
     );
   }

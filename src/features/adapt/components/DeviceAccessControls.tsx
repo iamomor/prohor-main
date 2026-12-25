@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
+import { AdaptSeg, AdaptSwitch } from "./AdaptControls";
 
 /**
  * Device-only Adapt choices (PDF: surfaces system/solid, targets
@@ -10,13 +11,73 @@ import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
  * the earlier checkbox/switch UI migrate unchanged: surfaces "solid" and
  * largeControls true keep meaning the same thing.
  */
-export function DeviceAccessControls() {
+export function DeviceAccessControls({ adapt = false }: { adapt?: boolean } = {}) {
   const { prefs, updatePref } = useAdaptPreferences();
   const { language, t } = useLanguage();
   const [message, setMessage] = useState<{ text: string } | null>(null);
   const say = (en: string, bn: string) => setMessage({ text: t({ en, bn }) });
   const selectClass =
     "min-h-11 w-full rounded-control border border-pro-control-border bg-pro-bg px-2";
+  if (adapt) {
+    return (
+      <div lang={language}>
+        <AdaptSwitch
+          checked={prefs.surfaces === "solid"}
+          label={t({ en: "Solid backgrounds", bn: "অস্বচ্ছ পটভূমি" })}
+          help={t({ en: "No see-through or blurred panels.", bn: "স্বচ্ছ বা ঝাপসা প্যানেল নয়।" })}
+          deviceOnly
+          onToggle={(solid) => {
+            updatePref("surfaces", solid ? "solid" : "system");
+            say(
+              solid ? "Solid backgrounds turned on." : "Backgrounds now follow your device.",
+              solid ? "অস্বচ্ছ পটভূমি চালু করা হয়েছে।" : "পটভূমি এখন ডিভাইস অনুযায়ী হবে।",
+            );
+          }}
+        />
+        <AdaptSwitch
+          checked={prefs.highlightControl === true}
+          label={t({ en: "Highlight current control", bn: "বর্তমান বোতাম বা ঘর চিহ্নিত করুন" })}
+          help={t({ en: "A fixed, clear outline where you are.", bn: "আপনি যেখানে আছেন, সেখানে নির্দিষ্ট স্পষ্ট দাগ।" })}
+          deviceOnly
+          onToggle={(next) => {
+            updatePref("highlightControl", next);
+            say(
+              next ? "Highlight current control turned on." : "Highlight current control turned off.",
+              next ? "বর্তমান বোতাম বা ঘর চিহ্নিত করা চালু করা হয়েছে।" : "বর্তমান বোতাম বা ঘর চিহ্নিত করা বন্ধ করা হয়েছে।",
+            );
+          }}
+        />
+        <AdaptSeg
+          value={String(prefs.feedbackSeconds ?? 0)}
+          label={t({ en: "Routine confirmations", bn: "সাধারণ বার্তা" })}
+          options={[
+            { value: "0", label: t({ en: "Keep visible", bn: "দেখাতে থাকুন" }) },
+            { value: "10", label: t({ en: "10 seconds", bn: "১০ সেকেন্ড" }) },
+            { value: "30", label: t({ en: "30 seconds", bn: "৩০ সেকেন্ড" }) },
+          ]}
+          onChange={(value) => {
+            const seconds = value === "10" ? 10 : value === "30" ? 30 : 0;
+            updatePref("feedbackSeconds", seconds);
+            say(
+              seconds === 0
+                ? "Routine messages will stay visible until you dismiss them."
+                : `Routine messages will hide after ${seconds} seconds.`,
+              seconds === 0
+                ? "সাধারণ বার্তা আপনি না সরানো পর্যন্ত দেখা যাবে।"
+                : `সাধারণ বার্তা ${seconds === 10 ? "১০" : "৩০"} সেকেন্ড পরে লুকাবে।`,
+            );
+          }}
+        />
+        <p lang={language}>
+          {t({
+            en: "Warnings, consent, failures and required actions never disappear by themselves.",
+            bn: "সতর্কতা, সম্মতি, ব্যর্থতা ও জরুরি করণীয় নিজে থেকে কখনো হারিয়ে যায় না।",
+          })}
+        </p>
+        <PreferenceConfirmation message={message} className="font-semibold text-pro-primary" />
+      </div>
+    );
+  }
   return (
     <fieldset className="grid min-w-0 gap-3 rounded-field border border-pro-border p-3" lang={language}>
       <legend className="px-1 font-semibold">{t({ en: "On this device", bn: "এই ডিভাইসে" })}</legend>

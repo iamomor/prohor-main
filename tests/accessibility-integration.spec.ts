@@ -93,7 +93,7 @@ async function changePreferences(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.textScale)).toBe("extra-large");
 }
 const DRAFTS = [
-  { module: "Adapt (visit card)", path: "/accessibility", field: (p: Page) => p.locator('input[name="name"]'), value: "Rina Akter", setup: async (p: Page) => { await p.getByRole("tab", { name: /My info & card/ }).click(); } },
+  { module: "Adapt (visit card)", path: "/accessibility", field: (p: Page) => p.locator('input[name="name"]'), value: "Rina Akter", setup: async (p: Page) => { await p.getByRole("tab", { name: /My info & card/ }).click(); await p.getByText(/Add names and a note|নাম ও একটি নোট/).click(); } },
   { module: "Barta", path: "/ask", field: (p: Page) => p.locator("#barta-question"), value: "How much water should I drink?" },
   { module: "Jibonrekha", path: "/demo/jibonrekha/records", field: (p: Page) => p.getByLabel(/মান বা লেখা/), value: "58.5" },
   { module: "Poth", path: "/poth", field: (p: Page) => p.locator('input[type="search"]'), value: "Mohammadpur" },

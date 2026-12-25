@@ -31,19 +31,25 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
   }
   const note = adapt ? "devonly" : "pro-access-account-note";
   const status = adapt ? "status-line" : "pro-access-account-status";
-  const btn = adapt ? "btn plain" : "pro-access-btn";
+  const btn = adapt ? "btn ghost" : "pro-access-btn";
   const btnPrimary = adapt ? "btn" : "pro-access-btn pro-access-btn-primary";
   const Heading = adapt ? "h2" : "h3";
   return (
+    <>
     <section aria-labelledby={id} lang={language} className={adapt ? "blk account-zone" : undefined}>
       <Heading id={id} style={adapt ? undefined : { margin: "0 0 0.35rem", fontSize: "1.05rem" }}>
-        {t({ bn: "অ্যাকাউন্টের পছন্দ", en: "Account preferences" })}
+        {adapt ? t({ bn: "আপনার অ্যাকাউন্ট", en: "Your account" }) : t({ bn: "অ্যাকাউন্টের পছন্দ", en: "Account preferences" })}
       </Heading>
-      <p className={adapt ? "sub" : note}>
-        {t({
-          bn: "যা বদলাবেন, এই ডিভাইসে সঙ্গে সঙ্গে কাজ করবে। অ্যাকাউন্টে রাখতে চাইলে নিজে সেভ করতে হবে, যাতে অন্য ফোনেও একই পছন্দ পান।",
-          en: "Changes work on this device right away. Saving to your account is your choice, so the same choices follow you to another phone.",
-        })}
+      <p className={adapt ? undefined : note}>
+        {adapt
+          ? t({
+              bn: "বদল এই ডিভাইসে আগেই কাজ করছে। সেভ করা আপনার পছন্দ। সাইন আউট থাকলে আগে সাইন ইন করুন।",
+              en: "Changes already work on this device. Saving is your choice. Signed out: sign in first.",
+            })
+          : t({
+              bn: "যা বদলাবেন, এই ডিভাইসে সঙ্গে সঙ্গে কাজ করবে। অ্যাকাউন্টে রাখতে চাইলে নিজে সেভ করতে হবে, যাতে অন্য ফোনেও একই পছন্দ পান।",
+              en: "Changes work on this device right away. Saving to your account is your choice, so the same choices follow you to another phone.",
+            })}
       </p>
       {(!accessPreferencesAreDurable() || !readingPreferencesAreDurable()) && (
         <p className={status} role="status">
@@ -97,18 +103,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
           })}
         </Link>
       ) : null}
-      {adapt ? (
-        <div className="sync-where">
-          <div>
-            <h3><svg className="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 8.6 4.5 4.5 0 0 0 7 18Z"/></svg> {t({ bn: "অ্যাকাউন্টে থাকে", en: "Kept in your account" })}</h3>
-            <p>{t({ bn: "থিম, লেখার আকার, স্পষ্টতা, ভাষা, শোনা ও বাকি মূল পছন্দ — অন্য ফোনেও পাবেন।", en: "Theme, text size, contrast, language, listening and the other main choices — on another phone too." })}</p>
-          </div>
-          <div>
-            <h3><svg className="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg> {t({ bn: "শুধু এই ডিভাইসে", en: "Only on this device" })}</h3>
-            <p>{t({ bn: "সংক্ষিপ্ত বিন্যাস, অক্ষরের ধরন, ডিভাইস অনুযায়ী স্পষ্টতা, শব্দ বন্ধ আর আমার-দরকারের পছন্দ।", en: "Compact layout, typeface, follow-device contrast, keep sounds off and my-needs choices." })}</p>
-          </div>
-        </div>
-      ) : (
+      {!adapt && (
         <p className={note}>
           {t({
             bn: "কিছু পছন্দ শুধু এই ডিভাইসেই থাকে — সংক্ষিপ্ত বিন্যাস, বাড়তি সাজসজ্জা কমানো, অক্ষরের ধরন, ডিভাইস অনুযায়ী স্পষ্টতা, শব্দ বন্ধ রাখা আর আমার-দরকারের পছন্দ। বাকিগুলো অ্যাকাউন্টে রাখা যায়।",
@@ -132,7 +127,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
             disabled={busy || !state.etag}
             onClick={() => setReview(true)}
           >
-            {adapt && <span aria-hidden="true">✓ </span>}{t({ bn: "পার্থক্য দেখে সেভ করুন", en: "Review and save" })}
+            {t({ bn: "পার্থক্য দেখে সেভ করুন", en: "Review and save" })}
           </button>
         )}
         <button
@@ -143,7 +138,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
             void refresh();
           }}
         >
-          {adapt && <span aria-hidden="true">↻ </span>}{t({ bn: "অ্যাকাউন্ট আবার যাচাই করুন", en: "Check account again" })}
+          {t({ bn: "অ্যাকাউন্ট আবার যাচাই করুন", en: "Check account again" })}
         </button>
         {state.account && hasDiff && !state.syncOff && (
           <button
@@ -152,22 +147,22 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
             disabled={busy || !state.etag}
             onClick={() => { applySaved(); }}
           >
-            {adapt && <span aria-hidden="true">↓ </span>}{t({ bn: "অ্যাকাউন্টের পছন্দ নিন", en: "Use account choices" })}
+            {t({ bn: "অ্যাকাউন্টের পছন্দ নিন", en: "Use account choices" })}
           </button>
         )}
         {state.syncOff && (
           <button type="button" className={btn} onClick={enable}>
             {t({
-              bn: "অ্যাকাউন্টে রাখা আবার চালু করুন",
-              en: "Turn account saving back on",
+              bn: "সেভ করা আবার চালু করুন",
+              en: "Turn saving back on",
             })}
           </button>
         )}
         {state.enabled && !state.syncOff && (
           <button type="button" className={btn} onClick={disable}>
             {t({
-              bn: "এই ডিভাইসে অ্যাকাউন্টে রাখা বন্ধ করুন",
-              en: "Turn off account saving on this device",
+              bn: "অ্যাকাউন্টে সেভ বন্ধ করুন",
+              en: "Turn off account saving",
             })}
           </button>
         )}
@@ -185,5 +180,23 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
         />
       )}
     </section>
+
+      {adapt && (
+        <section className="blk" aria-labelledby={`${id}-where`} lang={language}>
+          <h2 id={`${id}-where`}>{t({ bn: "কোথায় কী থাকে", en: "What goes where" })}</h2>
+          <div className="sync-where">
+          <div>
+            <h3><svg className="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 8.6 4.5 4.5 0 0 0 7 18Z"/></svg> {t({ bn: "অ্যাকাউন্টে রাখা যায়", en: "Can be kept in your account" })}</h3>
+            <p>{t({ bn: "রং, লেখার আকার, কনট্রাস্ট (বেছে থাকলে), ভাষা, নড়াচড়া, কথা বলার ধরন, শোনার বোতাম, লেখার ফাঁক, প্রশস্ত বিন্যাস।", en: "Colour, text size, contrast (if you chose one), language, motion, talking method, Listen buttons, text spacing, spacious layout." })}</p>
+          </div>
+          <div>
+            <h3><svg className="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg> {t({ bn: "এই ডিভাইসেই থাকে", en: "Stays on this device" })}</h3>
+            <p>{t({ bn: "সংক্ষিপ্ত বিন্যাস, অক্ষরের ধরন, ডিভাইস অনুযায়ী কনট্রাস্ট, মনোযোগী দৃশ্য, শব্দ, পটভূমি, বোতাম, চিহ্নিতকরণ, বার্তা, এআই তথ্য।", en: "Compact layout, typeface, follow-device contrast, focused view, sounds, backgrounds, buttons, highlight, confirmations, AI information." })}</p>
+          </div>
+        </div>
+          <p>{t({ bn: "এই ফোনে সেটিংস রাখা না গেলে অ্যাপ বন্ধ করা পর্যন্ত কাজ করবে, আর বার্তায় জানানো হবে।", en: "If this phone cannot store settings, they work until you close the app and a message says so." })}</p>
+        </section>
+      )}
+    </>
   );
 }

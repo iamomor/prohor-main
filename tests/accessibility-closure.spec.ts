@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Adapt PDF closure checks: device selects, dismissible routine
+ * Adapt PDF closure checks: device switches, dismissible routine
  * confirmations, urgent target size, Bangla labels unclipped, chapter
  * counter accuracy, width matrix, preference combinations, old-record
  * migration and storage denial. Human/hardware validation lives in
@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
  */
 test.describe.configure({ timeout: 90_000 });
 
-test("device selects, specific confirmations and dismiss", async ({ page }) => {
+test("device switches, specific confirmations and dismiss", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       "prohor-access-preferences-v1",
@@ -18,20 +18,20 @@ test("device selects, specific confirmations and dismiss", async ({ page }) => {
   });
   await page.goto("/accessibility");
   const root = page.locator("html");
-  // Old checkbox/switch values migrate into the selects unchanged.
-  await page.getByRole("tab", { name: /Move around/ }).click();
-  await expect(page.getByLabel("Backgrounds", { exact: true })).toHaveValue("solid");
-  await expect(page.getByLabel("Touch target size")).toHaveValue("large");
+  // Old stored values show as the prototype switches unchanged.
+  await page.getByRole("tab", { name: /Move & touch/ }).click();
+  await expect(page.getByRole("switch", { name: "Solid backgrounds" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("switch", { name: "Larger buttons" })).toHaveAttribute("aria-checked", "true");
   await expect(root).toHaveAttribute("data-surfaces", "solid");
   await expect(root).toHaveAttribute("data-large-controls", "true");
 
-  await page.getByLabel("Backgrounds", { exact: true }).selectOption("system");
+  await page.getByRole("switch", { name: "Solid backgrounds" }).click();
   const status = page.getByRole("status").filter({ hasText: "Backgrounds now follow your device." });
   await expect(status).toBeVisible();
   await page.getByRole("button", { name: "Dismiss" }).first().click();
   await expect(status).toHaveCount(0);
 
-  await page.getByRole("checkbox", { name: "Highlight current control" }).check();
+  await page.getByRole("switch", { name: "Highlight current control" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Highlight current control turned on." }),
   ).toBeVisible();
@@ -49,9 +49,10 @@ test("urgent help is large by default and Bangla labels are whole", async ({ pag
   if (await urgent.count()) {
     expect((await urgent.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(56);
   }
-  // Chapter counter names the selected chapter, not the visited count.
+  // Chapter card names the selected chapter with its number.
   await page.getByRole("tab").nth(1).click();
-  await expect(page.locator(".rail-count")).toContainText("২/৬");
+  await expect(page.getByRole("tab").nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab").nth(1)).toContainText("2.");
   await page.goto("/");
   await expect(page.getByRole("button", { name: /বাংলা/ }).first()).toContainText("বাংলা");
 });
@@ -108,8 +109,8 @@ test("storage denial and offline reload keep session controls working", async ({
     };
   });
   await page.goto("/accessibility");
-  await page.getByRole("tab", { name: /Move around|চলাফেরা/ }).click();
-  await page.getByLabel(/Backgrounds|পটভূমি/).selectOption("solid");
+  await page.getByRole("tab", { name: /Move & touch|চলাফেরা/ }).click();
+  await page.getByRole("switch", { name: /Solid backgrounds|অস্বচ্ছ পটভূমি/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-surfaces", "solid");
 
   await context.setOffline(true);

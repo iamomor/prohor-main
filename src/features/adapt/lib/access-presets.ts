@@ -19,20 +19,20 @@ export const ACCESS_PRESETS: AccessPreset[] = [
   {
     id: "large-clear",
     patch: { textScale: "extra-large", highContrast: true, layoutDensity: "spacious" },
-    en: { name: "Large and clear", hint: "Bigger text, stronger contrast and more space." },
-    bn: { name: "বড় ও স্পষ্ট", hint: "বড় লেখা, বেশি কনট্রাস্ট ও বেশি ফাঁকা জায়গা।" },
+    en: { name: "Large and clear", hint: "Extra large text, stronger contrast, more space" },
+    bn: { name: "বড় ও স্পষ্ট", hint: "আরও বড় লেখা, বেশি কনট্রাস্ট, বেশি ফাঁক" },
   },
   {
     id: "calm-simple",
     patch: { reducedMotion: true, focusedView: true },
-    en: { name: "Calm and simple", hint: "Less movement and fewer decorations." },
-    bn: { name: "শান্ত ও সহজ", hint: "কম নড়াচড়া, কম সাজসজ্জা।" },
+    en: { name: "Calm and simple", hint: "Less movement and decoration. Colour and language stay." },
+    bn: { name: "শান্ত ও সহজ", hint: "কম নড়াচড়া ও সাজসজ্জা। রং ও ভাষা একই থাকবে।" },
   },
   {
     id: "pictures-text",
     patch: { communication: "aac", readAloud: true },
-    en: { name: "Pictures and listening", hint: "Picture symbols to ask, and Listen buttons on answers." },
-    bn: { name: "ছবি ও শোনা", hint: "ছবি-চিহ্ন দিয়ে প্রশ্ন, উত্তরে শোনার বোতাম।" },
+    en: { name: "Pictures and listening", hint: "Picture board to ask, Listen buttons. Nothing plays or sends by itself." },
+    bn: { name: "ছবি ও শোনা", hint: "ছবির বোর্ডে প্রশ্ন, শোনার বোতাম। নিজে থেকে কিছু বাজে বা পাঠানো হয় না।" },
   },
 ];
 
