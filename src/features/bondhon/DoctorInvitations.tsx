@@ -30,6 +30,8 @@ export function DoctorInvitations({ account, onContinue }: { account: string; on
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
   const [selection, setSelection] = useState<{ row: DoctorInvitation; action: "continue" | "revoke" }>();
+  const [genericNotice, setGenericNotice] = useState("");
+  const genericInput = useRef<HTMLInputElement>(null);
   const active = useRef(false);
   const loadSequence = useRef(0);
   const lock = useRef(false);
@@ -106,6 +108,18 @@ export function DoctorInvitations({ account, onContinue }: { account: string; on
     }
   }
 
+  const genericLink = typeof window === "undefined" ? "/doctor-invite" : `${window.location.origin}/doctor-invite`;
+  async function copyGeneric() {
+    try {
+      await navigator.clipboard.writeText(genericLink);
+      setGenericNotice(t(words("Generic doctor link copied. Share it yourself — nothing was sent automatically.", "সাধারণ চিকিৎসক লিংক কপি হয়েছে। নিজে পাঠান — নিজে থেকে কিছু পাঠানো হয়নি।")));
+    } catch {
+      genericInput.current?.focus();
+      genericInput.current?.select();
+      setGenericNotice(t(words("Copy the selected generic link to share it yourself.", "নিজে পাঠাতে নির্বাচিত সাধারণ লিংকটি কপি করুন।")));
+    }
+  }
+
   const errorText = error === "creation_limit"
     ? t(words("You can create up to five invitations every 24 hours.", "২৪ ঘণ্টায় সর্বোচ্চ পাঁচটি আমন্ত্রণ তৈরি করা যায়।"))
     : error === "already_created"
@@ -119,7 +133,25 @@ export function DoctorInvitations({ account, onContinue }: { account: string; on
   return (
     <AppCard as="section" aria-labelledby="doctor-invitations" className="min-w-0 space-y-4">
       <h2 id="doctor-invitations" className="scroll-mt-32 text-xl font-semibold">{t(words("Invite your doctor", "আপনার চিকিৎসককে আমন্ত্রণ জানান"))}</h2>
-      <p>{t(words("Send a private link to a doctor you already know. This is free. You decide what to share after they accept and complete verification.", "পরিচিত চিকিৎসককে ব্যক্তিগত লিংক পাঠান। এটি বিনামূল্যে। তিনি আমন্ত্রণ গ্রহণ ও যাচাই সম্পন্ন করার পর কী শেয়ার করবেন, তা আপনি ঠিক করবেন।"))}</p>
+      <p>{t(words("Invite your own doctor, free and voluntarily. Copy the generic onboarding link and share it yourself — PROHOR does not send it, and the link contains no health data or personal token.", "নিজের চিকিৎসককে বিনামূল্যে ও স্বেচ্ছায় আমন্ত্রণ জানান। সাধারণ যোগদান লিংক কপি করে নিজে পাঠান — প্রহর নিজে পাঠায় না, আর লিংকে স্বাস্থ্যের তথ্য বা ব্যক্তিগত টোকেন থাকে না।"))}</p>
+      <div className="min-w-0 space-y-2 rounded-card border border-pro-border bg-pro-surface p-3">
+        <label htmlFor="generic-doctor-link" className="block font-semibold">{t(words("Generic doctor onboarding link", "চিকিৎসকের সাধারণ যোগদান লিংক"))}</label>
+        <input id="generic-doctor-link" ref={genericInput} dir="ltr" readOnly value={genericLink} autoComplete="off"
+          className="min-h-11 w-full min-w-0 rounded-card border border-pro-control-border bg-pro-elevated px-3 text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus"
+          onFocus={event => event.currentTarget.select()} />
+        <ol className="list-decimal space-y-1 ps-5">
+          <li>{t(words("Your doctor opens the link and applies through doctor onboarding.", "আপনার চিকিৎসক লিংক খুলে ডাক্তার হিসেবে যোগ দেওয়ার প্রক্রিয়ায় আবেদন করবেন।"))}</li>
+          <li>{t(words("While review is pending, the doctor stays hidden and cannot see any records.", "যাচাই বাকি থাকলে চিকিৎসক লুকানো থাকবেন এবং কোনো রেকর্ড দেখতে পাবেন না।"))}</li>
+          <li>{t(words("After approval, you choose the doctor here and give separate, scoped consent for selected records. Revoking consent stops access.", "অনুমোদনের পর এখানে চিকিৎসক বেছে নিয়ে নির্দিষ্ট রেকর্ডের জন্য আলাদা সম্মতি দেবেন। সম্মতি প্রত্যাহার করলে প্রবেশ বন্ধ হবে।"))}</li>
+        </ol>
+        <p>{t(words("Admin approval is not proof of clinical verification, and there is no guaranteed response or emergency coverage through this invitation. In an emergency, call 999.", "প্রশাসনিক অনুমোদন চিকিৎসাগত যাচাইয়ের প্রমাণ নয়, আর এই আমন্ত্রণে উত্তর বা জরুরি সেবা পাওয়ার নিশ্চয়তা নেই। জরুরি অবস্থায় ৯৯৯-এ কল করুন।"))}</p>
+        <div className="flex flex-wrap gap-2">
+          <AppButton onClick={() => void copyGeneric()}>{t(words("Copy generic link", "সাধারণ লিংক কপি করুন"))}</AppButton>
+        </div>
+        <p role="status" className="empty:hidden">{genericNotice}</p>
+      </div>
+      <h3 className="font-semibold">{t(words("Existing personal invitations", "আগের ব্যক্তিগত আমন্ত্রণ"))}</h3>
+      <p>{t(words("Personal invitation links you created earlier stay listed below so you can review or revoke them. New invitations should use the generic link above.", "আগে তৈরি ব্যক্তিগত আমন্ত্রণ লিংকগুলো নিচে থাকবে, যাতে দেখতে বা বাতিল করতে পারেন। নতুন আমন্ত্রণে ওপরের সাধারণ লিংক ব্যবহার করুন।"))}</p>
       <div className="flex flex-wrap gap-2">
         <AppButton disabled={busy || checking || !rows} onClick={() => { createId.current ??= crypto.randomUUID(); void update("create", createId.current); }}>
           {t(words("Create invitation", "আমন্ত্রণ তৈরি করুন"))}

@@ -5,7 +5,9 @@ type Locale = "en" | "bn";
 type Copy = Readonly<Record<Locale, string>>;
 
 export const giftPath = "/gift-of-care";
-export const giftPlans = pricingPlans.filter(plan => plan.entitlement === "mother-premium");
+// Gift of Care sponsors a six- or twelve-month pass only (Blueprint p07);
+// the monthly Mother Plus plan is not a gift option.
+export const giftPlans = pricingPlans.filter(plan => plan.entitlement === "mother-premium" && plan.billing === "upfront");
 export const giftLimits = { name: 60, message: 240 } as const;
 export const giftRelationships = {
   family: { en: "Family member", bn: "পরিবারের সদস্য" },
@@ -16,8 +18,8 @@ export const giftRelationships = {
 } satisfies Record<string, Copy>;
 
 export const giftDisclosure = {
-  en: "Illustrative gift proposal. Not purchased, funded or redeemable.",
-  bn: "এটি উপহারের একটি নমুনা প্রস্তাব। এটি কেনা হয়নি, অর্থায়ন করা হয়নি এবং ব্যবহার করে সদস্যপদ চালু করা যাবে না।",
+  en: "Illustrative gift proposal at a proposed, unvalidated price. Not purchased, funded or redeemable. The recipient would accept or decline, and gifting gives no access to records.",
+  bn: "প্রস্তাবিত ও যাচাই-না-হওয়া দামে উপহারের একটি নমুনা প্রস্তাব। এটি কেনা হয়নি, অর্থায়ন করা হয়নি এবং ব্যবহার করে সদস্যপদ চালু করা যাবে না। প্রাপক গ্রহণ বা প্রত্যাখ্যান করতে পারবেন, আর উপহার দিলে রেকর্ড দেখার অনুমতি পাওয়া যাবে না।",
 } as const;
 
 export type GiftDraft = { planId: string; recipient: string; sponsor: string; relationship: string; message: string };

@@ -10,7 +10,12 @@ import { organizerAction, organizerList, organizerRow, type OrganizerAction, typ
 const endpoint = "/api/poth/organizer";
 const input = "min-w-0 w-full rounded-control border border-pro-control-border bg-pro-elevated px-3 py-2";
 
-export function PersonalOrganizer({ account }: { account: string }) {
+export function PersonalOrganizer({ account, existingQuestions = [], checklistItems = [] }: {
+  account: string;
+  /** Her existing visit questions/checklist, offered for selection (not copied until she picks). */
+  existingQuestions?: string[];
+  checklistItems?: string[];
+}) {
   const { t, language } = useLanguage();
   const [rows, setRows] = useState<OrganizerRow[] | null>(null);
   const [premium, setPremium] = useState(false);
@@ -23,6 +28,8 @@ export function PersonalOrganizer({ account }: { account: string }) {
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [status, setStatus] = useState("");
   const [confirm, setConfirm] = useState<{ label: string; run: () => void } | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [sample, setSample] = useState(false);
   const lock = useRef(false);
   const refreshAfterWrite = useRef(false);
   const uncertain = useRef<OrganizerAction | null>(null);
@@ -109,6 +116,25 @@ export function PersonalOrganizer({ account }: { account: string }) {
   }
   function newVisit() {
     open({ id: crypto.randomUUID(), revision: 0, kind: "visit", name: "", sections: [], updated_at: new Date().toISOString() });
+  }
+  function sampleVisit() {
+    // Synthetic sample only (Handover p03): clearly labelled, session-only
+    // until she saves it during a demo; no real record is touched.
+    setSample(true);
+    open({ id: crypto.randomUUID(), revision: 0, kind: "visit",
+      name: t({ en: "Sample visit layout (synthetic)", bn: "নমুনা সাক্ষাৎ ছক (কৃত্রিম)" }),
+      sections: [
+        { id: crypto.randomUUID(), title: t({ en: "Questions for the doctor", bn: "চিকিৎসকের জন্য প্রশ্ন" }), notes: t({ en: "Sample: When is my next check-up?", bn: "নমুনা: আমার পরের চেকআপ কবে?" }) },
+        { id: crypto.randomUUID(), title: t({ en: "Reports to bring", bn: "যে রিপোর্ট নেবেন" }), notes: t({ en: "Sample: ANC card and latest report.", bn: "নমুনা: ANC কার্ড ও সর্বশেষ রিপোর্ট।" }) },
+        { id: crypto.randomUUID(), title: t({ en: "Getting there", bn: "যাতায়াত" }), notes: "" },
+      ], updated_at: new Date().toISOString() });
+    setDirty(true);
+  }
+  function addExisting(text: string) {
+    if (!draft || draft.sections.length >= 12) return;
+    const title = [...text].slice(0, 80).join("");
+    if (draft.sections.some(section => section.title === title)) return;
+    edit({ ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), title, notes: "" }] });
   }
   function choose(run: () => void) {
     if (dirty) setConfirm({ label: t({ en: "Discard unsaved changes?", bn: "সংরক্ষণ না করা পরিবর্তন বাদ দেবেন?" }), run });
@@ -227,16 +253,38 @@ export function PersonalOrganizer({ account }: { account: string }) {
           {row.name}
         </AppButton>)}
         {premium && <AppButton onClick={() => choose(newVisit)}>{t({ en: "Start an empty visit", bn: "খালি সাক্ষাৎ শুরু করুন" })}</AppButton>}
+        <AppButton variant="secondary" onClick={() => choose(sampleVisit)}>{t({ en: "Try sample Plus layout", bn: "নমুনা প্লাস ছক দেখুন" })}</AppButton>
       </div>
       {rows && !rows.some(row => row.kind === "visit") && <p>{t({ en: "No saved organizer visits yet.", bn: "সংগঠকে এখনো সাক্ষাৎ সংরক্ষিত নেই।" })}</p>}
       {draft && rows && <div className="grid gap-3">
+        {sample && <p className="rounded-control bg-pro-surface p-3">{t({ en: "Sample layout with synthetic content. It is session-only until you save it during a demo; your real plan above is unchanged.", bn: "কৃত্রিম বিষয়বস্তুসহ নমুনা ছক। ডেমোতে সংরক্ষণ না করা পর্যন্ত এটি শুধু এই সেশনে থাকে; ওপরের আসল পরিকল্পনা বদলায়নি।" })}</p>}
+        <p id="poth-reorder-hint" className="text-pro-muted">{t({ en: "Reorder sections with Move up / Move down, or Alt + arrow keys in a section name.", bn: "উপরে নিন / নিচে নিন বোতামে, অথবা বিভাগের নামে Alt + তীর চিহ্ন দিয়ে ক্রম সাজান।" })}</p>
+        {premium && (existingQuestions.length > 0 || checklistItems.length > 0) && <fieldset className="grid gap-2 rounded-card border border-pro-border p-3">
+          <legend className="px-1 font-semibold">{t({ en: "Add from my existing questions and checklist", bn: "আমার প্রশ্ন ও তালিকা থেকে যোগ করুন" })}</legend>
+          {[...existingQuestions, ...checklistItems].map(text => {
+            const title = [...text].slice(0, 80).join("");
+            const added = draft.sections.some(section => section.title === title);
+            return <label key={text} className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="size-5 shrink-0 accent-pro-primary" checked={added}
+                disabled={added || draft.sections.length >= 12} onChange={() => addExisting(text)} />
+              <span>{text}</span>
+            </label>;
+          })}
+        </fieldset>}
         <label className="grid gap-1">{t({ en: "Visit name", bn: "সাক্ষাতের নাম" })}
           <input className={input} maxLength={80} readOnly={!premium} value={draft.name} onChange={event => edit({ ...draft, name: event.target.value })} />
         </label>
         {draft.sections.map((section, index) => <fieldset key={section.id} className="grid min-w-0 gap-2 rounded-card border border-pro-border p-3">
           <legend className="px-1">{t({ en: "Section", bn: "বিভাগ" })} {new Intl.NumberFormat(language).format(index + 1)}</legend>
           <label className="grid gap-1">{t({ en: "Section name", bn: "বিভাগের নাম" })}
-            <input id={`poth-section-${section.id}`} className={input} maxLength={80} readOnly={!premium} value={section.title} onChange={event => edit({ ...draft, sections: draft.sections.map(item => item.id === section.id ? { ...item, title: event.target.value } : item) })} />
+            <input id={`poth-section-${section.id}`} className={input} maxLength={80} readOnly={!premium} value={section.title}
+              aria-describedby="poth-reorder-hint"
+              onKeyDown={event => {
+                if (!premium || !event.altKey) return;
+                if (event.key === "ArrowUp" && index > 0) { event.preventDefault(); reorder(index, -1); }
+                if (event.key === "ArrowDown" && index < draft.sections.length - 1) { event.preventDefault(); reorder(index, 1); }
+              }}
+              onChange={event => edit({ ...draft, sections: draft.sections.map(item => item.id === section.id ? { ...item, title: event.target.value } : item) })} />
           </label>
           <label className="grid gap-1">{t({ en: "Personal questions and preparation notes", bn: "ব্যক্তিগত প্রশ্ন ও প্রস্তুতির নোট" })}
             <textarea className={input} rows={3} maxLength={1500} value={section.notes} onChange={event => edit({ ...draft, sections: draft.sections.map(item => item.id === section.id ? { ...item, notes: event.target.value } : item) })} />
@@ -250,9 +298,24 @@ export function PersonalOrganizer({ account }: { account: string }) {
         <div className="flex flex-wrap gap-2">
           {premium && <AppButton variant="secondary" disabled={draft.sections.length >= 12} onClick={() => edit({ ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), title: "", notes: "" }] })}>{t({ en: "Add section", bn: "বিভাগ যোগ করুন" })}</AppButton>}
           <AppButton disabled={!dirty} onClick={() => void write({ action: "save", id: draft.id, revision: draft.revision, name: draft.name, sections: draft.sections })}>{t({ en: "Save visit", bn: "সাক্ষাৎ সংরক্ষণ করুন" })}</AppButton>
+          <AppButton variant="secondary" aria-expanded={preview} onClick={() => setPreview(!preview)}>{t({ en: "Preview layout", bn: "ছকের পূর্বরূপ" })}</AppButton>
+          <AppButton variant="secondary" onClick={() => { setPreview(true); requestAnimationFrame(() => window.print()); }}>{t({ en: "Print layout", bn: "ছক ছাপুন" })}</AppButton>
           {persisted && <AppButton variant="secondary" onClick={() => remove(persisted)}>{t({ en: "Delete visit", bn: "সাক্ষাৎ মুছুন" })}</AppButton>}
         </div>
       </div>}
+      {draft && preview && <section aria-labelledby="poth-organizer-preview" className="grid gap-3 rounded-card border border-pro-border bg-pro-surface p-[var(--pro-pad-card)]">
+        <h3 id="poth-organizer-preview" className="font-semibold">{draft.name || t({ en: "Untitled visit", bn: "নামহীন সাক্ষাৎ" })}</h3>
+        {sample && <p>{t({ en: "Sample (synthetic) — not your real plan.", bn: "নমুনা (কৃত্রিম) — আপনার আসল পরিকল্পনা নয়।" })}</p>}
+        {draft.sections.length === 0
+          ? <p>{t({ en: "No sections yet. Add a section or pick from your existing questions.", bn: "এখনো বিভাগ নেই। বিভাগ যোগ করুন বা নিজের প্রশ্ন থেকে বেছে নিন।" })}</p>
+          : <ol className="grid gap-3">{draft.sections.map((section, index) => <li key={section.id}>
+              <p className="font-semibold">{new Intl.NumberFormat(language).format(index + 1)}. {section.title}</p>
+              {section.notes && <p className="whitespace-pre-wrap">{section.notes}</p>}
+            </li>)}</ol>}
+        <p className="text-pro-muted">{dirty
+          ? t({ en: "Unsaved changes are session-only until you save during a demo.", bn: "সংরক্ষণ না করা পরিবর্তন ডেমোতে সংরক্ষণের আগ পর্যন্ত শুধু এই সেশনে থাকে।" })
+          : t({ en: "Saved to your account. It stays readable and exportable on Free.", bn: "আপনার অ্যাকাউন্টে সংরক্ষিত। ফ্রি পরিকল্পনাতেও পড়া ও রপ্তানি করা যাবে।" })}</p>
+      </section>}
       <h3 className="font-semibold">{t({ en: "Saved layouts", bn: "সংরক্ষিত ছক" })}</h3>
       <p>{t({ en: "Layouts store section names and order only. Use generic names. Applying one creates a separate visit with blank notes.", bn: "ছকে শুধু বিভাগের নাম ও ক্রম থাকে। সাধারণ নাম দিন। ছক ব্যবহার করলে খালি নোটসহ আলাদা সাক্ষাৎ তৈরি হবে।" })}</p>
       {rows && !rows.some(row => row.kind === "template") && <p>{t({ en: "No saved layouts yet.", bn: "এখনো ছক সংরক্ষিত নেই।" })}</p>}

@@ -89,3 +89,77 @@
   .pro-home .plan-tabs [aria-selected="true"],
   .pro-home .plan-card[data-featured] { border-color: Highlight; }
 }
+
+/* Reference pricing layout (layout only): large primary card with duration
+   tiles + light Free card. All colours are theme tokens. */
+.pro-home .pricing-layout { display: grid; gap: 1rem; align-items: stretch; }
+.pro-home .pricing-main {
+  display: grid; gap: 1.25rem; align-content: start; min-width: 0;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-radius: var(--pro-radius-hero, var(--pro-radius-card));
+  background: var(--pro-primary); color: var(--pro-on-primary);
+}
+.pro-home .pricing-main-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; justify-content: space-between; }
+.pro-home .pricing-main-head h3 { font-size: 1.5rem; }
+.pro-home .pricing-main-head p { color: var(--pro-on-primary-muted); }
+.pro-home .pricing-tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); border: 0; padding: 0; margin: 0; min-width: 0; }
+.pro-home .pricing-tile {
+  position: relative; display: grid; gap: .25rem; align-content: end; min-height: 9.5rem;
+  padding: 1rem; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--pro-on-primary) 35%, transparent);
+  border-radius: var(--pro-radius-card);
+}
+.pro-home .pricing-tile input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.pro-home .pricing-tile:has(input:focus-visible) { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
+.pro-home .pricing-tile[data-selected] { border-color: var(--pro-accent); box-shadow: inset 0 0 0 1px var(--pro-accent); }
+.pro-home .pricing-tile-badge {
+  position: absolute; top: -.7rem; inset-inline-start: .75rem; padding: .1rem .55rem;
+  border-radius: var(--pro-radius-pill); background: var(--pro-accent); color: var(--pro-on-accent);
+  font-size: .8rem; font-weight: 700;
+}
+.pro-home .pricing-tile-check {
+  position: absolute; top: .6rem; inset-inline-end: .6rem; display: grid; place-items: center;
+  width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: var(--pro-accent); color: var(--pro-on-accent);
+}
+.pro-home .pricing-tile-duration { color: var(--pro-on-primary-muted); }
+.pro-home .pricing-tile-price { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
+.pro-home .pricing-tile-note { color: var(--pro-on-primary-muted); font-size: .9rem; }
+.pro-home .pricing-tile-plan { font-weight: 600; }
+.pro-home .pricing-benefits { display: grid; gap: .625rem; list-style: none; padding: 0; }
+.pro-home .pricing-benefits li { display: flex; gap: .5rem; align-items: baseline; }
+.pro-home .pricing-benefits svg { color: var(--pro-accent); align-self: start; margin-top: .3em; flex: none; }
+.pro-home .pricing-cta-row { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
+.pro-home .pricing-cta {
+  padding: .9rem 1.75rem; border: 0; border-radius: var(--pro-radius-pill); cursor: pointer;
+  background: var(--pro-accent); color: var(--pro-on-accent);
+  font-size: 1.05rem; font-weight: 700;
+}
+.pro-home .pricing-cta-row p { color: var(--pro-on-primary-muted); max-width: 22rem; }
+.pro-home .pricing-free {
+  display: grid; gap: 1rem; align-content: start; min-width: 0;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid var(--pro-border); border-radius: var(--pro-radius-hero, var(--pro-radius-card));
+  background: var(--pro-elevated); color: var(--pro-text);
+}
+.pro-home .pricing-free h3 { font-size: 1.5rem; }
+.pro-home .pricing-free-sub { color: var(--pro-muted); margin-top: -.75rem; }
+.pro-home .pricing-free-list { display: grid; gap: .75rem; list-style: none; padding: 0; }
+.pro-home .pricing-free-list li { display: flex; gap: .5rem; align-items: baseline; }
+.pro-home .pricing-free-list svg { color: var(--pro-primary); align-self: start; margin-top: .3em; flex: none; }
+.pro-home .pricing-free-action { display: grid; gap: .75rem; margin-top: auto; }
+.pro-home .pricing-free-cta {
+  display: block; padding: .9rem 1.5rem; text-align: center; text-decoration: none;
+  border: 2px solid var(--pro-primary); border-radius: var(--pro-radius-pill);
+  color: var(--pro-primary); font-weight: 700;
+}
+.pro-home .pricing-free-action p { color: var(--pro-muted); text-align: center; }
+@container (min-width: 43rem) {
+  .pro-home .pricing-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 64rem) {
+  .pro-home .pricing-layout { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .pro-home .pricing-tile[data-selected] { border-color: Highlight; box-shadow: none; }
+}

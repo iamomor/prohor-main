@@ -8,12 +8,12 @@ import { useHome } from "./HomeContext";
 
 // Same order as the sections on the page, so the menu always reads top to bottom.
 const links = [
-  ["#why-prohor", copy("Why PROHOR", "কেন প্রহর")],
+  ["/#why-prohor", copy("Why PROHOR", "কেন প্রহর")],
   ["#module-adapt", copy("Your way", "আপনার মতো")],
-  ["#features", copy("Features", "সুবিধাসমূহ")],
-  ["#how-it-works", copy("How it works", "যেভাবে কাজ করে")],
-  ["#responsible-ai", copy("Responsible AI", "দায়িত্বশীল এআই")],
-  ["#plans", copy("Plans", "পরিকল্পনা")],
+  ["/#features", copy("Features", "সুবিধাসমূহ")],
+  ["/#how-it-works", copy("How it works", "যেভাবে কাজ করে")],
+  ["/#responsible-ai", copy("Responsible AI", "দায়িত্বশীল এআই")],
+  ["/plans", copy("Plans", "পরিকল্পনা")],
 ] as const;
 // Adapt's preview moved into a dialog; this entry opens it instead of scrolling.
 const ADAPT_LINK = "#module-adapt";
@@ -48,7 +48,7 @@ export function PublicNav() {
       frame = 0;
       const lowerEdge = header.current?.getBoundingClientRect().bottom ?? 80;
       const current = links.find(([href]) => {
-        const section = document.getElementById(href.slice(1));
+        const section = document.getElementById(href.split("#")[1] ?? "");
         if (!section) return false;
         const box = section.getBoundingClientRect();
         return box.top <= innerHeight * .45 && box.bottom > lowerEdge;

@@ -41,7 +41,7 @@ export function MembershipDetails({ plan, membership, locale }: {
           </>}
         </dl>
         {(membership.status === "expired" || membership.status === "ended") &&
-          <p className="mt-3">{t("Your demo allowance has been used. Your existing care and account tools remain available.", "আপনার ডেমোর সুযোগ ব্যবহার হয়ে গেছে। বর্তমান যত্ন ও অ্যাকাউন্টের সুবিধা ব্যবহার করতে পারবেন।")}</p>}
+          <p className="mt-3">{t("Your demo has ended. You can try it again below; your existing care and account tools remain available.", "আপনার ডেমো শেষ হয়েছে। নিচে আবার চেষ্টা করতে পারবেন; বর্তমান যত্ন ও অ্যাকাউন্টের সুবিধা ব্যবহার করতে পারবেন।")}</p>}
       </section>
     <section className="grid min-w-0 gap-3">
       <h3 className="font-semibold">{t("Your benefits", "আপনার সুবিধা")}</h3>
@@ -63,6 +63,31 @@ export function MembershipDetails({ plan, membership, locale }: {
         </AppButton>
       </div>)}
     </section>
+    {plan.audience === "mother" && <section className="min-w-0 rounded-card border border-pro-border p-[var(--pro-pad-card)] md:col-span-2">
+      <h3 className="font-semibold">{t("Care Benefits and your doctor", "কেয়ার বেনিফিট ও আপনার ডাক্তার")}</h3>
+      <dl className="mt-3 grid gap-2">
+        <div>
+          <dt className="font-medium">{t("Eligible simulated savings", "যোগ্য উদাহরণমূলক সাশ্রয়")}</dt>
+          <dd>{membership.entitlement === "mother-premium"
+            ? t(`${formatBdt(25, locale)} membership saving on one consultation per paid month, plus ${formatBdt(25, locale)} invitation saving once per verified connection — ${formatBdt(50, locale)} total cap. Simulated only; no discount can be redeemed yet.`,
+              `প্রতি পরিশোধিত মাসে একটি পরামর্শে সদস্যপদে ${formatBdt(25, locale)} সাশ্রয়, আর যাচাইকৃত সংযোগে একবার আমন্ত্রণে ${formatBdt(25, locale)} — মোট সর্বোচ্চ ${formatBdt(50, locale)}। শুধু উদাহরণ; এখনো ছাড় নেওয়া যায় না।`)
+            : t(`Free plan: ${formatBdt(25, locale)} invitation saving once per verified connection in the simulator. Paid plans add ${formatBdt(25, locale)} on one consultation per month — ${formatBdt(50, locale)} total cap. Simulated only.`,
+              `ফ্রি পরিকল্পনা: হিসাবে যাচাইকৃত সংযোগে একবার আমন্ত্রণে ${formatBdt(25, locale)} সাশ্রয়। পেইড পরিকল্পনায় মাসে একটি পরামর্শে আরও ${formatBdt(25, locale)} — মোট সর্বোচ্চ ${formatBdt(50, locale)}। শুধু উদাহরণ।`)}</dd>
+        </div>
+        <div>
+          <dt className="font-medium">{t("Savings history", "সাশ্রয়ের ইতিহাস")}</dt>
+          <dd>{t("No real transactions in demo. Nothing has been charged, discounted or paid out.", "ডেমোতে কোনো আসল লেনদেন নেই। কোনো টাকা নেওয়া, ছাড় দেওয়া বা পরিশোধ করা হয়নি।")}</dd>
+        </div>
+      </dl>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <AppButton variant="secondary" href="#care-benefits">{t("View savings preview", "সাশ্রয়ের হিসাব দেখুন")}</AppButton>
+        <AppButton variant="secondary" href="/app/bondhon#doctor-invitations">{t("Invite your doctor", "আপনার ডাক্তারকে আমন্ত্রণ জানান")}</AppButton>
+      </div>
+      <p className="mt-3 text-pro-muted">{t(
+        "Inviting your own doctor is free and voluntary. Connection status and consent live in Bondhon; membership never grants record access.",
+        "নিজের ডাক্তারকে আমন্ত্রণ জানানো বিনামূল্যের ও স্বেচ্ছামূলক। সংযোগের অবস্থা ও সম্মতি বন্ধনে থাকে; সদস্যপদে রেকর্ড দেখার অনুমতি পাওয়া যায় না।",
+      )}</p>
+    </section>}
     <section className="min-w-0 rounded-card border border-pro-border p-[var(--pro-pad-card)] md:col-span-2">
       <h3 className="font-semibold">{t("Billing and payments", "বিল ও অর্থ পরিশোধ")}</h3>
       {membership.demo && <p className="mt-2 font-semibold">{t(

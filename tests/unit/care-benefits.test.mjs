@@ -55,12 +55,19 @@ test("monthly costs compare like-for-like and retain prepaid precision", () => {
     gross: 0, membership: 0, invitation: 0, savings: 0, consultation: 0, freeConsultation: 0,
     extraSavings: 0, price: 14_900, combined: 14_900, netPrice: 14_900,
   });
+  // Cap: one discounted consultation per paid month, invitation once,
+  // 50 taka total — extra consultations never multiply the saving.
   const both = calculateCareBenefits(50_000, 2, "mother_plus", true);
-  assert.equal(both.monthly.combined, 104_900);
-  assert.equal(both.monthly.freeConsultation, 95_000);
-  assert.equal(both.monthly.extraSavings, 5_000);
-  assert.equal(both.monthly.netPrice, 9_900);
-  assert.equal(calculateCareBenefits(50_000, 10, "mother_plus", true).monthly.netPrice, -10_100);
+  assert.equal(both.monthly.savings, 5_000);
+  assert.equal(both.monthly.consultation, 95_000);
+  assert.equal(both.monthly.combined, 109_900);
+  assert.equal(both.monthly.freeConsultation, 97_500);
+  assert.equal(both.monthly.extraSavings, 2_500);
+  assert.equal(both.monthly.netPrice, 12_400);
+  const many = calculateCareBenefits(50_000, 30, "mother_plus", true);
+  assert.equal(many.monthly.savings, 5_000);
+  assert.equal(many.monthly.netPrice, 12_400);
+  assert.ok(many.monthly.consultation >= 0);
   for (const [id, months, price, display, upfront] of [
     ["care_pass", 6, 79_900, "BDT 133.17", "BDT 799 upfront for 6 months"],
     ["motherhood_pass", 12, 149_900, "BDT 124.92", "BDT 1,499 upfront for 12 months"],

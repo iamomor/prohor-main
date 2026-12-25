@@ -25,6 +25,10 @@ export async function createMembershipDatabase(fixtures, lastMigration = "202612
     for (const [name, { enrolled }] of Object.entries(fixtures)) {
       if (enrolled) await db.query("insert into public.membership_demo_accounts values ($1)", [ids[name]]);
     }
+    // Open-demo decision: no allowlist / once-only gate (2026-12-25).
+    if (lastMigration >= "20261225060000_membership_demo.sql") {
+      await db.exec(await readFile(new URL("20261225220000_membership_demo_open.sql", directory), "utf8"));
+    }
     return { db, ids };
   } catch (error) {
     await db.close();

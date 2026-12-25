@@ -32,10 +32,10 @@ export function resolveMembership(audience: PricingAudience, snapshot: z.infer<t
   const row = snapshot.record;
   const plan = demoPlan(row?.planId);
   const now = Date.parse(snapshot.observedAt);
-  const active = Boolean(snapshot.allowed && plan?.audience === audience && row?.status === "active"
+  const active = Boolean(plan?.audience === audience && row?.status === "active"
     && Date.parse(row.startsAt) <= now && now < Date.parse(row.expiresAt));
   const effective: PricingPlan = active && plan ? plan : free;
-  const status = active ? "active" : !row ? "free" : row.status === "ended" || !snapshot.allowed ? "ended"
+  const status = active ? "active" : !row ? "free" : row.status === "ended" ? "ended"
     : now >= Date.parse(row.expiresAt) ? "expired" : "free";
 
   return {
@@ -47,7 +47,11 @@ export function resolveMembership(audience: PricingAudience, snapshot: z.infer<t
     expiresAt: active && row ? row.expiresAt : null,
     expiresInMs: active && row ? Date.parse(row.expiresAt) - now : null,
     demoHours: snapshot.demoHours,
-    canActivate: snapshot.allowed && !row,
+    // No allowlist and no once-only rule: any role-approved account may
+    // start (or restart after expiry/Return to Free) the no-charge demo.
+    // `allowed` stays in the snapshot for older deployed RPCs; the server
+    // still enforces role, plan and expiry on activation.
+    canActivate: !active,
     canDowngrade: active,
   } as const;
 }
