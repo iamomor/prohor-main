@@ -96,9 +96,16 @@ test("sidebar footer: one bottom card, feedback row inside it, icon sign-out, mo
   const css = read("src/features/auth/auth.css");
   assert.match(css, /\.side-user-card \{/);
   assert.match(css, /\.side-user-card-row \{/);
+  // One card: zero gap/padding between profile row and feedback row,
+  // clipped to the card radius, and large-controls mode cannot reopen
+  // a gap via the global :has(button) rule.
+  assert.match(css, /\.side-user-card \{[^}]*display: grid;[^}]*gap: 0;[^}]*padding: 0;[^}]*overflow: hidden;/);
+  assert.match(css, /html\[data-large-controls="true"\] \.side-user-card \{[^}]*gap: 0;/);
   const feedbackCss = read("src/features/feedback/feedback.css");
-  // Divider above the in-card feedback row; no separate pill.
-  assert.match(feedbackCss, /\.feedback-trigger-row \{[\s\S]*?border-top: 1px solid/);
+  // Divider above the in-card feedback row; no separate pill. The
+  // two-class child selector outranks global button pill styling:
+  // no margin, no side/bottom border, no shadow, transparent ground.
+  assert.match(feedbackCss, /\.side-user-card > \.feedback-trigger-row \{[^}]*margin: 0;[^}]*border-top: 1px solid[^}]*border-inline: 0;[^}]*border-bottom: 0;[^}]*background: transparent;[^}]*box-shadow: none;/);
   assert.doesNotMatch(read("src/features/feedback/SendFeedbackButton.tsx"), /rounded-pill/);
   assert.doesNotMatch(css, /prohor-secondary-panel|side-account/);
   const btn = read("src/features/auth/SignOutButton.tsx");

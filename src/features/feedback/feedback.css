@@ -3,25 +3,38 @@
    sage selected tint / Send button follow the active PROHOR theme. */
 
 /* Trigger: a plain row inside the sidebar bottom card, under its divider —
-   never a separate pill above the card. */
-.feedback-trigger-row {
+   never a separate pill above the card. The two-class child selector
+   outranks any global button pill styling (border/background/shadow/
+   radius/margin), so the row can only ever read as part of the card:
+   the divider on top is its one and only border. */
+.side-user-card > .feedback-trigger-row {
   display: flex; align-items: center; gap: 0.5rem;
   width: 100%; min-height: 2.75rem;
+  margin: 0;
   padding: 0.5rem 0.75rem;
   border: 0;
   border-top: 1px solid color-mix(in srgb, var(--pro-border) 40%, transparent);
-  border-radius: 0 0 0.75rem 0.75rem;
+  border-inline: 0;
+  border-bottom: 0;
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
+  appearance: none;
   color: var(--pro-muted);
   font: inherit; font-size: 0.8125rem; font-weight: 500;
   text-align: start; cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
-.feedback-trigger-row:hover {
+.side-user-card > .feedback-trigger-row:hover {
   background: color-mix(in srgb, var(--pro-surface) 55%, transparent);
   color: var(--pro-text);
 }
-.feedback-trigger-row:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: -3px; }
+/* Pressed state stays a flat in-card tint, not the global button ring. */
+.side-user-card > .feedback-trigger-row:active {
+  background: color-mix(in srgb, var(--pro-surface) 80%, transparent);
+  box-shadow: none;
+}
+.side-user-card > .feedback-trigger-row:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: -3px; }
 
 /* Dialog shell: ~16px radius, soft border and shadow. */
 .feedback-dialog {
@@ -150,7 +163,8 @@
   .feedback-category, .feedback-send { transition: none; }
 }
 @media (forced-colors: active) {
-  .feedback-dialog, .feedback-category, .feedback-message-input,
-  .feedback-trigger-row { border: 1px solid; }
+  .feedback-dialog, .feedback-category, .feedback-message-input { border: 1px solid; }
+  /* In-card row: divider only, never a full pill outline. */
+  .side-user-card > .feedback-trigger-row { border-top: 1px solid; }
   .feedback-category[data-selected="true"] { outline: 2px solid; }
 }
