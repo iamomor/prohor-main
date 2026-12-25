@@ -38,6 +38,7 @@ import {
 } from "./jibonrekha-current";
 import { phoneBatch, phoneLinkRequest, phoneMetric, phoneSecret, savedPhoneMetric, savedPhoneStep } from "./jibonrekha-phone";
 import { appointmentPurposes, appointmentStatuses } from "../appointments/appointments-core";
+import { membershipAction, membershipAudience } from "../membership/entitlements";
 
 // Derived from the existing feature schemas; no second domain validation system.
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -174,6 +175,26 @@ const feedbackErrorSchema = z.strictObject({
   requestId: z.uuid(),
 });
 
+const membershipErrorSchema = z.strictObject({
+  code: z.enum(["forbidden", "unauthenticated", "unavailable", "account_changed",
+    "invalid_request", "rate_limited", "ineligible", "already_used"]),
+});
+const membershipResponseSchema = z.strictObject({
+  account: z.uuid(),
+  membership: z.strictObject({
+    planId: z.string(),
+    entitlement: z.enum(["mother-essential", "mother-premium", "doctor-standard", "doctor-admin"]),
+    status: z.enum(["active", "free", "ended", "expired"]),
+    demo: z.boolean(),
+    startsAt: z.iso.datetime({ offset: true }).nullable(),
+    expiresAt: z.iso.datetime({ offset: true }).nullable(),
+    expiresInMs: z.number().nullable(),
+    demoHours: z.number().int().positive(),
+    canActivate: z.boolean(),
+    canDowngrade: z.boolean(),
+  }),
+});
+
 /** Actual exported /api route methods; care uses a simulated queue with separate UI acceptance. */
 export const currentApiContracts = {
   "GET /api/me": {
@@ -220,6 +241,18 @@ export const currentApiContracts = {
   "PUT /api/module-drafts": {
     source: "src/app/api/module-drafts/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
     request: moduleDraftSchema, responses: { 200: z.strictObject({ saved: z.literal(true) }), 400: invalidInput, 401: sessionRequired, 403: requestDenied, 409: z.strictObject({ code: z.literal("account-changed") }), 503: z.strictObject({ code: z.enum(["session-required", "save-unconfirmed"]) }) },
+  },
+  "GET /api/membership": {
+    source: "src/app/api/membership/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
+    // Demo membership only: the server resolves the effective plan from the
+    // caller's own role-checked record; browser time cannot grant access.
+    request: z.strictObject({ audience: membershipAudience }),
+    responses: { 200: membershipResponseSchema, 400: membershipErrorSchema, 401: membershipErrorSchema, 403: membershipErrorSchema, 409: membershipErrorSchema, 503: membershipErrorSchema },
+  },
+  "POST /api/membership": {
+    source: "src/app/api/membership/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
+    request: membershipAction,
+    responses: { 200: membershipResponseSchema, 400: membershipErrorSchema, 401: membershipErrorSchema, 403: membershipErrorSchema, 409: membershipErrorSchema, 429: membershipErrorSchema, 503: membershipErrorSchema },
   },
   "POST /api/demo/seed": {
     source: "src/app/api/demo/seed/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",

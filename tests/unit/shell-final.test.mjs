@@ -12,7 +12,12 @@ const hrefs = (role) => shellNavItems(role).map((i) => i.href);
 const shell = read("src/features/auth/AuthShell.tsx");
 
 test("F1 mother redirect notice is forwarded to and rendered on /app/account", () => {
-  assert.match(read("src/app/account/page.tsx"), /redirect\(notice \? `\/app\/account\?notice=\$\{encodeURIComponent\(notice\)\}` : "\/app\/account"\)/);
+  const account = read("src/app/account/page.tsx");
+  assert.ok(account.includes("const params = new URLSearchParams();"));
+  assert.ok(account.includes('if (typeof notice === "string") params.set("notice", notice);'));
+  assert.ok(account.includes('if (doctorInvite === "1") params.set("doctorInvite", "1");'));
+  assert.ok(account.includes('if (plan) params.set("membership", plan.id);'));
+  assert.ok(account.includes('redirect(`/app/account${params.size ? `?${params}` : ""}${plan ? "#membership" : ""}`);'));
   const mother = read("src/app/app/account/page.tsx");
   assert.match(mother, /<RoleRedirectNotice notice=\{notice\} role="mother"/);
   assert.match(read("src/features/auth/RoleRedirectNotice.tsx"), /role === "mother" \? "\/app"/);

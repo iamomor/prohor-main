@@ -63,7 +63,7 @@ export function CareBenefits({ account, membership, locale }: {
   }
 
   const consultationRows = result && [
-    [t("Illustrative doctor gross fee", "চিকিৎসকের উদাহরণমূলক মোট ফি"), money(result.fee)],
+    [t("Illustrative doctor gross fee", "ডাক্তারের উদাহরণমূলক মোট ফি"), money(result.fee)],
     [t("Simulated membership savings", "সদস্যপদে উদাহরণমূলক সাশ্রয়"), money(result.membership)],
     [t("Simulated invitation savings", "আমন্ত্রণে উদাহরণমূলক সাশ্রয়"), money(result.invitation)],
     [t("Total simulated savings", "মোট উদাহরণমূলক সাশ্রয়"), money(result.savings)],
@@ -85,7 +85,7 @@ export function CareBenefits({ account, membership, locale }: {
     <header className="grid gap-2">
       <h3 id="care-benefits" tabIndex={-1} className="scroll-mt-32 text-xl font-semibold">{t("Care Benefits", "কেয়ার বেনিফিট")}</h3>
       <p>{t("Explore potential consultation savings using illustrative fees and proposed plans. Available to Free and premium mothers.", "উদাহরণমূলক ফি ও প্রস্তাবিত পরিকল্পনা দিয়ে পরামর্শের খরচে সম্ভাব্য সাশ্রয় দেখুন। ফ্রি ও প্রিমিয়াম সদস্যরা এটি ব্যবহার করতে পারেন।")}</p>
-      <p className="rounded-control bg-pro-surface p-3 font-semibold">{t("Simulation only. Actual discounts, payments and provider settlement are unavailable.", "শুধু অনুকরণ। প্রকৃত ছাড়, অর্থ পরিশোধ ও চিকিৎসকের পাওনা মেটানোর সুবিধা এখন নেই।")}</p>
+      <p className="rounded-control bg-pro-surface p-3 font-semibold">{t("Simulation only. Actual discounts, payments and provider settlement are unavailable.", "শুধু অনুকরণ। প্রকৃত ছাড়, অর্থ পরিশোধ ও ডাক্তারের পাওনা মেটানোর সুবিধা এখন নেই।")}</p>
       <p className="text-pro-muted">
         {currentPlan ? <>
           {t("Current account membership", "অ্যাকাউন্টের বর্তমান সদস্যপদ")} · {currentPlan.name[locale]}
@@ -139,7 +139,7 @@ export function CareBenefits({ account, membership, locale }: {
           {t("Include a hypothetical eligible invitation benefit", "যোগ্য আমন্ত্রণের সুবিধা ধরে হিসাব করুন")}
         </label>
         <p id="care-benefits-invitation-note" className="text-pro-muted">
-          {t("Invitation progress and doctor verification do not establish funding. Anyone using this simulator can explore the assumption.", "আমন্ত্রণের অগ্রগতি বা চিকিৎসকের যাচাই অর্থায়নের প্রমাণ নয়। এই হিসাব ব্যবহার করে যে কেউ শর্তটি পরীক্ষা করতে পারেন।")}
+          {t("Invitation progress and doctor verification do not establish funding. Anyone using this simulator can explore the assumption.", "আমন্ত্রণের অগ্রগতি বা ডাক্তারের যাচাই অর্থায়নের প্রমাণ নয়। এই হিসাব ব্যবহার করে যে কেউ শর্তটি পরীক্ষা করতে পারেন।")}
         </p>
         {progress && progress.account === confirmedAccount && <p className="text-pro-muted">
           {t(
