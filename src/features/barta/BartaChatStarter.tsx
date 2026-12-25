@@ -473,9 +473,9 @@ export function BartaChatStarter({
       if (spoken && text) spokenNext.current = text;
       return;
     }
-    // Chips and voice questions are reviewed before sending in every
-    // mode: they land in the draft and open the same review dialog as
-    // typed text, so nothing is sent by a single tap or by voice alone.
+    // Chips and confirmed voice questions land in the draft and submit
+    // the composer form, so they send directly through the same path
+    // as typed text and the পাঠান / Send button.
     if (spoken) {
       setQuestion(text);
       requestAnimationFrame(() => questionInput.current?.form?.requestSubmit());
@@ -657,9 +657,9 @@ export function BartaChatStarter({
     return () => window.clearTimeout(timer);
   }, [busy]);
 
-  // A chip/suggestion label is the full question she is choosing. It goes
-  // to the draft and the review dialog first; only her separate Send in
-  // that dialog sends it, so an accidental tap sends nothing.
+  // A chip/suggestion label is the full question she is choosing. Tapping
+  // it sends that question directly, like tapping a suggested prompt in
+  // a normal chatbot.
   const sendQuestion = useCallback((text: string) => {
     onTopicPicked?.();
     setPrefillDone(true);

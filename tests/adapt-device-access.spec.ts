@@ -51,7 +51,7 @@ test("system and device settings update the current page and other tabs", async 
   await expect(root).toHaveAttribute("data-surfaces", "solid");
 });
 
-test("Barta review can be cancelled without sharing the editable draft", async ({ page }) => {
+test("Barta sends directly from a chip and from Enter, with no review dialog", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ _schemaVersion: 4, language: "en", largeControls: true, quietMode: true }));
   });
@@ -65,12 +65,10 @@ test("Barta review can be cancelled without sharing the editable draft", async (
   await question.fill("Where can I read about a first visit?");
   const starter = page.getByRole("button").filter({ hasText: /\?/ }).first();
   await starter.click();
-  const starterText = await question.inputValue();
-  const starterReview = page.getByRole("dialog", { name: /Review your message to Barta|বার্তায় পাঠানোর আগে দেখে নিন/ });
-  await expect(starterReview).toContainText(starterText);
-  expect(submissions).toBe(0);
-  await page.keyboard.press("Escape");
-  await expect(question).toHaveValue(starterText);
+  // A chip tap sends that question directly: one submission, and no
+  // review dialog ever opens.
+  await expect.poll(() => submissions).toBe(1);
+  await expect(page.getByRole("dialog", { name: /Review your message to Barta|বার্তায় পাঠানোর আগে দেখে নিন/ })).toHaveCount(0);
   await question.fill("Where can I read about a first visit?");
   const prefs = page.locator("[data-pro-access-entry]").first();
   await prefs.focus();
@@ -80,14 +78,8 @@ test("Barta review can be cancelled without sharing the editable draft", async (
   await page.keyboard.press("Escape");
   await expect(prefs).toBeFocused();
   await expect(question).toHaveValue("Where can I read about a first visit?");
+  // Enter in the composer sends directly too.
   await question.press("Enter");
-  const review = page.getByRole("dialog", { name: /Review your message to Barta|বার্তায় পাঠানোর আগে দেখে নিন/ });
-  await expect(review).toContainText("Where can I read about a first visit?");
-  await page.keyboard.press("Escape");
-  await expect(question).toBeFocused();
-  await expect(question).toHaveValue("Where can I read about a first visit?");
-  expect(submissions).toBe(0);
-  await question.press("Enter");
-  await review.getByRole("button", { name: /Send to Barta|বার্তায় পাঠান/ }).click();
-  await expect.poll(() => submissions).toBe(1);
+  await expect.poll(() => submissions).toBe(2);
+  await expect(page.getByRole("dialog", { name: /Review your message to Barta|বার্তায় পাঠানোর আগে দেখে নিন/ })).toHaveCount(0);
 });
