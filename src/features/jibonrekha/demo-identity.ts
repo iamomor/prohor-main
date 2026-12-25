@@ -58,3 +58,54 @@ export function withDemoMark(label: string, bangla: boolean, demo = isDemoIdenti
   if (bangla) return /নমুনা|ডেমো/u.test(label) ? label : `${label} · নমুনা`;
   return /demo|synthetic|showcase/i.test(label) ? label : `${label} · demo`;
 }
+
+const dayMs = 86_400_000;
+const dayOf = (value: string | null | undefined): number | null => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/u.test(value)) return null;
+  const time = Date.parse(`${value.slice(0, 10)}T00:00:00Z`);
+  return Number.isFinite(time) ? time : null;
+};
+
+/** True when a recorded birth ended this pregnancy: a baby linked to it, or
+ * an unlinked baby born after this pregnancy began (same dating rule as
+ * stageOn: entered due date first, then LMP + 280). A new pregnancy that
+ * began after that birth is not ended by it. */
+export function pregnancyEndedByBirth(
+  pregnancy: { id: string; estimated_due_date?: string | null; last_menstrual_period_date?: string | null },
+  babies: readonly { pregnancy_id: string | null; birth_date: string | null }[],
+  today: string,
+): boolean {
+  const on = dayOf(today);
+  if (on === null) return false;
+  const due = dayOf(pregnancy.estimated_due_date);
+  const lmp = dayOf(pregnancy.last_menstrual_period_date);
+  const end = due ?? (lmp === null ? null : lmp + 280 * dayMs);
+  const start = end === null ? null : end - 280 * dayMs;
+  return babies.some((baby) => {
+    const birth = dayOf(baby.birth_date);
+    if (birth === null || birth > on) return false;
+    if (baby.pregnancy_id === pregnancy.id) return true;
+    return start !== null && start <= birth;
+  });
+}
+
+/** Display label for a pregnancy record. A seeded "Current pregnancy
+ * (demo)" must not keep calling itself current after the birth: once a
+ * recorded birth ended it, it reads as the pregnancy before birth, with
+ * the demo mark kept honest. Her own label wording is otherwise untouched. */
+export function pregnancyDisplayLabel(
+  label: string,
+  bangla: boolean,
+  options: { demo?: boolean; ended?: boolean; markDemo?: boolean } = {},
+): string {
+  const demo = options.demo ?? isDemoIdentityLabel(label);
+  let shown = label;
+  if (options.ended) {
+    if (/^\s*current pregnancy\b/iu.test(label)) {
+      shown = label.replace(/^\s*current pregnancy\b/iu, bangla ? "জন্মের আগের গর্ভকাল" : "Pregnancy before birth");
+    } else if (/^\s*বর্তমান গর্ভকাল/u.test(label)) {
+      shown = label.replace(/^\s*বর্তমান গর্ভকাল/u, "জন্মের আগের গর্ভকাল");
+    }
+  }
+  return options.markDemo === false ? shown : withDemoMark(shown, bangla, demo);
+}

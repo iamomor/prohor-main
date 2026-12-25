@@ -42,7 +42,7 @@ export function WarningDetail({ slug }: { slug: string }) {
       <div className={styles.sotChips}>
         {mental && <a className={styles.sotChip} href="tel:16263"><Phone size={18} aria-hidden="true" /> {t({ en: "Advice line 16263", bn: "পরামর্শের লাইন ১৬২৬৩" })}</a>}
         <Link className={styles.sotChip} href={askHref}><HeartHandshake size={18} aria-hidden="true" /> {askLabel}</Link>
-        <Link className={styles.sotChip} href={`/ask?q=${encodeURIComponent(topic?.question ?? "")}`}><BookOpenText size={18} aria-hidden="true" /> {t(copy.emergency.readBarta)}</Link>
+        <Link className={styles.sotChip} href={`${signedInShell ? "/app/ask" : "/ask"}?q=${encodeURIComponent(topic?.question ?? "")}`}><BookOpenText size={18} aria-hidden="true" /> {t(copy.emergency.readBarta)}</Link>
       </div>
       {!signedInShell && <p className={styles.sotLead}>{t({
         en: "Reading these signs needs no sign-in. Sending a message to a person does; after signing in you will come straight back to the message page.",

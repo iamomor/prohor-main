@@ -41,7 +41,7 @@ import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/Googl
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { SmartwatchCard } from "./SmartwatchCard";
 import { smartwatchEnabledFrom } from "./feature-gates";
-import { demoTagText, isDemoBaby, isDemoPregnancy, isDemoSourceNote, withDemoMark } from "./demo-identity";
+import { demoTagText, isDemoBaby, isDemoPregnancy, isDemoSourceNote, pregnancyDisplayLabel, pregnancyEndedByBirth, withDemoMark } from "./demo-identity";
 import { PhoneSync } from "./PhoneSync";
 
 // Test/preview feature: OFF everywhere (production included) unless explicitly enabled with
@@ -797,11 +797,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     journey: L("My journey. The educational picture of your baby's development and recorded visits can be seen from the date you gave.", "আমার যাত্রা। নিজের দেওয়া তারিখ ধরে শিশুর বিকাশের শিক্ষামূলক চিত্র ও নথিভুক্ত ভিজিট দেখা যায়।"),
     wellbeing: L("Wellbeing and measurements. Your own writing, recent measurements and optional Google Health connection.", "সুস্থতা ও মাপ। নিজের লেখা, সাম্প্রতিক মাপ এবং ঐচ্ছিক Google Health সংযোগ।"),
     history: L("History. Mother and baby records are marked separately. Opening a measurement row shows its source and corrections.", "ইতিহাস। মা ও শিশুর নথি আলাদা চিহ্নিত। মাপের সারি খুললে উৎস ও সংশোধন দেখা যায়।"),
-    care: L("Care plan. Four tasks: going to hospital, seeing a doctor, one-page health summary and printing the measurements list.", "যত্নের পরিকল্পনা। হাসপাতালে যাওয়া, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করার চারটি কাজ।"),
+    care: afterBirth ? L("Care plan. Your preparation from before birth, seeing a doctor, one-page health summary and printing the measurements list.", "যত্নের পরিকল্পনা। জন্মের আগের আপনার প্রস্তুতি, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করা।") : L("Care plan. Four tasks: going to hospital, seeing a doctor, one-page health summary and printing the measurements list.", "যত্নের পরিকল্পনা। হাসপাতালে যাওয়া, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করার চারটি কাজ।"),
   }[area];
   const planTabs = [
-    ["birth", ShoppingBag, L("Hospital preparation", "হাসপাতালে যাওয়ার প্রস্তুতি"), L("Where to go, who goes with you", "কোথায় যাবেন, কে সঙ্গে যাবেন"), preparationProgress?.settled, preparationProgress?.total],
-    ["bag", ShoppingBag, L("Pack your bag", "ব্যাগ গোছানো"), L("What to take with you", "কী কী সঙ্গে নেবেন"), preparationProgress?.bag, preparationProgress?.bagTotal],
+    ["birth", ShoppingBag, afterBirth ? L("Hospital preparation (before birth)", "হাসপাতালে যাওয়ার প্রস্তুতি (জন্মের আগে)") : L("Hospital preparation", "হাসপাতালে যাওয়ার প্রস্তুতি"), afterBirth ? L("Your preparation from before birth", "জন্মের আগের আপনার প্রস্তুতি") : L("Where to go, who goes with you", "কোথায় যাবেন, কে সঙ্গে যাবেন"), preparationProgress?.settled, preparationProgress?.total],
+    ["bag", ShoppingBag, afterBirth ? L("Your bag (before birth)", "আপনার ব্যাগ (জন্মের আগে)") : L("Pack your bag", "ব্যাগ গোছানো"), afterBirth ? L("What you packed to take with you", "সঙ্গে নেওয়ার জন্য যা গুছিয়েছিলেন") : L("What to take with you", "কী কী সঙ্গে নেবেন"), preparationProgress?.bag, preparationProgress?.bagTotal],
     ["visit", Stethoscope, L("Before your visit", "ডাক্তার দেখানোর আগে"), L("Prepare questions, medicines and measurements", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন"), visitQuestions.length],
     ["pass", FileText, L("My one-page health summary", "আমার স্বাস্থ্যের এক পাতা"), L("To show any doctor", "যে কোনো ডাক্তারকে দেখানোর জন্য")],
     ["pack", FileText, L("Print measurements list", "মাপের তালিকা প্রিন্ট"), L("Take selected measurements on paper", "বাছাই করা মাপ কাগজে নিন")],
@@ -820,9 +820,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   }
   const notesCount = (records?.conditions.length ?? 0) + (records?.symptomNotes.length ?? 0);
   const demoChip = (demo: boolean) => demo ? <span className={ui.limitedTag}>{demoTagText(L.bn)}</span> : null;
+  // After a recorded birth a seeded "Current pregnancy (demo)" reads as the
+  // pregnancy before birth (demo mark kept); her own wording is untouched.
+  const pregLabel = (item: Pregnancy, markDemo = true) => pregnancyDisplayLabel(item.label, L.bn, {
+    demo: isDemoPregnancy(item),
+    ended: pregnancyEndedByBirth(item, records?.babies ?? [], deviceDay),
+    markDemo,
+  });
   const pregnancySelect = (name: string, defaultValue = "") => <select name={name} defaultValue={defaultValue} className={ui.input}>
     <option value="">{L("No pregnancy chosen", "কোনো গর্ভকাল বেছে নেওয়া নেই")}</option>
-    {records?.pregnancies.map((item) => <option key={item.id} value={item.id}>{withDemoMark(item.label, L.bn, isDemoPregnancy(item))}</option>)}
+    {records?.pregnancies.map((item) => <option key={item.id} value={item.id}>{pregLabel(item)}</option>)}
   </select>;
   const babySelect = <label className={ui.field}>{L("Which baby's record", "কোন শিশুর নথি")}
     <select value={selectedBabyId} disabled={pendingObservation !== null} onChange={(event) => setBabyId(event.target.value)} className={ui.input}>
@@ -969,8 +976,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     if (area === "history") return <>{counts}<RailSoft title={L("Wrote something wrong?", "ভুল লিখে ফেলেছেন?")}>{L("Tap the row, write the new value and reason. The previous value is not erased either — later it can be understood what changed.", "সারিতে চাপুন, নতুন মান আর কারণ লিখুন। আগের মানটাও মুছে যায় না — পরে বোঝা যায় কী বদলেছিল।")}</RailSoft></>;
     return <>
       <RailBlock title={L("How much is ready", "কতটা গোছানো হলো")}>
-        <RailRow label={L("Going to hospital", "হাসপাতালে যাওয়া")} value={preparationProgress ? `${num(preparationProgress.settled)}/${num(preparationProgress.total)}` : "—"} />
-        <RailRow label={L("Bag", "ব্যাগ")} value={preparationProgress ? `${num(preparationProgress.bag)}/${num(preparationProgress.bagTotal)}` : "—"} />
+        <RailRow label={afterBirth ? L("Hospital preparation (before birth)", "হাসপাতালের প্রস্তুতি (জন্মের আগে)") : L("Going to hospital", "হাসপাতালে যাওয়া")} value={preparationProgress ? `${num(preparationProgress.settled)}/${num(preparationProgress.total)}` : "—"} />
+        <RailRow label={afterBirth ? L("Bag (before birth)", "ব্যাগ (জন্মের আগে)") : L("Bag", "ব্যাগ")} value={preparationProgress ? `${num(preparationProgress.bag)}/${num(preparationProgress.bagTotal)}` : "—"} />
         <RailRow label={L("Questions for the doctor", "ডাক্তারকে প্রশ্ন")} value={L(`${num(visitQuestions.length)}`, `${bengaliNumber(visitQuestions.length)}টি`)} />
       </RailBlock>
       <RailSoft title={L("Printing and sending are different", "প্রিন্ট করা আর পাঠানো আলাদা")}>{L("What you print from here stays only in your hands. To show someone online, you have to go to Bondhon and give permission.", "এখান থেকে যা প্রিন্ট করেন, তা শুধু আপনার হাতে থাকে। কাউকে অনলাইনে দেখাতে চাইলে বন্ধনে গিয়ে অনুমতি দিতে হয়।")}</RailSoft>
@@ -1014,7 +1021,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     <select value={historyKind} onChange={(event) => { setHistoryKind(event.target.value); setHistoryLimit(pageSize); }} className={ui.input}><option value="all">{L("All types", "সব ধরন")}</option>{[...new Set(activeObservations.map((item) => item.kind))].map((value) => <option key={value} value={value}>{recordKindLabel(value, L.bn)}</option>)}</select>
                   </label>
                   <label className={ui.field}><span className="sr-only">{L("Pregnancy", "গর্ভকাল")}</span>
-                    <select value={historyPregnancyId} onChange={(event) => { setHistoryPregnancyId(event.target.value); setHistoryLimit(pageSize); }} className={ui.input}><option value="">{L("All pregnancies", "সব গর্ভকাল")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{withDemoMark(item.label, L.bn, isDemoPregnancy(item))}</option>)}</select>
+                    <select value={historyPregnancyId} onChange={(event) => { setHistoryPregnancyId(event.target.value); setHistoryLimit(pageSize); }} className={ui.input}><option value="">{L("All pregnancies", "সব গর্ভকাল")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{pregLabel(item)}</option>)}</select>
                   </label>
                   <label className={ui.field}><span className="sr-only">{L("Sorting", "সাজানো")}</span>
                     <select value={historyOrder} onChange={event => { setHistoryOrder(event.target.value === "old" ? "old" : "new"); setHistoryLimit(pageSize); }} className={ui.input}>
@@ -1262,7 +1269,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               {recordsTab === "profiles" && <section className={`grid gap-5 sm:grid-cols-2 ${healthArea ? "jr-health-profiles" : ""}`} aria-label={L("Pregnancy and baby records", "গর্ভকাল ও শিশুর নথি")}>
                 <div className="grid content-start gap-2">
                   <h2 className="text-lg font-semibold">{L("Pregnancy", "গর্ভকাল")}</h2>
-                  {records.pregnancies.length ? <ul className="grid gap-2">{records.pregnancies.map((item) => <li key={item.id} className="jr-history-list-item"><p className="font-semibold [overflow-wrap:anywhere]">{item.label} {demoChip(isDemoPregnancy(item))}</p>{item.estimated_due_date && <p className="text-sm text-pro-muted">{L("Written estimated date:", "লেখা সম্ভাব্য তারিখ:")} {fmtDate(item.estimated_due_date)}</p>}<button type="button" onClick={() => editRecord("pregnancy", item.id)} className={`${ui.link} w-fit`}>{L("Change", "বদলান")}<span className="sr-only"> · {item.label}</span></button></li>)}</ul> : <p className="text-pro-muted">{L("No pregnancy record yet.", "এখনও কোনো গর্ভকালের নথি নেই।")}</p>}
+                  {records.pregnancies.length ? <ul className="grid gap-2">{records.pregnancies.map((item) => <li key={item.id} className="jr-history-list-item"><p className="font-semibold [overflow-wrap:anywhere]">{pregLabel(item, false)} {demoChip(isDemoPregnancy(item))}</p>{item.estimated_due_date && <p className="text-sm text-pro-muted">{L("Written estimated date:", "লেখা সম্ভাব্য তারিখ:")} {fmtDate(item.estimated_due_date)}</p>}<button type="button" onClick={() => editRecord("pregnancy", item.id)} className={`${ui.link} w-fit`}>{L("Change", "বদলান")}<span className="sr-only"> · {item.label}</span></button></li>)}</ul> : <p className="text-pro-muted">{L("No pregnancy record yet.", "এখনও কোনো গর্ভকালের নথি নেই।")}</p>}
                   <button type="button" onClick={() => openTask("pregnancy")} className={`${ui.secondary} ${ui.small} w-fit`}><Plus className="size-4" aria-hidden="true" />{L("Add pregnancy", "গর্ভকাল যোগ করুন")}</button>
                 </div>
                 <div className="grid content-start gap-2">
@@ -1277,7 +1284,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const overdueWithoutBirth = Boolean(stageNow?.dueDatePassedWithoutBirthRecord);
   const pregnancyDetails = <details className="jr-week-card jr-fold" open={overdueWithoutBirth || undefined}>
     <summary><span><h2 id="jr-pregnancy-details-title">{L("Pregnancy and birth details", "গর্ভকাল ও জন্মের তথ্য")}</h2>
-      {dueDate && <small>{L("Due date", "সম্ভাব্য তারিখ")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(`${dueDate.slice(0, 10)}T12:00:00+06:00`))}</small>}</span></summary>
+      {dueDate && <small>{afterBirth ? L("Written estimated date (before birth)", "লেখা সম্ভাব্য তারিখ (জন্মের আগে)") : L("Due date", "সম্ভাব্য তারিখ")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(`${dueDate.slice(0, 10)}T12:00:00+06:00`))}</small>}</span></summary>
     <div className="grid gap-2">{headerMeta}{headerNotice}
       <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ {L("Add a baby record", "শিশুর নথি যোগ করুন")}</button></div>
   </details>;
@@ -1585,7 +1592,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             >
               <Segmented legend={L("Whose visit?", "কার ভিজিট?")} name="visit-subject" value={subject} options={subjectOptionsFor(L.bn)} onChange={selectSubject} />
               {subject === "mother"
-                ? <label className={ui.field}>{L("Pregnancy", "গর্ভকাল")}<span className={ui.hint}>{L("Optional", "ঐচ্ছিক")}</span><select value={pregnancyId} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}><option value="">{L("No pregnancy chosen", "কোনো গর্ভকাল বেছে নেওয়া নেই")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{withDemoMark(item.label, L.bn, isDemoPregnancy(item))}</option>)}</select></label>
+                ? <label className={ui.field}>{L("Pregnancy", "গর্ভকাল")}<span className={ui.hint}>{L("Optional", "ঐচ্ছিক")}</span><select value={pregnancyId} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}><option value="">{L("No pregnancy chosen", "কোনো গর্ভকাল বেছে নেওয়া নেই")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{pregLabel(item)}</option>)}</select></label>
                 : babySelect}
               {dateField(L("Visit date", "ভিজিটের তারিখ"), true)}
               <label className={ui.field}>{L("Where", "কোথায়")}<span className={ui.hint}>{L("Optional · for example: Upazila Health Complex", "ঐচ্ছিক · যেমন: উপজেলা স্বাস্থ্য কমপ্লেক্স")}</span><input name="place" maxLength={300} className={ui.input} /></label>
@@ -1683,7 +1690,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}
               joinedWeek={joinedJourney?.weeks} dueDatePassed={stageNow?.dueDatePassedWithoutBirthRecord} />}
           </>}
-          {area === "care" && <p className="text-pro-muted">{L("Get ready for the hospital and your next visit.", "হাসপাতালে যাওয়া আর ডাক্তার দেখানোর আগে যা লাগবে।")}</p>}
+          {area === "care" && <p className="text-pro-muted">{afterBirth ? L("Your preparation from before birth, and getting ready for your next visit.", "জন্মের আগের আপনার প্রস্তুতি, আর পরের ভিজিটের জন্য গোছানো।") : L("Get ready for the hospital and your next visit.", "হাসপাতালে যাওয়া আর ডাক্তার দেখানোর আগে যা লাগবে।")}</p>}
           {area === "journey" && !onBabyPage && <p className="text-pro-muted">{journey && !afterBirth
             ? L(`You are in week ${journey.weeks}. You can look at other weeks too.`, `আপনি এখন ${bengaliNumber(journey.weeks)} সপ্তাহে। অন্য সপ্তাহও দেখতে পারেন।`)
             : L("Browse any week. Add a pregnancy date to see your own week here.", "গর্ভকালের তারিখ দিলে আপনার সপ্তাহ নিজে থেকে দেখাবে। এখন যেকোনো সপ্তাহ দেখুন।")}</p>}
@@ -1822,15 +1829,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                         onSave={(form, record) => { void save({ type: "pregnancy", record }, form, L("Pregnancy record", "গর্ভকালের নথি"), "profiles"); }} />} /></>
                     : <>
                 {journey && !(previewing && guideSelection)
-                  ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">{L("Which pregnancy you are seeing", "কোন গর্ভকাল দেখছেন")}<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{withDemoMark(item.label, L.bn, isDemoPregnancy(item))}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} topic={(L.bn ? heroCare?.title : heroCare?.titleEn) ?? null}
+                  ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">{L("Which pregnancy you are seeing", "কোন গর্ভকাল দেখছেন")}<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{pregLabel(item)}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} topic={(L.bn ? heroCare?.title : heroCare?.titleEn) ?? null}
                     onExplore={() => { changeArea("journey"); requestAnimationFrame(() => homeHeading.current?.focus()); }} onAddReading={() => addBloodPressure(deviceDay)} onAddNote={openNote}
                     feeling={<FeelingRow today={deviceDay} entry={feelingEntry} onSaved={handleFeelingSaved} />}>{todayTracker}</TodayHero></>
                   : <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")} onExplore={() => changeArea("journey")} message={heroMessage}
                   selector={records.pregnancies.length > 1
                       ? <label className="grid min-w-0 gap-1 text-sm font-semibold">{L("Which pregnancy you are seeing", "কোন গর্ভকাল দেখছেন")}
-                        <select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-full rounded-field border-0 bg-pro-elevated px-3 text-base font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{withDemoMark(item.label, L.bn, isDemoPregnancy(item))}</option>)}</select>
+                        <select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-full rounded-field border-0 bg-pro-elevated px-3 text-base font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{pregLabel(item)}</option>)}</select>
                       </label>
-                      : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? L("My pregnancy", "আমার গর্ভকাল")} {selectedPregnancy ? demoChip(isDemoPregnancy(selectedPregnancy)) : null}</p>} />}
+                      : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy ? pregLabel(selectedPregnancy, false) : L("My pregnancy", "আমার গর্ভকাল")} {selectedPregnancy ? demoChip(isDemoPregnancy(selectedPregnancy)) : null}</p>} />}
                     </>}
                 {showEarlyChecklist && <section className="grid min-w-0 gap-3" aria-labelledby="jr-early-checklist">
                   <h2 id="jr-early-checklist" className="font-semibold [overflow-wrap:anywhere]">{L("Getting started", "শুরু করার ধাপ")}</h2>
@@ -1913,7 +1920,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 {!savedObservation && <section className="grid gap-4" aria-label={L("Measurement or note", "মাপ বা নোট")}>
                   <Segmented legend={L("Whose record?", "কার নথি?")} name="observation-subject" value={subject} options={subjectOptionsFor(L.bn)} onChange={selectSubject} disabled={pendingObservation !== null} />
                   {subject === "mother"
-                    ? <label className={ui.field}>{L("Pregnancy", "গর্ভকাল")}<span className={ui.hint}>{L("Optional", "ঐচ্ছিক")}</span><select value={pregnancyId} disabled={pendingObservation !== null} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}><option value="">{L("No pregnancy selected", "কোনো গর্ভকাল বেছে নেওয়া নেই")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{withDemoMark(item.label, L.bn, isDemoPregnancy(item))}</option>)}</select></label>
+                    ? <label className={ui.field}>{L("Pregnancy", "গর্ভকাল")}<span className={ui.hint}>{L("Optional", "ঐচ্ছিক")}</span><select value={pregnancyId} disabled={pendingObservation !== null} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}><option value="">{L("No pregnancy selected", "কোনো গর্ভকাল বেছে নেওয়া নেই")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{pregLabel(item)}</option>)}</select></label>
                     : babySelect}
                   <form
                     className="grid gap-5"

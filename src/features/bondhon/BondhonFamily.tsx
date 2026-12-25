@@ -10,19 +10,26 @@ import { describeRole, roleIds, type RoleId } from "./roles";
 import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import styles from "./bondhon.module.css";
 
-/** A weekly note for her supporter (V1): fixed lines and the reviewed WHO signs; she shares it herself. */
-export function supporterNote(lang: "bn" | "en", stage: "pregnancy" | "postpartum", checkup: string | null) {
-  const signs = topicContent[stage].groups[0].items.map((item) => item[lang]);
+/** A weekly note for her supporter (V1): fixed lines and the reviewed WHO signs; she shares it herself.
+ * Birth preparation (S3) leads with the reviewed labour signs, then the
+ * danger signs. There are no reviewed newborn danger signs in the topic
+ * content yet, so S5 keeps the mother's postpartum signs — none invented. */
+export function supporterNote(lang: "bn" | "en", stage: "pregnancy" | "labour" | "postpartum", checkup: string | null) {
+  const topic = topicContent[stage === "labour" ? "labour-and-childbirth" : stage];
+  const danger = (topic.groups.find((group) => group.urgency === "now") ?? topic.groups[0]).items.map((item) => item[lang]);
+  const labour = stage === "labour" ? topic.groups[0] : null;
   return lang === "bn"
     ? [
         "এই সপ্তাহে তাঁর পাশে থাকুন। রাতে পানি এনে দেওয়া আর বিশ্রামের সুযোগ করে দেওয়া, ছোট সাহায্যও অনেক।",
         ...(checkup ? [`${checkup} তারিখের চেকআপে তাঁর সঙ্গে যান।`] : []),
-        `এর যেকোনো একটি দেখলে দেরি করবেন না, এখনই হাসপাতালে নিন বা ৯৯৯-এ কল করুন: ${signs.join("; ")}।`,
+        ...(labour ? [`${labour.title.bn} ${labour.items.map((item) => item.bn).join("; ")}।`] : []),
+        `এর যেকোনো একটি দেখলে দেরি করবেন না, এখনই হাসপাতালে নিন বা ৯৯৯-এ কল করুন: ${danger.join("; ")}।`,
       ]
     : [
         "Stay close to her this week. Bringing water at night and making room for rest are small things that help a lot.",
         ...(checkup ? [`Go with her to the check-up on ${checkup}.`] : []),
-        `If you see any one of these, do not wait: take her to hospital now or call 999: ${signs.join("; ")}.`,
+        ...(labour ? [`${labour.title.en} ${labour.items.map((item) => item.en).join("; ")}.`] : []),
+        `If you see any one of these, do not wait: take her to hospital now or call 999: ${danger.join("; ")}.`,
       ];
 }
 
@@ -46,9 +53,11 @@ export function BondhonFamily() {
   const derivedNoteStage =
     motherhood?.stage === "postpartum_recovery" || motherhood?.stage === "early_motherhood"
       ? "postpartum"
-      : motherhood?.stage
-        ? "pregnancy"
-        : null;
+      : motherhood?.stage === "birth_preparation"
+        ? "labour"
+        : motherhood?.stage
+          ? "pregnancy"
+          : null;
   const checkupText = checkup && !Number.isNaN(Date.parse(checkup)) ? new Date(`${checkup}T12:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long" }) : null;
   const note = supporterNote(lang, lifeStage === "after_birth" || lifeStage === "baby_in_hospital" ? "postpartum" : derivedNoteStage ?? "pregnancy", checkupText);
   const copy = async () => {

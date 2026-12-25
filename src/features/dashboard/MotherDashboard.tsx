@@ -60,6 +60,9 @@ type Pregnancy = {
   label?: string | null;
   estimated_due_date?: string | null;
   last_menstrual_period_date?: string | null;
+  status?: string | null;
+  outcome?: string | null;
+  ended_on?: string | null;
 };
 type Visit = {
   id: string;
@@ -116,6 +119,7 @@ const dateOnly = (value: string) =>
 type Dating =
   | { kind: "none" }
   | { kind: "no-date" }
+  | { kind: "future-due"; due: number }
   | { kind: "past-due"; due: number }
   | {
       kind: "dated";
@@ -142,7 +146,9 @@ function datePregnancy(
   const due = dateOnly(dueDate);
   if (today > due) return { kind: "past-due", due };
   const journey = accountJourney(record, dhakaDateOf(today));
-  if (!journey) return { kind: "no-date" };
+  // A saved due date more than 280 days away has not entered week counting
+  // yet: say so instead of asking her to add the date she already saved.
+  if (!journey) return { kind: "future-due", due };
   return {
     kind: "dated",
     weeks: journey.weeks,
@@ -199,6 +205,7 @@ const requestLabel: Record<SupportRequest["status"], Text> = {
 // Last good responses, kept for this tab: coming back to Home paints instantly, then refreshes in the background.
 let lastRecords: Records | undefined;
 let lastCheckIns: CheckIn[] | undefined;
+let lastDeclaredStage: { userId: string; value: string } | undefined;
 
 export function MotherDashboard({
   profile,
@@ -224,7 +231,12 @@ export function MotherDashboard({
   // the no-records empty state honestly). Both reads are silent: failure
   // leaves exactly the previous dashboard.
   const [birthPlanDone, setBirthPlanDone] = useState<number | null>(null);
-  const [declaredStage, setDeclaredStage] = useState<string | null>(null);
+  const [declaredStage, setDeclaredStage] = useState<string | null>(
+    profile && lastDeclaredStage?.userId === profile.user_id ? lastDeclaredStage.value : null,
+  );
+  const [declaredLoaded, setDeclaredLoaded] = useState(
+    Boolean(profile && lastDeclaredStage?.userId === profile.user_id),
+  );
   const hour = useSyncExternalStore(subscribeNever, dhakaHour, () => null);
   const today = useSyncExternalStore(subscribeNever, dhakaTodayMs, () => null);
 
@@ -274,12 +286,16 @@ export function MotherDashboard({
       },
       () => {},
     );
-    getJson<{ account?: { details?: { careStage?: unknown } } }>("/auth/account").then(
+    getJson<{ account?: { userId?: unknown; details?: { careStage?: unknown } } }>("/auth/account").then(
       (body) => {
         const value = body.account?.details?.careStage;
-        if (typeof value === "string" && value) setDeclaredStage(value);
+        const declared = typeof value === "string" ? value : "";
+        setDeclaredStage(declared);
+        setDeclaredLoaded(true);
+        if (typeof body.account?.userId === "string")
+          lastDeclaredStage = { userId: body.account.userId, value: declared };
       },
-      () => {},
+      () => setDeclaredLoaded(true),
     );
     getJson<{ data?: { items?: unknown[] } | unknown[] }>("/api/care-requests?limit=50").then(
       (body) => {
@@ -325,6 +341,9 @@ export function MotherDashboard({
             id: item.id,
             estimated_due_date: item.estimated_due_date ?? null,
             last_menstrual_period_date: item.last_menstrual_period_date ?? null,
+            status: item.status ?? null,
+            outcome: item.outcome ?? null,
+            ended_on: item.ended_on ?? null,
           })),
           babies: records.data.babies.map((baby) => ({
             id: baby.id,
@@ -334,10 +353,15 @@ export function MotherDashboard({
         }, { preferredPregnancyId: pregnancy?.id ?? null, sensitivity: stageSensitivity })
       : null;
   const stageBadge = motherhoodStageBadgeText(motherhood, language);
+  // Wallet sensitivity OR a pregnancy recorded as ended without a birth:
+  // either way, no pregnancy/baby framing anywhere on this page.
+  const stageSuppressed = stageSensitivity !== null || Boolean(motherhood?.suppressed);
   const latestBirth =
     records.state === "ready" && today !== null
-      ? records.data.babies
-          .map((baby) => baby.birth_date)
+      ? [...records.data.babies.map((baby) => baby.birth_date),
+         ...records.data.pregnancies
+           .filter((item) => item.status === "ended" && item.outcome === "birth")
+           .map((item) => item.ended_on)]
           .filter((value): value is string => Boolean(value))
           .map((value) => dateOnly(value))
           .filter((value) => Number.isFinite(value) && value <= today)
@@ -396,11 +420,12 @@ export function MotherDashboard({
           records={records}
           dating={dating}
           motherhood={motherhood}
-          suppressed={stageSensitivity !== null}
+          suppressed={stageSuppressed}
           babyDays={babyDays}
           babyBirth={latestBirth}
           pregnancy={pregnancy}
           declaredStage={declaredStage}
+          declaredLoaded={declaredLoaded}
           onRetry={loadRecords}
           num={num}
           day={day}
@@ -474,7 +499,7 @@ export function MotherDashboard({
             <div className="flex items-center gap-3">
               <DateChip value={nextVisit.occurred_at} locale={locale} />
               <div className="grid min-w-0">
-                <p className="font-semibold text-pro-text">{t(nextVisit.subject === "baby"
+                <p className="font-semibold text-pro-text">{t(nextVisit.subject === "baby" && !stageSuppressed
                   ? { en: "Baby visit you saved", bn: "শিশুর সংরক্ষিত চেকআপ" }
                   : motherhood?.stage === "postpartum_recovery"
                     ? { en: "Follow-up visit you saved", bn: "আপনার সংরক্ষিত ফলো-আপ চেকআপ" }
@@ -497,9 +522,9 @@ export function MotherDashboard({
                         {t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}
                       </button>
                     </>
-                  : t(motherhood?.stage === "postpartum_recovery"
+                  : t(!stageSuppressed && motherhood?.stage === "postpartum_recovery"
                       ? { en: "No follow-up visit saved. Add your next after-birth check-up to keep it on your timeline.", bn: "কোনো ফলো-আপ চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে প্রসবের পরের পরবর্তী চেকআপ যোগ করুন।" }
-                      : motherhood?.stage === "early_motherhood"
+                      : !stageSuppressed && motherhood?.stage === "early_motherhood"
                         ? { en: "No baby visit saved. Add your baby's next check-up to keep it on your timeline.", bn: "শিশুর কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে শিশুর পরের চেকআপ যোগ করুন।" }
                         : { en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
             </p>
@@ -565,6 +590,7 @@ function JourneyCard({
   babyBirth,
   pregnancy,
   declaredStage,
+  declaredLoaded,
   onRetry,
   num,
   day,
@@ -579,6 +605,9 @@ function JourneyCard({
   pregnancy?: Pregnancy;
   /** Stage she declared at sign-up; words the no-records state only. */
   declaredStage: string | null;
+  /** False until the declared stage read settles: the no-records state
+   * waits instead of flashing the wrong framing first. */
+  declaredLoaded: boolean;
   onRetry: () => void;
   num: (n: number) => string;
   day: (v: number) => string;
@@ -597,6 +626,17 @@ function JourneyCard({
     "inline-flex min-h-11 w-fit items-center gap-2 rounded-field border border-pro-border bg-pro-elevated px-4 font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus";
   const babyBornCta = (
     <Link href="/app/jibonrekha?open=new-baby" className={ctaPrimary}>
+      {t({
+        en: "My baby is born — add details",
+        bn: "শিশু জন্মেছে — তথ্য লিখুন",
+      })}
+      <ArrowRight size={16} aria-hidden="true" />
+    </Link>
+  );
+  // Same destination and words, secondary weight: a preterm birth before
+  // 36 weeks must still have a transition path from Home.
+  const babyBornCtaSecondary = (
+    <Link href="/app/jibonrekha?open=new-baby" className={ctaSecondary}>
       {t({
         en: "My baby is born — add details",
         bn: "শিশু জন্মেছে — তথ্য লিখুন",
@@ -636,7 +676,7 @@ function JourneyCard({
         </button>
       </div>
     );
-  } else if (dating === null) {
+  } else if (dating === null || (dating.kind === "none" && !declaredLoaded && !suppressed)) {
     body = (
       <div className="grid gap-4">
         <span role="status" className="sr-only">
@@ -792,7 +832,7 @@ function JourneyCard({
             bn: "আপনার দেওয়া তারিখ থেকে আনুমানিক। চিকিৎসকের হিসাবই প্রধান।",
           })}
         </p>
-        {dating.weeks >= 37 && babyBornCta}
+        {dating.weeks >= 36 ? babyBornCta : babyBornCtaSecondary}
       </div>
     );
   } else {
@@ -803,10 +843,14 @@ function JourneyCard({
     // new-baby deep link. Suppressed mode never reaches this branch.
     const declaredAfterBirth =
       dating.kind === "none" &&
-      (declaredStage === "postpartum" || declaredStage === "early_motherhood");
+      (declaredStage === "postpartum" || declaredStage === "postpartum_recovery" ||
+        declaredStage === "early_motherhood");
     const declaredPregnant =
       dating.kind === "none" &&
-      (declaredStage === "pregnant" || declaredStage === "birth_preparation");
+      (declaredStage === "pregnant" || declaredStage === "early_pregnancy" ||
+        declaredStage === "pregnancy_continuity" || declaredStage === "birth_preparation");
+    const declaredPlanning = dating.kind === "none" && declaredStage === "planning";
+    const declaredPrivate = dating.kind === "none" && declaredStage === "prefer_not_to_say";
     const copy = declaredAfterBirth
       ? {
           title: {
@@ -822,12 +866,29 @@ function JourneyCard({
                   en: "You told us you are pregnant",
                   bn: "আপনি জানিয়েছেন, আপনি গর্ভবতী",
                 }
-              : {
-                  en: "Start your pregnancy record",
-                  bn: "গর্ভাবস্থার রেকর্ড শুরু করুন",
-                },
-            cta: { en: "Create my record", bn: "রেকর্ড তৈরি করুন" },
+              : declaredPlanning
+                ? {
+                    en: "You told us you are planning a pregnancy",
+                    bn: "আপনি জানিয়েছেন, আপনি গর্ভধারণের পরিকল্পনা করছেন",
+                  }
+                : declaredPrivate
+                  ? { en: "Your health records", bn: "আপনার স্বাস্থ্য রেকর্ড" }
+                  : {
+                      en: "Start your pregnancy record",
+                      bn: "গর্ভাবস্থার রেকর্ড শুরু করুন",
+                    },
+            cta: declaredPrivate
+              ? { en: "Open my records", bn: "আমার রেকর্ড খুলুন" }
+              : { en: "Create my record", bn: "রেকর্ড তৈরি করুন" },
           }
+        : dating.kind === "future-due"
+          ? {
+              title: {
+                en: "Your saved due date is more than 40 weeks away",
+                bn: "সংরক্ষিত প্রসবের তারিখ ৪০ সপ্তাহেরও বেশি দূরে",
+              },
+              cta: { en: "Update my records", bn: "রেকর্ড হালনাগাদ করুন" },
+            }
         : dating.kind === "no-date"
           ? {
               title: {
@@ -857,6 +918,21 @@ function JourneyCard({
                 en: "If your baby has arrived, you can add your baby's own record. Follow your clinician's advice.",
                 bn: "শিশু জন্মালে শিশুর আলাদা রেকর্ড যোগ করতে পারেন। চিকিৎসকের পরামর্শ মেনে চলুন।",
               })
+            : declaredPlanning
+            ? t({
+                en: "When you are ready, you can start your record here. Nothing is counted until you add your own dates.",
+                bn: "আপনি প্রস্তুত হলে এখান থেকে রেকর্ড শুরু করতে পারেন। নিজের তারিখ না দেওয়া পর্যন্ত কিছুই গোনা হয় না।",
+              })
+            : declaredPrivate
+            ? t({
+                en: "Your records are here when you need them. Nothing has been changed.",
+                bn: "দরকার হলে আপনার রেকর্ড এখানেই আছে। কিছুই বদলায়নি।",
+              })
+            : dating.kind === "future-due"
+            ? t({
+                en: `Your saved due date is ${day(dating.due)}. Week counting starts 40 weeks before that date; if the date is not right, you can correct it in your records.`,
+                bn: `সংরক্ষিত প্রসবের তারিখ ${day(dating.due)}। সেই তারিখের ৪০ সপ্তাহ আগে থেকে সপ্তাহ গোনা শুরু হয়; তারিখ ঠিক না থাকলে রেকর্ডে বদলে নিতে পারেন।`,
+              })
             : t({
                 en: "Add the due date your clinician gave you, or the first day of your last period. PROHOR then shows your week and keeps your notes in one timeline.",
                 bn: "চিকিৎসকের দেওয়া প্রত্যাশিত তারিখ বা শেষ মাসিকের প্রথম দিন দিন। প্রহর তখন আপনার সপ্তাহ দেখাবে ও সব তথ্য এক টাইমলাইনে রাখবে।",
@@ -869,6 +945,14 @@ function JourneyCard({
               {t(copy.cta)}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
+          </div>
+        ) : dating.kind === "no-date" ? (
+          <div className="flex flex-wrap gap-3">
+            <Link href="/app/jibonrekha" className={ctaPrimary}>
+              {t(copy.cta)}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            {babyBornCtaSecondary}
           </div>
         ) : (
           <Link
@@ -892,16 +976,20 @@ function JourneyCard({
       <JourneyArt />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="dash-journey" className="text-sm font-semibold text-pro-text">
-          {records.state === "loading"
+          {records.state === "loading" || (dating?.kind === "none" && !declaredLoaded && !suppressed)
             ? t({ en: "Your journey", bn: "আপনার যাত্রা" })
             : suppressed
             ? t({ en: "Your records", bn: "আপনার রেকর্ড" })
             : afterBirth ||
                 (dating?.kind === "none" &&
                   (declaredStage === "postpartum" ||
+                    declaredStage === "postpartum_recovery" ||
                     declaredStage === "early_motherhood"))
               ? t({ en: "Your journey after birth", bn: "জন্মের পরের যাত্রা" })
-              : t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
+              : dating?.kind === "none" &&
+                  (declaredStage === "planning" || declaredStage === "prefer_not_to_say")
+                ? t({ en: "Your journey", bn: "আপনার যাত্রা" })
+                : t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
           {!suppressed && !afterBirth && pregnancy?.label && (
             <span className="font-normal text-pro-muted">
               {" "}
@@ -1234,7 +1322,7 @@ function currentPregnancy(data: Records, today: number | null): Pregnancy | unde
   const pick = (id: string | null) => (id ? list.find((item) => item.id === id) : undefined);
   const covering = today
     ? stageOn(dhakaDateOf(today), {
-        pregnancies: list.map((item) => ({ id: item.id, estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null })),
+        pregnancies: list.map((item) => ({ id: item.id, estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null, status: item.status ?? null, outcome: item.outcome ?? null, ended_on: item.ended_on ?? null })),
         babies: data.babies.map((baby) => ({ id: baby.id, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
       }).pregnancyId
     : null;

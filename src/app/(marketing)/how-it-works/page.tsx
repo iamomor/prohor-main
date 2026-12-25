@@ -73,14 +73,14 @@ const PHASES = [
   {
     phase: "Product step 5",
     title: "Seamless Transition to Postpartum & Infant Care",
-    tag: "Dual Passports &bull; EPI Vaccine Tracker",
+    tag: "Dual Passports &bull; EPI Tracker · Future",
     icon: Baby,
     desc: "Childbirth is not the end of the journey. PROHOR continues supporting the mother's healing and the baby's growth.",
     points: [
       "Maternal mental wellness check-ins, pelvic healing tracking, and lactation guidance.",
-      "Separate baby health passport tracking Bangladesh National EPI vaccination schedules.",
-      "WHO growth percentile tracking (weight, height, head circumference).",
-      "Complete lifetime medical export in accessible PDF format.",
+      "Separate baby health record; a Bangladesh National EPI vaccination schedule is Future — pending verification, so no vaccine due dates are calculated yet.",
+      "Growth measurements you record (weight, length, head circumference) — percentile charts are not available yet.",
+      "Print or save a selected visit pack as PDF — a complete lifetime medical export is not available yet.",
     ],
   },
 ];

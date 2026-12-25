@@ -20,6 +20,7 @@ import { adoptLegacyPothDeviceData } from "./poth-device-storage";
 import { clearRemovedVisitQuestion, readRemovedVisitQuestions, readVisitQuestions } from "@/features/shared/visit-questions";
 import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import styles from "./poth.module.css";
 
 const tabs = [
@@ -54,11 +55,16 @@ export function PothDirectoryMvp({ embedded = false, mapKey = "", previousVisit 
   return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule key={account ?? "public"} embedded={embedded} mapKey={mapKey} previousVisit={previousVisit} account={account} initialPlan={initialPlan} viewerRole={viewerRole} /></Suspense>;
 }
 
-function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
+function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, viewerRole }: {
   embedded: boolean; mapKey: string; previousVisit: PothPreviousVisit | null; account?: string; initialPlan: PothPlanData | null;
   viewerRole: PothViewerRole;
 }) {
   const path = usePathname();
+  // Record-derived stage for the signed-in mother only (other roles and
+  // public Poth never fetch her records): after birth, the birth-place
+  // role reads in the past tense and Find starts on "After birth & baby".
+  const motherhood = useMotherhoodStage(viewerRole === "mother");
+  const afterBirth = motherhood?.stage === "postpartum_recovery" || motherhood?.stage === "early_motherhood";
   const params = useSearchParams();
   const { language, setLanguage } = useLanguage();
   const t = (en: string, bn: string) => language === "bn" ? bn : en;
@@ -778,7 +784,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
       <p className={status ? styles.statusNote : styles.srStatus} role="status">{status && <>{status.kind === "error"
         ? <AlertTriangle size={15} aria-hidden="true" />
         : status.kind === "info" ? <Info size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}{t(status.en, status.bn)}</>}</p>
-      <PothFind params={params} update={update} t={t} language={language} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} mapKey={mapKey} />
+      <PothFind params={params} update={update} t={t} language={language} afterBirth={afterBirth} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} mapKey={mapKey} />
       {tab === "find" && <p className={styles.meta}><a className={styles.attribution} href="tel:999">{t("Call 999 in an emergency", "এখনই বিপদ হলে ৯৯৯-এ কল করুন")}</a> · {t("Confirm service details directly with the facility.", "সেবার তথ্য সরাসরি প্রতিষ্ঠানে নিশ্চিত করুন।")}</p>}
 
       <div hidden={tab !== "choose"} className={styles.stack}>
@@ -796,7 +802,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
           {plan.places.map(item => <li className={styles.chooseItem} key={item.id}>
             <PlaceRow place={item} t={t} language={language} needs={[]} evidence={evidence[item.id]} saved onSave={() => savePlace(item)} onOpen={trigger => openPlace(item, trigger)} />
             <p className={styles.chooseAsk}>{t("What is this place for?", "এই জায়গাটা কিসের জন্য?")}</p>
-            <RoleActions place={item} plan={plan} t={t} onSetRole={role => chooseRole(role, plan.roles[role] === item.id ? null : item)} />
+            <RoleActions place={item} plan={plan} t={t} afterBirth={afterBirth} onSetRole={role => chooseRole(role, plan.roles[role] === item.id ? null : item)} />
             <label className={styles.checkChip} data-on={choice.includes(item.id)}>
               <Checkbox checked={choice.includes(item.id)} disabled={choice.length >= 3 && !choice.includes(item.id)}
                 onCheckedChange={value => setChoice(previous => value === true ? [...previous, item.id] : previous.filter(id => id !== item.id))} />
@@ -831,7 +837,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
 
       <AppDialog open={detailOpen} onClose={() => update({ place: "" }, true)} labelledBy="poth-place-title" className={styles.sheet} returnFocusTo={opener} bare>
         <button type="button" className={`${styles.button} ${styles.sheetClose}`} onClick={() => update({ place: "" }, true)}>{t("Close details", "বিবরণ বন্ধ করুন")}</button>
-        {detailOpen && (place ? <PlaceDetail key={place.id} place={place} t={t} language={language} needs={currentNeeds} evidence={evidence[place.id]} plan={plan} account={account}
+        {detailOpen && (place ? <PlaceDetail key={place.id} place={place} t={t} language={language} needs={currentNeeds} evidence={evidence[place.id]} plan={plan} account={account} afterBirth={afterBirth}
           onSetRole={role => chooseRole(role, plan.roles[role] === place.id ? null : place)} onSave={() => savePlace(place)} onQuestion={addQuestion} /> : <>
           <h2 id="poth-place-title" tabIndex={-1}>{t("Place details", "জায়গার বিবরণ")}</h2>
           {request.id === currentId && request.state === "error" ? <>

@@ -114,8 +114,8 @@ export default function ForProvidersPage() {
               <p className="text-pro-muted">Emergency obstetric checklists remain cached locally on the worker&apos;s phone.</p>
             </div>
             <div className="rounded-xl border border-pro-border bg-pro-elevated p-4 space-y-1">
-              <span className="font-bold text-pro-primary block">EPI Vaccine Tracking</span>
-              <p className="text-pro-muted">Aligns directly with the national childhood immunization schedule (BCG, Penta, MR).</p>
+              <span className="font-bold text-pro-primary block">EPI Vaccine Tracking · Future</span>
+              <p className="text-pro-muted">Planned, not live: alignment with the national childhood immunization schedule is pending verification against an official EPI source, so no vaccine due dates are calculated yet.</p>
             </div>
             <div className="rounded-xl border border-pro-border bg-pro-elevated p-4 space-y-1">
               <span className="font-bold text-pro-primary block">Auditable Consent</span>

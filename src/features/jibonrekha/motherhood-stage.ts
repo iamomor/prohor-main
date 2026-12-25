@@ -21,6 +21,11 @@
  * - A due date that passed with no baby record stays S3 with
  *   `dueDatePassedWithoutBirthRecord: true`. Birth, loss or anything else is
  *   never assumed from dates alone; the UI asks, it does not conclude.
+ * - A pregnancy recorded as ended without a birth (status/outcome/ended_on
+ *   from migration 20261225101043) stops week counting and suppresses stage
+ *   framing (`suppressionReason: "pregnancy_ended"`) even when she has not
+ *   set the wallet overlay — the record itself is the signal. A newer
+ *   covering pregnancy or a later recorded birth wins as usual.
  * - Sensitivity overlay: when the mother herself has set the Adapt wallet
  *   life-stage mode to `after_loss` or `baby_in_hospital`, stage display is
  *   suppressed (`stage: null`, `suppressed: true`) even though a stage could
@@ -69,7 +74,7 @@ export type MotherhoodStageResult = {
   dueDatePassedWithoutBirthRecord: boolean;
   /** True when a derivable stage is hidden by the sensitivity overlay. */
   suppressed: boolean;
-  suppressionReason: StageSensitivity | null;
+  suppressionReason: StageSensitivity | "pregnancy_ended" | null;
   pregnancyId: string | null;
 };
 
@@ -94,6 +99,9 @@ const none = (result: StageResult): MotherhoodStageResult => ({
 
 /** Derive the five-stage value from an already-computed `stageOn()` result. */
 export function deriveStage(result: StageResult, options: DeriveStageOptions = {}): MotherhoodStageResult {
+  if (result.endedWithoutBirth) {
+    return { ...none(result), suppressed: true, suppressionReason: "pregnancy_ended" };
+  }
   let stage: MotherhoodStage | null = null;
   if (result.stage === "pregnancy") {
     if (result.dueDatePassedWithoutBirthRecord) stage = "birth_preparation";
@@ -165,7 +173,9 @@ export function deriveStageOn(
           return end === null ? null : end - 280 * dayMs;
         })
         .filter((start): start is number => start !== null && start <= on);
-      const newPregnancyAfterBirth = starts.some((start) => start > latestBirth.time);
+      // >= : a new pregnancy whose derived start falls exactly on the
+      // previous birth day is still a new pregnancy, not invisible.
+      const newPregnancyAfterBirth = starts.some((start) => start >= latestBirth.time);
       if (!newPregnancyAfterBirth && starts.some((start) => start <= latestBirth.time)) {
         return deriveStage(
           {
