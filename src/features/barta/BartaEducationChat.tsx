@@ -666,28 +666,6 @@ export function BartaEducationChat({
     retry,
   } = useBartaReplyAudio();
   const { prefs: adaptPrefs } = useAdaptPreferences();
-  const reviewTitle = useId();
-  const reviewTextId = useId();
-  const [review, setReview] = useState<{ text: string; opener: HTMLElement | null } | null>(null);
-  const [reviewSending, setReviewSending] = useState(false);
-  // The exact text she confirmed in the review dialog; the composer submit
-  // that follows is the one send, every other submit opens review first.
-  const confirmedSend = useRef<string | null>(null);
-  const sendGuard = useRef(false);
-  function closeReview() {
-    if (audio.speaking === "barta-question") stopSpeaking();
-    setReview(null);
-  }
-  // Cancel/Escape/backdrop: nothing is sent, and any edit she made inside
-  // the review goes back into her draft so no words are lost.
-  function cancelReview() {
-    if (review && review.text.trim() !== question.trim()) onQuestion(review.text);
-    closeReview();
-  }
-  useEffect(() => {
-    if (!busy) sendGuard.current = false;
-  }, [busy]);
-  const reviewSendDisabled = busy || (reviewSending && busy);
   const { night, turnOff: turnOffNight, toggle: toggleNight } = useBartaNight();
   // Explicit "off" in Adapt hides Barta's speaker switch and keeps replies text-only.
   const audioAllowed = adaptPrefs.readAloud !== false;
@@ -853,7 +831,7 @@ export function BartaEducationChat({
   );
 
   // Audio never starts by itself: a reply or error is read only when she
-  // presses the speaker switch (or Speak in review) herself. Leaving the
+  // presses the speaker switch herself. Leaving the
   // switch on does not make later questions or replies play automatically.
   function toggleSpeaker(
     selected = busy ? undefined : (reply ?? turns.at(-1)),
@@ -1244,21 +1222,10 @@ export function BartaEducationChat({
                 event.preventDefault();
                 return;
               }
-              // Every send is reviewed first, in every mode. Only the
-              // submit that carries the exact text she confirmed in the
-              // review dialog goes through, and only once.
-              if (confirmedSend.current !== null && confirmedSend.current === question.trim()) {
-                confirmedSend.current = null;
-                onSubmit(event);
-                return;
-              }
-              confirmedSend.current = null;
-              event.preventDefault();
-              if (!busy && question.trim()) {
-                sendGuard.current = false;
-                setReviewSending(false);
-                setReview({ text: question.trim(), opener: document.activeElement as HTMLElement | null });
-              }
+              // Direct send, like a normal chatbot: পাঠান / Send (or
+              // Enter) sends the composer text straight to Barta. The
+              // submit handler guards empty, busy and duplicate sends.
+              onSubmit(event);
             }}
           >
             <div className={styles.wField} data-draft={!!question.trim() && !voiceListening || undefined}>
@@ -1359,7 +1326,7 @@ export function BartaEducationChat({
                     // button between mousedown and mouseup so the first
                     // click never lands (Enter worked, click did not).
                     onMouseDown={(event) => event.preventDefault()}
-                    aria-label={formLanguage === "bn" ? "বার্তায় পাঠানোর আগে দেখুন" : "Review before sending to Barta"}
+                    aria-label={formLanguage === "bn" ? "বার্তায় পাঠান" : "Send to Barta"}
                     disabled={
                       !ready ||
                       busy ||
@@ -1368,7 +1335,7 @@ export function BartaEducationChat({
                       !question.trim()
                     }
                   >
-                    <span>{formLanguage === "bn" ? "দেখে নিন" : "Review"}</span>
+                    <span>{formLanguage === "bn" ? "পাঠান" : "Send"}</span>
                     <ArrowUp size={16} aria-hidden="true" />
                   </button>
                 </div>
@@ -1394,57 +1361,6 @@ export function BartaEducationChat({
                   : ""}
             </p>
           </form>
-          {review && <AppDialog open onClose={cancelReview} labelledBy={reviewTitle} returnFocusTo={review.opener}>
-            <form lang={formLanguage} className="grid gap-4 p-4 sm:p-6" onSubmit={event => {
-              event.preventDefault();
-              const text = review.text.trim();
-              // One confirmed send only: a second press, Enter repeat or
-              // double activation while sending never sends again.
-              if (!text || busy || audio.listening || voiceListening || sendGuard.current) return;
-              sendGuard.current = true;
-              setReviewSending(true);
-              confirmedSend.current = text;
-              onQuestion(text);
-              closeReview();
-              requestAnimationFrame(() => questionInput.current?.form?.requestSubmit());
-            }} onKeyDown={event => {
-              if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-                event.preventDefault();
-                event.currentTarget.requestSubmit();
-              }
-            }}>
-              <h2 id={reviewTitle} className="text-xl font-semibold">{formLanguage === "bn" ? "বার্তায় পাঠানোর আগে দেখে নিন" : "Review your message to Barta"}</h2>
-              <p>{formLanguage === "bn"
-                ? "প্রাপক: বার্তা — শিক্ষামূলক সহায়ক। এটি কোনো চিকিৎসক বা জরুরি সেবার কাছে যাচ্ছে না।"
-                : "Recipient: Barta, the education assistant. This does not go to a clinician or an emergency service."}</p>
-              <div className="grid gap-2">
-                <label htmlFor={reviewTextId} className="font-semibold">{formLanguage === "bn" ? "আপনার বার্তা — এখানেই বদলাতে পারবেন" : "Your message — you can edit it here"}</label>
-                <textarea
-                  id={reviewTextId}
-                  className="min-h-28 w-full rounded-xl border border-pro-control-border bg-pro-bg p-3 text-pro-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
-                  dir="auto"
-                  lang={detectBartaLanguage(review.text) ?? formLanguage}
-                  defaultValue={review.text}
-                  maxLength={1200}
-                  rows={4}
-                  aria-describedby={`${reviewTextId}-hint`}
-                  onChange={event => setReview(current => current ? { ...current, text: event.currentTarget.value } : current)}
-                />
-                <p id={`${reviewTextId}-hint`} className="text-sm">{formLanguage === "bn"
-                  ? "বাতিল করলে কিছুই পাঠানো হবে না, লেখাটি খসড়ায় থেকে যাবে। পাঠাতে Ctrl+Enter চাপতে পারেন।"
-                  : "Cancelling sends nothing and keeps this text in your draft. Press Ctrl+Enter to send."}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                {audioAllowed && !adaptPrefs.quietMode && <button type="button" className="pro-btn pro-btn-secondary w-fit" disabled={!review.text.trim()} onClick={() => playAudio("barta-question", review.text.trim(), detectBartaLanguage(review.text) ?? formLanguage, true)}>{formLanguage === "bn" ? "শুনুন" : "Speak"}</button>}
-                <a href="tel:999" className="pro-btn pro-btn-secondary w-fit"><Phone size={16} aria-hidden="true" />{formLanguage === "bn" ? "জরুরি হলে ৯৯৯-এ কল করুন" : "Urgent? Call 999"}</a>
-                <Link href={account ? "/app/safety" : "/safety"} className="pro-btn pro-btn-secondary w-fit" onClick={() => { if (review.text.trim() !== question.trim()) onQuestion(review.text); }}>{formLanguage === "bn" ? "জরুরি সহায়তা" : "Urgent help"}</Link>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-6">
-                <button type="button" className="pro-btn pro-btn-secondary" onClick={cancelReview}>{formLanguage === "bn" ? "বাতিল করে লেখায় ফিরুন" : "Cancel and return to draft"}</button>
-                <button type="submit" className="pro-btn pro-btn-primary" disabled={reviewSendDisabled || !review.text.trim()}>{formLanguage === "bn" ? "বার্তায় পাঠান" : "Send to Barta"}</button>
-              </div>
-            </form>
-          </AppDialog>}
         </div>
       </section>
 
