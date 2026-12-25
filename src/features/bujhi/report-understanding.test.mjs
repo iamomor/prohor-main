@@ -260,7 +260,7 @@ test("source fit-page scales original pixels to both available dimensions withou
  assert.equal(sourceZoom("page",natural,{width:400,height:600}),20);
 });
 test("fit width, explicit focus and manual zoom are distinct display-only modes",()=>{
- const n={width:1200,height:1800},v={width:400,height:500};assert.equal(sourceZoom("page",n,v),27);assert.equal(sourceZoom("width",n,v),33);assert.equal(sourceZoom("focus",n,v),66);assert.equal(sourceZoom("manual",n,v,800),500);assert.equal(sourceZoom("manual",n,v,0),5);
+ const n={width:1200,height:1800},v={width:400,height:500};assert.equal(sourceZoom("page",n,v),27);assert.equal(sourceZoom("width",n,v),33);assert.equal(sourceZoom("focus",n,v),66);assert.equal(sourceZoom("manual",n,v,800),400);assert.equal(sourceZoom("manual",n,v,0),5);
 });
 const {accountSaveEligible}=load("./account-save-eligibility.ts");
 test("correcting a name neither expands nor mislabels the original Hb-only saving contract",()=>{

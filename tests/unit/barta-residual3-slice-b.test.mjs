@@ -19,7 +19,7 @@ test("selector AI runs only with explicit web consent, and the toggle says so", 
   assert.match(starter, /Question may go to AI matching\/web search/);
   assert.match(starter, /When off, only the dataset is searched/);
   // Chip sends must see the current consent and site language.
-  assert.match(starter, /\[onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs, webConsent, siteLanguage\]/);
+  assert.match(starter, /\[onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, webConsent, siteLanguage\]/);
 });
 
 test("draft, web consent and AAC draft are namespaced per account", async () => {

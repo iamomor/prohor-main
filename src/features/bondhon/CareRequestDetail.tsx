@@ -388,7 +388,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
           </details>
           {receiptSection}
           <div className={styles.wzFoot}>
-            {canWrite && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setText(previous => previous.trim() ? previous : t(words("Correction to my earlier message: ", "আমার আগের বার্তার সংশোধন: "))); document.getElementById(`${id}-messages`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>{t(words("Send a correction", "সংশোধন পাঠান"))}</button>}
+            {canWrite && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setText(previous => previous.trim() ? previous : t(words("Correction to my earlier message: ", "আমার আগের বার্তার সংশোধন: "))); document.getElementById(`${id}-messages`)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>{t(words("Send a correction", "সংশোধন পাঠান"))}</button>}
             {canStop && <button type="button" className={`pro-btn ${styles.dangerBtn}`} disabled={busy || !!pending} onClick={() => setConfirmation("revoke")}>{t(words(`Stop sharing with ${person}`, `${person}-এর সঙ্গে শেয়ার বন্ধ করুন`))}</button>}
             {r.status !== "closed" && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={() => setConfirmation("close")}>{t(words("Close this request", "এই অনুরোধ বন্ধ করুন"))}</button>}
             {canStop && r.status !== "closed" && <p className={styles.meta}>{t(policy

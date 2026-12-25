@@ -240,7 +240,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     // Neither copy saved: throw so the form stays open with an error
     // instead of closing over writing that was never kept.
     if (saved === "none") throw new Error("Draft could not be saved");
-    window.setTimeout(() => draftBanner.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    window.setTimeout(() => draftBanner.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }), 60);
     setDraftNote(saved === "account"
       ? words("Draft saved to your account. Nothing was sent.", "খসড়া আপনার অ্যাকাউন্টে রাখা হয়েছে। কিছু পাঠানো হয়নি।")
       : words("Draft saved on this device. Nothing was sent.", "খসড়া এই ডিভাইসে রাখা হয়েছে। কিছু পাঠানো হয়নি।"));

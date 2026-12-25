@@ -66,6 +66,12 @@ const synonyms = new Map<string, string[]>([
   ["throwing", ["vomiting", "nausea", "বমি"]], ["toys", ["play", "খেলব"]],
   ["toy", ["play", "খেলব"]], ["dekhabo", ["চেকআপ", "check"]],
   ["chokhe", ["vision", "দৃষ্টি", "চোখে"]], ["dekhi", ["দেখি", "vision"]],
+  // Banglish everyday words the corpus writes in Bangla script: when /
+  // more / less / sleeps, and the loanwords mothers use for sugar and
+  // train travel. Meaning bridges only, like hb/usg above.
+  ["kobe", ["কখন"]], ["kokhon", ["কখন"]],
+  ["beshi", ["বেশি"]], ["kom", ["কম"]], ["ghumay", ["ঘুম"]], ["ghumae", ["ঘুম"]],
+  ["sugar", ["সুগার", "গ্লুকোজ"]], ["train", ["ভ্রমণ", "যাত্রা"]],
 ]);
 
 

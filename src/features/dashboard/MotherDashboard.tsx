@@ -602,7 +602,7 @@ function JourneyCard({
         </h2>
         <Link
           href="/app/jibonrekha"
-          className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
         >
           {t({ en: "View journey", bn: "পুরো যাত্রা দেখুন" })}
           <ArrowRight size={14} aria-hidden="true" />
@@ -742,7 +742,7 @@ function CardHead({
       </h2>
       <Link
         href={href}
-        className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
       >
         {t(action)}
         <ArrowRight size={14} aria-hidden="true" />

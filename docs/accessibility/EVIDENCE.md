@@ -2,6 +2,37 @@
 
 **Source of truth for what is verified.** This document preserves the STEP 05 implementation results and records later audits separately.
 
+## Adapt PDF closure pass (25 Dec 2026)
+
+Branch `accessibility` brought up to date with `main` at `5976c05`
+(fast-forward; the branch had no commits main lacked), then every audit
+item re-verified against current main and the live site before fixing.
+Code-side closure in this pass: device surfaces system/solid and target
+standard/large selects (saved checkbox/switch values migrate unchanged),
+specific localized confirmations for every device toggle with a dismiss
+button in keep-visible mode, error popups that never time out, urgent
+actions 56px by default, 44px chrome links, Bangla line-height/clipping
+fixes (full "বাংলা" language label, chapter counter names the selected
+chapter, "More below" next-chapter action), solid backgrounds covering
+translucent/blur surfaces app-wide, always-visible scrollbars on scroll
+regions, reduced-motion-safe JS scrolling, field errors as polite status
+(alert reserved for immediate warnings), Bujhi image/PDF viewers capped
+at 400% of fit in 25-point steps with distinct Fit page/Fit width,
+Reset, pan, Previous/Next page, Read as text with name+value+unit+
+source range+review state and missing/uncertain marking, Barta review
+before every send with in-dialog editing and urgent help inside review,
+no automatic audio (Speak only on press), and one consolidated device
+Help page at `/help` and `/app/help` (BRLTTY named, EN-US eye-control
+typing limitation stated, Bangla Braille still unverified).
+
+**Still not done, by design:** physical Braille Bangla input/output,
+TalkBack/VoiceOver/NVDA runs, gaze/switch hardware, the paid pilot and
+outcome metrics. [VALIDATION_KIT.md](VALIDATION_KIT.md) is the ready-to-run
+kit; no result is claimed until real people/devices produce one.
+Text sizes remain four (default/large/extra-large/huge) rather than the
+PDF baseline's three: removing the fourth would remove an existing
+feature, so the deviation is documented instead.
+
 ## Adapt decision brief (24 Dec 2026)
 
 Implementation of the 23 Dec PROHOR Adapt decision brief on branch `accessibility`, based on GitHub `main` at `7ace209`. The PDF supplies the product requirements. Its pilot, hardware qualification and rollout steps require separate validation.

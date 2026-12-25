@@ -53,17 +53,17 @@ export const educationCopy = {
     speaker: "Speaker",
     speakerOn: "on",
     speakerOff: "off",
-    speakerHint: "Turn on to hear questions and replies automatically.",
+    speakerHint: "Press to hear the latest answer. Nothing plays by itself.",
     speakerPress:
-      "Press this button to hear Barta read questions and answers. Press it again to turn sound off.",
+      "Press this button to hear the latest answer. Press it again to turn sound off. Questions and replies never play by themselves.",
     voiceHelp: "Voice help",
     voiceSteps: "Tap mic → Speak → Stop → Review or edit → Send",
     voicePermission:
       "Microphone permission is required. If dictation is unavailable, type in this same field.",
     questionVoiceUnavailable:
-      "An on-device voice couldn’t read the question. Barta can still read the reply when audio is available.",
+      "An on-device voice couldn’t read the question. Your text is unchanged; press Speak or the speaker button to try listening again.",
     speakerBlocked:
-      "Your browser paused automatic playback. Choose Play audio to hear this reply.",
+      "Your browser paused the audio. Choose Play audio to hear this reply.",
     readGuide: "Listen to the Barta guide",
     preparingAudio: "Preparing audio…",
     audioReady: "Audio is ready. Press Play.",
@@ -155,17 +155,17 @@ export const educationCopy = {
     speaker: "স্পিকার",
     speakerOn: "চালু",
     speakerOff: "বন্ধ",
-    speakerHint: "প্রশ্ন ও উত্তর স্বয়ংক্রিয়ভাবে শুনতে স্পিকার চালু করুন।",
+    speakerHint: "সর্বশেষ উত্তর শুনতে চাপুন। নিজে থেকে কিছু বাজবে না।",
     speakerPress:
-      "এই বোতাম চাপলে বার্তার প্রশ্ন ও উত্তর শুনতে পারবেন। আবার চাপলে শব্দ বন্ধ হবে।",
+      "এই বোতাম চাপলে সর্বশেষ উত্তর শুনতে পারবেন। আবার চাপলে শব্দ বন্ধ হবে। প্রশ্ন বা উত্তর নিজে থেকে কখনো বাজবে না।",
     voiceHelp: "ভয়েস সহায়তা",
     voiceSteps: "মাইক্রোফোন চাপুন → বলুন → থামান → লেখা দেখে ঠিক করুন → পাঠান",
     voicePermission:
       "মাইক্রোফোনের অনুমতি লাগবে। মাইক কাজ না করলে এখানেই টাইপ করুন।",
     questionVoiceUnavailable:
-      "ডিভাইসের কণ্ঠে প্রশ্নটি পড়া যায়নি। অডিও পাওয়া গেলে বার্তা উত্তরটি পড়ে শোনাবে।",
+      "ডিভাইসের কণ্ঠে প্রশ্নটি পড়া যায়নি। আপনার লেখা বদলায়নি; আবার শুনতে শুনুন বা স্পিকার বোতাম চাপুন।",
     speakerBlocked:
-      "ব্রাউজার স্বয়ংক্রিয় অডিও আটকে দিয়েছে। এই উত্তর শুনতে অডিও চালান।",
+      "ব্রাউজার অডিও থামিয়ে দিয়েছে। এই উত্তর শুনতে অডিও চালান।",
     readGuide: "বার্তা ব্যবহারের নির্দেশনা শুনুন",
     preparingAudio: "অডিও তৈরি হচ্ছে…",
     audioReady: "অডিও প্রস্তুত। প্লে চাপুন।",
