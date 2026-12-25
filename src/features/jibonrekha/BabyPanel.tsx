@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CalendarPlus, Plus, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { deleteObservation, observationDeleteError } from "./observation-delete";
 import { DailyBars } from "./google-health/TrendBars";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
@@ -52,6 +54,8 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localTab, setLocalTab] = useState<BabyTab>("today");
   const tab = healthTab ?? localTab;
@@ -92,6 +96,9 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
     setLogKind(null);
     requestAnimationFrame(() => logTrigger.current?.focus());
   }
+  // Same link style and confirm pattern as the note delete in AccountRecords.
+  const deleteButton = (id: string, label: string) => <button type="button" disabled={busy || deleting} className={`${ui.link} w-fit`}
+    onClick={() => setPendingDelete({ id, label })}>{t("Delete", "মুছে ফেলুন")}<span className="sr-only"> · {label}</span></button>;
   function openLog(kind: LogKind, trigger: HTMLButtonElement) {
     logTrigger.current = trigger;
     setLogReturnFocus(trigger);
@@ -214,13 +221,35 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
 
   const growthTable = <table className="jr-baby-growth-table">
     <thead><tr>{[t("Date", "তারিখ"), t("Measurement", "মাপ"), t("Value", "মান"), t("Source", "উৎস")].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)}</td></tr>)}</tbody>
+    <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)} {deleteButton(row.id, `${t(...growthKinds[row.kind as keyof typeof growthKinds].label)} · ${row.value} ${row.unit ?? ""}`)}</td></tr>)}</tbody>
   </table>;
 
   return <section aria-label={baby.label}>
     <p className="jr-screen-summary sr-only" role="note">{baby.label} · {age ? `${t("Age", "বয়স")} ${age.value} ${age.unit}। ` : ""}{summary.map(item => `${item.label}: ${item.value ?? notLogged}`).join("। ")}</p>
 
     {status && <p role={status.tone === "error" ? "alert" : "status"} className={`rounded-field border p-3 ${status.tone === "error" ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}`}>{status.text}</p>}
+    <ConfirmDialog
+      open={pendingDelete !== null}
+      busy={deleting}
+      title={t("Delete this entry?", "এই তথ্যটি মুছে ফেলবেন?")}
+      body={`${pendingDelete?.label ?? ""} — ${t("This cannot be undone.", "ফেরানো যাবে না।")}`}
+      confirmLabel={deleting ? t("Deleting…", "মুছে ফেলা হচ্ছে…") : t("Delete", "মুছে ফেলুন")}
+      cancelLabel={t("Keep it", "রেখে দিন")}
+      onClose={() => setPendingDelete(null)}
+      onConfirm={async () => {
+        if (!pendingDelete) return;
+        setDeleting(true);
+        const result = await deleteObservation("baby", pendingDelete.id);
+        setDeleting(false);
+        setPendingDelete(null);
+        if (result.ok) {
+          setStatus({ tone: "ok", text: t(`Deleted from ${baby.label}'s record.`, `${baby.label}-এর নথি থেকে মুছে ফেলা হয়েছে।`) });
+          onSaved();
+        } else {
+          setStatus({ tone: "error", text: observationDeleteError(result.reason, t.bn) });
+        }
+      }}
+    />
 
     <nav aria-label={t("Baby sections", "শিশুর অংশ")} className="jr-areas">
       <ul>
@@ -264,6 +293,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
           <time className="text-sm text-pro-muted" dateTime={row.observed_at}>{timeText.format(new Date(row.observed_at))}</time>
           <span>{t(row.label[0], row.label[1])} · <b>{row.value} {row.unit === "{count}" ? "" : row.unit}</b></span>
           <small className="text-pro-muted">{sources.get(row.id)}</small>
+          {deleteButton(row.id, `${t(row.label[0], row.label[1])} · ${row.value} ${row.unit === "{count}" ? "" : row.unit}`)}
         </li>)}
       </ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{t("Nothing logged today. Zero and not recorded are different.", "আজ এখনো কিছু লেখা হয়নি। শূন্য লেখা আর খালি রাখা আলাদা — যা হয়েছে শুধু তাই লিখুন।")}</p>}
       </div>
@@ -342,7 +372,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
         </form>}>
 
 
-        <RowList rows={milestones.map(row => ({ id: row.id, title: row.value, value: "", date: dateText(row.observed_at) }))} empty={t("Nothing noted yet.", "এখনও কিছু লেখা নেই।")} />
+        <RowList rows={milestones.map(row => ({ id: row.id, title: row.value, value: "", date: dateText(row.observed_at) }))} empty={t("Nothing noted yet.", "এখনও কিছু লেখা নেই।")} onDelete={row => deleteButton(row.id, row.title)} />
 
         <div className="jr-tiles">
           <div className="jr-tile"><b>{t("Milestones", "মাইলফলক")}</b><p>{t("Stored in the baby’s record. You can share selected entries in Bondhon with separate consent.", "শিশুর নথিতে থাকে। আপনি চাইলে বন্ধনে আলাদা সম্মতিতে শেয়ার করতে পারেন।")}</p></div>
@@ -352,7 +382,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
 
       {tab === "visit" && <section className="grid gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><h2>{t("Baby’s visits", "শিশুর ভিজিট")}</h2><p className="text-sm text-pro-muted">{t("Dates, places and notes from recorded visits.", "হয়ে যাওয়া ভিজিটের তারিখ, স্থান ও নোট।")}</p></div>
+          <div><h2>{t("Baby’s visits", "শিশুর ভিজিট")}</h2><p className="text-sm text-pro-muted">{t("Dates, places and notes from recorded and planned visits.", "হয়ে যাওয়া ও পরিকল্পিত ভিজিটের তারিখ, স্থান ও নোট।")}</p></div>
           <button type="button" onClick={() => onRecordVisit(baby.id)} className={`${ui.primary} ${ui.small} w-fit`}><CalendarPlus className="size-4" aria-hidden="true" />{t("Record a visit", "ভিজিট লিখুন")}</button>
         </div>
         <RowList rows={babyVisits.map(visit => ({ id: visit.id, title: visit.place_note || t("Place not written", "স্থান লেখা নেই"), value: visit.note ?? "", date: dateText(visit.occurred_at) }))} empty={t("No visits recorded for this baby.", "এই শিশুর কোনো ভিজিট লেখা নেই।")} />
@@ -414,11 +444,12 @@ function WeightTrend({ rows, caption, format }: { rows: BabyRow[]; caption: stri
   </figure>;
 }
 
-function RowList({ rows, empty }: { rows: { id: string; title: string; value: string; date: string }[]; empty: string }) {
+function RowList({ rows, empty, onDelete }: { rows: { id: string; title: string; value: string; date: string }[]; empty: string; onDelete?: (row: { id: string; title: string }) => ReactNode }) {
   if (!rows.length) return <p className="text-pro-muted">{empty}</p>;
   return <ol className="jr-history-visits">{rows.map(row => <li key={row.id}>
     {row.date && <p className="text-sm text-pro-muted">{row.date}</p>}
     <strong className="[overflow-wrap:anywhere]">{row.title}</strong>
     {row.value && <p className="text-sm text-pro-muted [overflow-wrap:anywhere]">{row.value}</p>}
+    {onDelete?.(row)}
   </li>)}</ol>;
 }

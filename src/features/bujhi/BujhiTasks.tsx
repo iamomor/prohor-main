@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, ChevronRight, Clock, EyeOff, FileText, FlaskConical, FolderOpen, LockKeyhole, Pencil, Route, Search, TriangleAlert, type LucideIcon } from "./BujhiIcons";
 import { useLanguage } from "@/i18n/use-language";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import { MedicalEntry } from "./MedicalEntry";
 import { demoPaths } from "./demo-paths";
 import { glossary } from "./glossary";
@@ -25,12 +26,24 @@ function Term({ entry, showLocationLabel = false }: { entry: (typeof glossary)[n
   return <article className="term" lang="bn"><div className="t">{abbr && <span className="ab" lang="en">{abbr}</span>}<b>{name}</b></div><p>{meaning}</p><span className="where"><FileText aria-hidden="true" /> {showLocationLabel ? "রিপোর্টে পাবেন: " : ""}{where}</span></article>;
 }
 
-export function BujhiTasks({ children, hasSample = false, openReport = false }: { children?: ReactNode; hasSample?: boolean; openReport?: boolean }) {
+export function BujhiTasks({ children, hasSample = false, openReport = false, motherRecords = false }: { children?: ReactNode; hasSample?: boolean; openReport?: boolean; motherRecords?: boolean }) {
   const { language } = useLanguage();
   const copy = (bn: string, en: string) => language === "bn" ? bn : en;
   const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "");
   const view = hash === "#glossary" ? "glossary" : hash === "#lab" ? "lab" : hash === "#manual" ? "manual" : hash === "#report-review" || (!hash && openReport) ? "report" : "hub";
   const [stage, setStage] = useState("preg");
+  // Default the manual pre/preg/post toggle from her own records (mother
+  // shell only; the public demo never fetches). Once she touches the
+  // toggle, her choice always wins. A suppressed stage or a failed read
+  // keeps today's "preg" default; a known no-record result defaults "pre".
+  const motherhood = useMotherhoodStage(motherRecords);
+  const [stageTouched, setStageTouched] = useState(false);
+  const recordStage = !motherhood ? null
+    : motherhood.stage === "postpartum_recovery" || motherhood.stage === "early_motherhood" ? "post"
+    : motherhood.stage ? "preg"
+    : motherhood.suppressed ? null
+    : "pre";
+  const shownStage = stageTouched || !recordStage ? stage : recordStage;
   const [selected, setSelected] = useState(3);
   const [query, setQuery] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -43,7 +56,7 @@ export function BujhiTasks({ children, hasSample = false, openReport = false }: 
     }
     lastView.current = view;
   }, [view]);
-  const kit = stage === "pre";
+  const kit = shownStage === "pre";
   const kitUrl = "/app/bujhi/kit";
   const back = <a className="link back" href="#hub"><ArrowLeft />{copy("বুঝিতে ফিরুন", "Back to Bujhi")}</a>;
   const title = (bn: string, en: string) => <h1 className="h-xl" ref={heading} tabIndex={-1}>{copy(bn,en)}</h1>;
@@ -52,12 +65,12 @@ export function BujhiTasks({ children, hasSample = false, openReport = false }: 
       <p className="eyeline">{copy("বুঝি · কাগজের ভাষা, সহজ করে", "Bujhi · Your report in plain language")}</p>
       {title("আজ কী বুঝতে চান?", "What would you like to understand today?")}
       <p className="lead">{copy("রিপোর্টের একটি ছবি দিন, বা কিটে যা দেখছেন বলুন। আমরা পড়ে দেখাব, আপনি মিলিয়ে নেবেন।", "Add a report photo or tell us what you see on your kit. Check what we read against the original.")}</p>
-      <div className="stage" role="group" aria-label={copy("এখন কোন সময়", "Care stage")}>{[["pre","গর্ভধারণের আগে","Before pregnancy"],["preg","গর্ভাবস্থায়","During pregnancy"],["post","প্রসবের পরে ও শিশু","After birth and baby"]].map(([id,bn,en]) => <button key={id} aria-pressed={stage === id} onClick={() => setStage(id)}>{copy(bn,en)}</button>)}</div>
+      <div className="stage" role="group" aria-label={copy("এখন কোন সময়", "Care stage")}>{[["pre","গর্ভধারণের আগে","Before pregnancy"],["preg","গর্ভাবস্থায়","During pregnancy"],["post","প্রসবের পরে ও শিশু","After birth and baby"]].map(([id,bn,en]) => <button key={id} aria-pressed={shownStage === id} onClick={() => { setStageTouched(true); setStage(id); }}>{copy(bn,en)}</button>)}</div>
       {hasSample && <a href="#report-review" className="resume"><FileText />{copy("অ্যাকাউন্টে রাখা কৃত্রিম নমুনা যাচাই করুন","Review my saved fictional sample")}<ArrowRight /></a>}
       <div className="paths">
         <a className="b-hero" href={kit ? kitUrl : "#report-review"}><div>
           <span className="kicker">{kit ? <FlaskConical /> : <Camera />}{kit ? copy("গর্ভধারণ হয়েছে কি না বুঝতে","Home pregnancy kit") : copy("সবচেয়ে বেশি ব্যবহার হয়","Medical report")}</span>
-          <h2>{kit ? copy("কিটে যা দেখছেন, তা বলুন","What do you see on your kit?") : stage === "post" ? copy("প্রসবের পরের রক্তপরীক্ষা বুঝুন","Understand a blood test after birth") : copy("রিপোর্টের ছবি দিন, আমরা পড়ে দেখাব","Add a photo of your report")}</h2>
+          <h2>{kit ? copy("কিটে যা দেখছেন, তা বলুন","What do you see on your kit?") : shownStage === "post" ? copy("প্রসবের পরের রক্তপরীক্ষা বুঝুন","Understand a blood test after birth") : copy("রিপোর্টের ছবি দিন, আমরা পড়ে দেখাব","Add a photo of your report")}</h2>
           <p>{kit ? copy("রেখাযুক্ত স্ট্রিপ বা ডিজিটাল কিট। পাঁচটি ছোট প্রশ্ন, তারপর সহজ ভাষায় মানে আর পরের কাজ।","Answer short questions about your strip or digital kit, then see the meaning and next steps.") : copy("ল্যাবের ছাপা রিপোর্টের এক পাতা। কোন লাইনে কী লেখা, তা দাগ দিয়ে দেখাব। আপনি কাগজের সঙ্গে মিলিয়ে ঠিক করবেন কী রাখবেন।","One page of a printed lab report. Compare the reading with your paper and choose what to save.")}</p>
           <div className="meta"><span><Clock />{kit ? copy("প্রায় ২ মিনিট","About 2 minutes") : copy("প্রায় ৩ মিনিট","About 3 minutes")}</span><span>{kit ? <EyeOff /> : <LockKeyhole />}{kit ? copy("ছবি লাগবে না","No photo needed") : copy("ছবি এই ফোনেই থাকে","Photo stays on your device")}</span><span>{kit ? <LockKeyhole /> : <Check />}{kit ? copy("কিছু রাখা হয় না","Nothing is saved") : copy("আপনার মিলানো ছাড়া কিছু রাখা হয় না","You decide what to save")}</span></div>
           <span className="go">{kit ? copy("কিটের ফল বুঝুন","Understand my kit") : copy("রিপোর্ট দিয়ে শুরু করুন","Start with a report")}<ArrowRight /></span></div>

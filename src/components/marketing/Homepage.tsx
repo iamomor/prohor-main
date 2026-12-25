@@ -6,7 +6,7 @@ import { HomeContext } from "./HomeContext";
 import { HomePreferences, applyReadingPreferences, readReadingPreferences } from "./HomePreferences";
 import { PublicNav } from "./PublicNav";
 import { HeroStory, ProblemStory, RoadmapStory, StoryFooter } from "./HomepageStory";
-import { AudiencePanels, FinalCTA, JourneyStory, ProductStrip, ResponsibleCards, SupportStory, TeamStory } from "./HomepageUpgrade";
+import { AudiencePanels, FinalCTA, JourneyStory, MotherhoodStagesStory, ProductStrip, ResponsibleCards, SupportStory, TeamStory } from "./HomepageUpgrade";
 import { PlansStory } from "./PlansStory";
 import { ModulePreviewDialog } from "./modules/ModulePreviewDialog";
 import { moduleFromHash, moduleSlug, type ModuleName } from "./modules/module-catalog";
@@ -127,6 +127,7 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
       <ProductStrip />
       <ProblemStory />
       <JourneyStory />
+      <MotherhoodStagesStory />
       <SupportStory />
       <AudiencePanels />
       <ResponsibleCards />

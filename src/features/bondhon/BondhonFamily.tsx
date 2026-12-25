@@ -7,6 +7,7 @@ import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { topicContent } from "@/features/shonket/topic-content";
 import { useLanguage } from "@/i18n/use-language";
 import { describeRole, roleIds, type RoleId } from "./roles";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import styles from "./bondhon.module.css";
 
 /** A weekly note for her supporter (V1): fixed lines and the reviewed WHO signs; she shares it herself. */
@@ -35,8 +36,21 @@ export function BondhonFamily() {
   const [copied, setCopied] = useState("");
   const described = describeRole(role, lang);
   const hidden = lifeStage === "after_loss";
+  // Record-derived stage as fallback (this page is public: signed-out and
+  // other-role visitors fetch nothing usable and keep the exact previous
+  // note; a signed-in mother's own records choose the right danger signs).
+  // Her wallet still wins for after-loss hiding (above, unchanged),
+  // baby-in-hospital and after-birth; the derived stage only replaces a
+  // stale or unset wallet value, matching Barta's starter ordering.
+  const motherhood = useMotherhoodStage(true);
+  const derivedNoteStage =
+    motherhood?.stage === "postpartum_recovery" || motherhood?.stage === "early_motherhood"
+      ? "postpartum"
+      : motherhood?.stage
+        ? "pregnancy"
+        : null;
   const checkupText = checkup && !Number.isNaN(Date.parse(checkup)) ? new Date(`${checkup}T12:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long" }) : null;
-  const note = supporterNote(lang, lifeStage === "after_birth" || lifeStage === "baby_in_hospital" ? "postpartum" : "pregnancy", checkupText);
+  const note = supporterNote(lang, lifeStage === "after_birth" || lifeStage === "baby_in_hospital" ? "postpartum" : derivedNoteStage ?? "pregnancy", checkupText);
   const copy = async () => {
     try { await navigator.clipboard.writeText(note.join("\n")); setCopied(t("Copied. Paste it where you choose; PROHOR sends nothing.", "কপি হয়েছে। যেখানে চান পেস্ট করুন; প্রহর কিছু পাঠায় না।")); }
     catch { setCopied(t("Copy did not work here. Select the text and copy it yourself.", "এখানে কপি হলো না। লেখাটি বেছে নিজে কপি করুন।")); }

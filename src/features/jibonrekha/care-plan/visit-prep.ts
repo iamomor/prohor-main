@@ -1,15 +1,22 @@
+import { isDemoPregnancy, withDemoMark } from "../demo-identity.ts";
+
 /** Smart visit preparation: a deterministic read model over the mother's own records.
  * Nothing here stores records again or sends anything anywhere; the summary is built only
  * from rows she ticked, with values, units, dates and provenance copied as they are. */
+import { glucoseContextOf, type GlucoseContext } from "../glucose-context.ts";
+
 export type Provenance = "self_reported" | "extracted_unverified" | "extracted_verified" | "clinician_confirmed" | "clinician_entered" | "device" | "unknown";
 
-type RecordObservation = { id: string; subject: "mother" | "baby"; pregnancy_id?: string | null; kind: string; value: string; unit: string | null; observed_at: string; source: string; verification: string };
+type RecordObservation = { id: string; subject: "mother" | "baby"; pregnancy_id?: string | null; kind: string; value: string; unit: string | null; observed_at: string; source: string; verification: string; source_note?: string | null };
 /** Corrections and pregnancies ride along when the caller has them (AccountRecordsData does):
  * superseded rows must never be picked or printed, and each row keeps its pregnancy label. */
-export type PrepRecords = { observations: RecordObservation[]; corrections?: { old_observation_id: string }[]; pregnancies?: { id: string; label: string }[] };
+export type PrepRecords = { observations: RecordObservation[]; corrections?: { old_observation_id: string }[]; pregnancies?: { id: string; label: string; source_note?: string | null }[] };
 const supersededIds = (records: PrepRecords) => new Set((records.corrections ?? []).map(c => c.old_observation_id));
-export const pregnancyLabelOf = (records: PrepRecords, pregnancyId: string | null | undefined): string | null =>
-  pregnancyId ? records.pregnancies?.find(p => p.id === pregnancyId)?.label ?? null : null;
+export const pregnancyLabelOf = (records: PrepRecords, pregnancyId: string | null | undefined): string | null => {
+  const pregnancy = pregnancyId ? records.pregnancies?.find(p => p.id === pregnancyId) : undefined;
+  // A seeded pregnancy keeps its label in summaries/print, marked as demo.
+  return pregnancy ? withDemoMark(pregnancy.label, true, isDemoPregnancy(pregnancy)) : null;
+};
 
 export function provenanceOf(item: { source: string; verification: string }): Provenance {
   if (item.source === "self_reported") return "self_reported";
@@ -33,7 +40,7 @@ export type VisitChoice = {
 };
 export const emptyChoice = (): VisitChoice => ({ observations: [], symptoms: "", medicines: "", medicinesConfirmed: false, questions: [], includeStage: true });
 
-export type SummaryLine = { id: string; kind: string; value: string; unit: string; observedAt: string; provenance: Provenance; pregnancyLabel: string | null };
+export type SummaryLine = { id: string; kind: string; value: string; unit: string; observedAt: string; provenance: Provenance; pregnancyLabel: string | null; glucoseContext: GlucoseContext | null };
 export type VisitSummary = {
   visitDate: string | null;
   stage: string | null;
@@ -50,7 +57,7 @@ export function buildSummary(records: PrepRecords, choice: VisitChoice, ctx: { v
   const ticked = new Set(choice.observations);
   const superseded = supersededIds(records);
   const lines = records.observations.filter(o => o.subject === "mother" && ticked.has(o.id) && !superseded.has(o.id))
-    .map(o => ({ id: o.id, kind: o.kind, value: o.value, unit: o.unit ?? "", observedAt: o.observed_at, provenance: provenanceOf(o), pregnancyLabel: pregnancyLabelOf(records, o.pregnancy_id) }))
+    .map(o => ({ id: o.id, kind: o.kind, value: o.value, unit: o.unit ?? "", observedAt: o.observed_at, provenance: provenanceOf(o), pregnancyLabel: pregnancyLabelOf(records, o.pregnancy_id), glucoseContext: glucoseContextOf(o) }))
     .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
   const kept = lines.filter(line => exportable(line.provenance));
   const fromReport = (p: Provenance) => p === "extracted_verified" || p === "extracted_unverified";

@@ -2,6 +2,7 @@
 import { Heart, HeartHandshake, Stethoscope, Users, Check } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { emptyRoleDetails, type Onboarding, type RoleDetails } from "@/lib/contracts/account";
+import { emptySignupJourney, type SignupJourney } from "@/lib/contracts/signup-journey";
 
 export const emptyRoleProfile: Onboarding = {
   displayName: "",
@@ -9,6 +10,7 @@ export const emptyRoleProfile: Onboarding = {
   organization: "",
   registrationNumber: "",
   details: emptyRoleDetails,
+  journey: emptySignupJourney,
 };
 
 type Copy = { en: string; bn: string };
@@ -86,6 +88,19 @@ export function RoleProfileFields({
     onChange({ ...value, details: { ...details, [key]: next } });
   }
 
+  const journey: SignupJourney = value.journey ?? emptySignupJourney;
+  function journeyChange(next: SignupJourney) {
+    onChange({ ...value, journey: next });
+  }
+  // A date only fits the stage it was entered for; changing stage clears it
+  // rather than letting a stale date block or misfile the sign-up.
+  function careStageChange(next: RoleDetails["careStage"]) {
+    const fits = (next === "pregnant" && (journey.kind === "edd" || journey.kind === "lmp")) ||
+      (next === "postpartum" && journey.kind === "baby_birth");
+    onChange({ ...value, details: { ...details, careStage: next },
+      journey: fits ? journey : emptySignupJourney });
+  }
+
   return (
     <fieldset className="auth-profile-fields min-w-0" disabled={disabled}>
       <legend className="sr-only">{t({ en: "Your role and profile", bn: "আপনার পরিচয় ও তথ্য" })}</legend>
@@ -121,7 +136,8 @@ export function RoleProfileFields({
                       checked={selected}
                       name="purposes"
                       value={choice.id}
-                      onChange={() => onChange({ ...value, purposes: [choice.id] })}
+                      onChange={() => onChange({ ...value, purposes: [choice.id],
+                        journey: choice.id === "mother" ? journey : emptySignupJourney })}
                     />
                   </div>
                   <span className="auth-role-name">{t(choice)}</span>
@@ -188,7 +204,7 @@ export function RoleProfileFields({
                   id="care-stage"
                   className="auth-input auth-select"
                   value={details.careStage}
-                  onChange={e => detail("careStage", e.target.value as RoleDetails["careStage"])}
+                  onChange={e => careStageChange(e.target.value as RoleDetails["careStage"])}
                 >
                   <option value="">{t({ en: "Select a stage", bn: "পর্যায় বেছে নিন" })}</option>
                   <option value="planning">{t({ en: "Planning for pregnancy", bn: "গর্ভধারণের পরিকল্পনা করছি" })}</option>
@@ -200,6 +216,45 @@ export function RoleProfileFields({
                   {t({ en: "You can skip this. Your care and access do not depend on it.", bn: "এটি এড়িয়ে যেতে পারেন। আপনার সেবা বা প্রবেশাধিকার এর ওপর নির্ভর করে না।" })}
                 </p>
               </div>
+              {details.careStage === "pregnant" && (
+                <>
+                  <div className="auth-field">
+                    <label htmlFor="journey-kind" className="auth-field-label">
+                      {t({ en: "Which date do you know?", bn: "কোন তারিখটি জানেন?" })}
+                      <span className="auth-optional-tag"> {t({ en: "Optional", bn: "ঐচ্ছিক" })}</span>
+                    </label>
+                    <select
+                      id="journey-kind"
+                      className="auth-input auth-select"
+                      value={journey.kind === "lmp" ? "lmp" : "edd"}
+                      onChange={e => journeyChange({ kind: e.target.value as SignupJourney["kind"], date: journey.date })}
+                    >
+                      <option value="edd">{t({ en: "Expected due date", bn: "প্রসবের সম্ভাব্য তারিখ" })}</option>
+                      <option value="lmp">{t({ en: "First day of my last period", bn: "শেষ মাসিকের প্রথম দিন" })}</option>
+                    </select>
+                  </div>
+                  <ProfileInput
+                    id="journey-date"
+                    label={journey.kind === "lmp"
+                      ? { en: "First day of your last period", bn: "শেষ মাসিকের প্রথম দিন" }
+                      : { en: "Expected due date", bn: "প্রসবের সম্ভাব্য তারিখ" }}
+                    type="date"
+                    value={journey.date}
+                    onChange={date => journeyChange({ kind: journey.kind === "lmp" ? "lmp" : "edd", date })}
+                    hint={{ en: "You can skip this and add it later in Jibonrekha. If email confirmation is needed first, add the date after signing in.", bn: "এটি এড়িয়ে পরে জীবনরেখায় যোগ করতে পারেন। আগে ইমেইল নিশ্চিতকরণ লাগলে সাইন ইনের পর তারিখটি যোগ করুন।" }}
+                  />
+                </>
+              )}
+              {details.careStage === "postpartum" && (
+                <ProfileInput
+                  id="journey-date"
+                  label={{ en: "Your baby's birth date", bn: "শিশুর জন্মের তারিখ" }}
+                  type="date"
+                  value={journey.date}
+                  onChange={date => journeyChange({ kind: "baby_birth", date })}
+                  hint={{ en: "You can skip this and add it later in Jibonrekha. If email confirmation is needed first, add the date after signing in.", bn: "এটি এড়িয়ে পরে জীবনরেখায় যোগ করতে পারেন। আগে ইমেইল নিশ্চিতকরণ লাগলে সাইন ইনের পর তারিখটি যোগ করুন।" }}
+                />
+              )}
             </section>
           )}
 

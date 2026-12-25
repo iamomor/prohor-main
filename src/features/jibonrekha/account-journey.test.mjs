@@ -4,7 +4,7 @@ import { accountJourney } from "./account-journey.ts";
 
 test("account dating uses the entered EDD and keeps the synthetic runbook's 29-week example exact", () => {
   const result = accountJourney({ estimated_due_date: "2027-02-05", last_menstrual_period_date: "2026-05-01" }, "2026-11-20");
-  assert.deepEqual(result, { weeks: 29, days: 0, dueDate: "2027-02-05", source: "নথিতে লেখা সম্ভাব্য তারিখ" });
+  assert.deepEqual(result, { weeks: 29, days: 0, dueDate: "2027-02-05", source: "নথিতে লেখা সম্ভাব্য তারিখ", sourceEn: "Estimated date written in the record" });
 });
 
 test("unknown and invalid dates do not invent a current week; a few days past due keeps week 40", () => {

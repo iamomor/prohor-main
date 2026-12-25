@@ -57,7 +57,7 @@ const MODULE_ALIASES: Record<ModuleId, string[]> = {
   adapt: ["adapt", "settings", "accessibility", "অ্যাডাপ্ট", "এডাপ্ট", "সেটিংস"],
   barta: ["barta", "bartha", "barta te", "ask prohor", "বার্তা"],
   shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "warning signs", "danger signs", "danger sign", "সংকেত", "বিপদ চিহ্ন", "লক্ষণ", "বিপদের লক্ষণ"],
-  jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "pregnancy records", "জীবনরেখা", "জীবন রেখা", "রেকর্ড", "গর্ভাবস্থার রেকর্ড"],
+  jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "pregnancy records", "my journey", "baby records", "my baby records", "জীবনরেখা", "জীবন রেখা", "রেকর্ড", "গর্ভাবস্থার রেকর্ড", "আমার যাত্রা", "শিশুর রেকর্ড", "বাচ্চার রেকর্ড"],
   bujhi: ["bujhi", "buji", "report", "my report", "বুঝি", "রিপোর্ট"],
   shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "my diary", "check-in", "check in", "my check-in", "my check in", "সুস্থতা", "ডায়েরি", "আমার ডায়েরি", "চেক-ইন"],
   poth: ["poth", "path", "find care", "hospital", "clinic", "পথ", "হাসপাতাল", "ক্লিনিক"],
