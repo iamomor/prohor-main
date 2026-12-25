@@ -116,7 +116,15 @@ export function useMotherhoodStage(enabled: boolean): MotherhoodStageResult | nu
       if (alive && cachedRecords) setRecords(cachedRecords);
     };
     listeners.add(sync);
-    void loadRecords().then(sync);
+    // Retry a failed read twice: a transient failure on one page (safety,
+    // Bujhi kit) must not leave the badge missing while other pages show it.
+    void (async () => {
+      for (let attempt = 0; attempt < 3 && alive && !cachedRecords; attempt++) {
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+        if (alive) await loadRecords();
+      }
+      sync();
+    })();
     return () => {
       alive = false;
       listeners.delete(sync);

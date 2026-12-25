@@ -758,7 +758,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const bpPoint = pressurePoints[0];
   const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
   const stageNow = records ? stageOn(deviceDay, { pregnancies: records.pregnancies, babies: records.babies }, selectedPregnancy?.id ?? null) : null;
-  const afterBirth = stageNow?.stage === "after_birth";
   // Five-stage derivation from the same records, with her wallet sensitivity
   // mode applied: suppressed stage framing shows no stage-based ordering or
   // early-pregnancy checklist.
@@ -770,6 +769,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     : null;
   // S4: her recovery panel comes before the baby's today section.
   // S5 (and every other state): today's existing order, baby first.
+  // Five-stage truth (deriveStageOn) outranks the raw selected-record stage:
+  // a demo/older pregnancy covering today must not frame the page as
+  // pregnancy when a recorded birth already made her postpartum (dashboard
+  // uses the same derivation, so the two can never disagree).
+  const afterBirth = stageNow?.stage === "after_birth" ||
+    motherhoodStage?.stage === "postpartum_recovery" || motherhoodStage?.stage === "early_motherhood";
   const recoveryFirst = motherhoodStage?.stage === "postpartum_recovery";
   // S1 checklist, or the no-record early setup. Never after birth, never
   // when stage framing is suppressed.
@@ -784,7 +789,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     ? accountJourney(selectedPregnancy, journeyBirthDate, { recordedBirth: true })
     : journey;
   const showTodayStage = !afterBirth && Boolean(journey && !(previewing && guideSelection));
-  const heroWeeksLabel = journey && stageNow?.stage === "pregnancy" ? L(`Pregnancy week ${journey.weeks} + ${journey.days} days`, `গর্ভকাল ${new Intl.NumberFormat("bn-BD").format(journey.weeks)} সপ্তাহ ${new Intl.NumberFormat("bn-BD").format(journey.days)} দিন`) : null;
+  const heroWeeksLabel = journey && !afterBirth && stageNow?.stage === "pregnancy" ? L(`Pregnancy week ${journey.weeks} + ${journey.days} days`, `গর্ভকাল ${new Intl.NumberFormat("bn-BD").format(journey.weeks)} সপ্তাহ ${new Intl.NumberFormat("bn-BD").format(journey.days)} দিন`) : null;
   const heroCare = journey && journey.weeks >= 1 ? careForWeek(Math.min(journey.weeks, 41))[0] : undefined;
   const heroMessage = heroCare ? L(`Around this week people often discuss: ${heroCare.titleEn}`, `এই সময়ে সাধারণত যা নিয়ে কথা হয়: ${heroCare.title}`) : L("Take each day gently. Write down any questions for your next visit.", "প্রতিটি দিন ধীরে নিন। পরের ভিজিটের প্রশ্নগুলো লিখে রাখুন।");
   const areaSummary = {
@@ -834,7 +839,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     <span className={ui.tag}>{L("Will stay in your account · will not be sent to anyone", "অ্যাকাউন্টে থাকবে · কাউকে পাঠানো হবে না")}</span>
   </div>;
   const formCard = `${ui.card} grid max-w-2xl gap-5`;
-  const shellStage: LifeStage = stageNow?.stage === "after_birth" ? "after_birth" : stageNow?.stage === "pregnancy" ? "pregnancy" : "pre";
+  const shellStage: LifeStage = afterBirth ? "after_birth" : stageNow?.stage === "pregnancy" ? "pregnancy" : "pre";
   const daysSinceBirth = latestBaby?.birth_date ? Math.max(0, Math.round((Date.parse(`${deviceDay}T12:00:00+06:00`) - Date.parse(`${latestBaby.birth_date.slice(0, 10)}T12:00:00+06:00`)) / 86_400_000)) : null;
   const dueDate = selectedPregnancy ? accountDueDate(selectedPregnancy) : null;
   const daysToDue = dueDate ? Math.round((Date.parse(dueDate) - Date.parse(deviceDay)) / 86_400_000) : null;
