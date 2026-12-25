@@ -282,6 +282,14 @@ export function MotherDashboard({
   // After a recorded birth this outranks the pregnancy dating above, so the
   // card never keeps counting pregnancy weeks or a passed due date forever —
   // including an early birth recorded before the due date.
+  // Her own Adapt wallet sensitivity mode (after loss / baby in hospital)
+  // suppresses stage framing everywhere on this page: the greeting badge
+  // and the JourneyCard alike. One derivation, with sensitivity applied,
+  // feeds both, so they can never disagree.
+  const stageSensitivity: StageSensitivity | null =
+    lifeStage === "after_loss" || lifeStage === "baby_in_hospital"
+      ? lifeStage
+      : null;
   const motherhood =
     records.state === "ready" && today !== null
       ? deriveStageOn(new Date(today).toISOString().slice(0, 10), {
@@ -295,42 +303,9 @@ export function MotherDashboard({
             pregnancy_id: baby.pregnancy_id ?? null,
             birth_date: baby.birth_date ?? null,
           })),
-        }, { preferredPregnancyId: pregnancy?.id ?? null })
+        }, { preferredPregnancyId: pregnancy?.id ?? null, sensitivity: stageSensitivity })
       : null;
-  // Greeting stage badge: same records already fetched above (no extra
-  // fetch), with her own Adapt wallet sensitivity mode applied so an
-  // after-loss / baby-in-hospital setting suppresses the badge. The
-  // JourneyCard derivation above is unchanged.
-  const stageSensitivity: StageSensitivity | null =
-    lifeStage === "after_loss" || lifeStage === "baby_in_hospital"
-      ? lifeStage
-      : null;
-  const stageBadge =
-    records.state === "ready" && today !== null
-      ? motherhoodStageBadgeText(
-          deriveStageOn(
-            new Date(today).toISOString().slice(0, 10),
-            {
-              pregnancies: records.data.pregnancies.map((item) => ({
-                id: item.id,
-                estimated_due_date: item.estimated_due_date ?? null,
-                last_menstrual_period_date:
-                  item.last_menstrual_period_date ?? null,
-              })),
-              babies: records.data.babies.map((baby) => ({
-                id: baby.id,
-                pregnancy_id: baby.pregnancy_id ?? null,
-                birth_date: baby.birth_date ?? null,
-              })),
-            },
-            {
-              preferredPregnancyId: pregnancy?.id ?? null,
-              sensitivity: stageSensitivity,
-            },
-          ),
-          language,
-        )
-      : null;
+  const stageBadge = motherhoodStageBadgeText(motherhood, language);
   const latestBirth =
     records.state === "ready" && today !== null
       ? records.data.babies
@@ -393,6 +368,7 @@ export function MotherDashboard({
           records={records}
           dating={dating}
           motherhood={motherhood}
+          suppressed={stageSensitivity !== null}
           babyDays={babyDays}
           babyBirth={latestBirth}
           pregnancy={pregnancy}
@@ -513,6 +489,7 @@ function JourneyCard({
   records,
   dating,
   motherhood,
+  suppressed,
   babyDays,
   babyBirth,
   pregnancy,
@@ -523,6 +500,8 @@ function JourneyCard({
   records: Load<Records>;
   dating: Dating | null;
   motherhood: MotherhoodStageResult | null;
+  /** Mother-set wallet sensitivity mode: no pregnancy/baby framing at all. */
+  suppressed: boolean;
   babyDays: number | null;
   babyBirth: number | null;
   pregnancy?: Pregnancy;
@@ -565,8 +544,12 @@ function JourneyCard({
       <div role="alert" className="grid gap-3">
         <p>
           {t({
-            en: "Your pregnancy record could not load. Nothing was changed.",
-            bn: "গর্ভাবস্থার রেকর্ড আনা যায়নি। কিছুই বদলায়নি।",
+            en: suppressed
+              ? "Your records could not load. Nothing was changed."
+              : "Your pregnancy record could not load. Nothing was changed.",
+            bn: suppressed
+              ? "আপনার রেকর্ড আনা যায়নি। কিছুই বদলায়নি।"
+              : "গর্ভাবস্থার রেকর্ড আনা যায়নি। কিছুই বদলায়নি।",
           })}
         </p>
         <button
@@ -587,6 +570,29 @@ function JourneyCard({
         </span>
         <div aria-hidden="true" className="h-14 w-48 animate-pulse rounded-field bg-pro-surface-2 motion-reduce:animate-none" />
         <div aria-hidden="true" className="h-1.5 animate-pulse rounded-pill bg-pro-surface-2 motion-reduce:animate-none" />
+      </div>
+    );
+  } else if (suppressed) {
+    // Least-harm state: every other state of this card assumes a pregnancy
+    // or a baby (week counting, due date passed, start a record, after
+    // birth), so none of them is safe here. Same shell and the exact class
+    // strings of the start/no-date state below; only the words are neutral
+    // and the records stay one tap away. Nothing is hidden or removed.
+    body = (
+      <div className="grid gap-3">
+        <p className="font-display text-2xl text-pro-text">
+          {t({ en: "Your health records", bn: "আপনার স্বাস্থ্য রেকর্ড" })}
+        </p>
+        <p className="max-w-[52ch] text-sm leading-relaxed text-pro-muted">
+          {t({
+            en: "Your records are here when you need them. Nothing has been changed.",
+            bn: "দরকার হলে আপনার রেকর্ড এখানেই আছে। কিছুই বদলায়নি।",
+          })}
+        </p>
+        <Link href="/app/jibonrekha" className={ctaPrimary}>
+          {t({ en: "Open my records", bn: "আমার রেকর্ড খুলুন" })}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     );
   } else if (afterBirth && babyDays !== null) {
@@ -781,10 +787,12 @@ function JourneyCard({
       <JourneyArt />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="dash-journey" className="text-sm font-semibold text-pro-text">
-          {afterBirth
-            ? t({ en: "Your journey after birth", bn: "জন্মের পরের যাত্রা" })
-            : t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
-          {!afterBirth && pregnancy?.label && (
+          {suppressed
+            ? t({ en: "Your records", bn: "আপনার রেকর্ড" })
+            : afterBirth
+              ? t({ en: "Your journey after birth", bn: "জন্মের পরের যাত্রা" })
+              : t({ en: "Your pregnancy journey", bn: "আপনার গর্ভকালীন যাত্রা" })}
+          {!suppressed && !afterBirth && pregnancy?.label && (
             <span className="font-normal text-pro-muted">
               {" "}
               · {pregnancy.label}

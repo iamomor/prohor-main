@@ -11,6 +11,7 @@ import { isOpen, type CareItem } from "./care/care-data";
 import { motherSheet, useFirstDay, useMyRequests, useReadiness } from "./care/mother-shared";
 import { dialable } from "./emergency-contact";
 import { requestsState } from "./first-24h";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 
 const welcomeKey = (account: string) => `prohor-shonket-welcome-dismissed:${account}`;
 export const statusWords = {
@@ -54,6 +55,10 @@ function Person({ initial, name, role, phone }: { initial: string; name: string;
 
 export function CareHub({ account, name }: { account: string; name: string }) {
   const { language, t } = useLanguage();
+  // Mother-only hub (requireWorkspace("mother") on the page): in the
+  // postpartum-recovery stage the header lead uses follow-up framing.
+  // Same element, same class; every other stage keeps today's words.
+  const motherhood = useMotherhoodStage(true);
   const { items, names, error, partial, reload } = useMyRequests(account);
   const ready = useReadiness(account);
   const { watch, state } = useFirstDay(account);
@@ -122,7 +127,9 @@ export function CareHub({ account, name }: { account: string; name: string }) {
       : open ? <StatusStrip item={open} name={(open.recipientId && names[open.recipientId]) || ""} /> : null}
     {requestsAlert}
     <div className="ask"><h1 className="h-xl" id="h1" tabIndex={-1}>{t(first ? w(`What do you need now, ${first}?`, `এখন কী দরকার, ${first}?`) : w("What do you need now?", "এখন কী দরকার?"))}</h1>
-      <p className="lead">{t(w("Pick what fits. Nothing goes to anyone until you press Send.", "যেটা মিলে যায় সেটা বেছে নিন। আপনি পাঠান না চাপা পর্যন্ত কিছুই কারও কাছে যায় না।"))}</p></div>
+      <p className="lead">{t(motherhood?.stage === "postpartum_recovery"
+        ? w("For follow-up after birth, pick what fits. Nothing goes to anyone until you press Send.", "প্রসবের পরের ফলো-আপের জন্য যেটা মিলে যায় বেছে নিন। আপনি পাঠান না চাপা পর্যন্ত কিছুই কারও কাছে যায় না।")
+        : w("Pick what fits. Nothing goes to anyone until you press Send.", "যেটা মিলে যায় সেটা বেছে নিন। আপনি পাঠান না চাপা পর্যন্ত কিছুই কারও কাছে যায় না।"))}</p></div>
     <p className="quiet-urgent" style={{ margin: "0 0 1.2rem", paddingTop: 0, borderTop: "none" }}><Icon name="alert" size="sm" /><span>{t(w("In an emergency, do not wait for a reply here.", "জরুরি অবস্থায় এখানে উত্তরের অপেক্ষা করবেন না।"))}</span><a className="link" href="tel:999">{t(w("Call 999", "৯৯৯-এ কল করুন"))}</a><span aria-hidden="true">·</span><button type="button" className="link" onClick={openUrgent}>{t(w("Other urgent options", "অন্য জরুরি পথ"))}</button></p>
     <div className="paths">
       <Link className="path-hero" href="/app/care/new"><div><span className="hero-ic"><Icon name="chat" size="lg" /></span>
