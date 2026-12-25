@@ -388,7 +388,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             if (select("custom", { from: yesterday, to: yesterday })) closeCalendar();
         }}>{t("Yesterday", "গতকাল")}</button>}
         <fieldset className="jr-health-filter-options"><legend>{t("Source", "উৎস")}</legend>
-            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", t("Phone (Health Connect)", "ফোন (Health Connect)")], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")], ["bluetooth", "Bluetooth"]] as const).map(([value, label]) =>
+            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", t("Phone (Health Connect)", "ফোন (Health Connect)")], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")]] as const).map(([value, label]) =>
                 <button key={value} type="button" aria-pressed={sourceFilter === value} onClick={() => setSourceFilter(value)}>{label}</button>)}
         </fieldset>
 
@@ -459,13 +459,13 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                         </article>;
                     })}
                 </div>
-                <div className="jr-health-metric-strip" role="group" aria-label={t("Additional measurements", "অন্য মাপ")}>
-                    {(["heart_average", "resting_heart", "hrv", "exercise", "energy", "distance", "oxygen_saturation"] as const).map(item => {
+                <div className="jr-health-metric-strip" role="group" aria-label={t("Your measurements", "আপনার মাপ")}>
+                    {(["steps", "heart_average", "sleep", "blood_pressure", "oxygen_saturation", "exercise", "distance", "resting_heart", "weight"] as const).map(item => {
                         const summary = summarizeHealth(days, item, range);
-                        const value = summary.average ?? summary.latest?.value ?? null;
+                        const latest = summary.latest;
                         return <button type="button" key={item} onClick={event => openDetail(item, event.currentTarget)}>
-                            <small>{name(item)}</small><b>{value === null ? "—" : measure(value, item)}</b>
-                            {summary.latest && <small>{summary.latest.date === day ? t("Today", "আজ") : compactDate(summary.latest.date)} · {provider(summary.latest)}</small>}
+                            <small>{name(item)}</small><b>{latest ? measure(latest.value, item, latest.second) : t("No reading", "মাপ নেই")}</b>
+                            {latest && <small>{latest.date === day ? t("Today", "আজ") : compactDate(latest.date)} · {provider(latest)}</small>}
                         </button>;
                     })}
                 </div>
