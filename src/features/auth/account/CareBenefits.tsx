@@ -151,6 +151,7 @@ export function CareBenefits({ account, membership, locale }: {
       </fieldset>
       {result && consultationRows ? <section aria-labelledby="care-benefits-per-visit" className="grid min-w-0 gap-3 rounded-card bg-pro-surface p-[var(--pro-pad-card)]">
         <h4 id="care-benefits-per-visit" className="font-semibold">{t("Per consultation", "প্রতি পরামর্শে")}</h4>
+        <p>{t("The estimate discounts one eligible consultation per paid month. The invitation benefit applies once per verified connection. Other visits use the full fee.", "প্রতি প্রদত্ত মাসে একটি যোগ্য পরামর্শে ছাড় ধরা হয়েছে। প্রতিটি যাচাইকৃত সংযোগে আমন্ত্রণের সুবিধা একবার প্রযোজ্য। অন্য পরামর্শে পুরো ফি ধরা হয়েছে।")}</p>
         <p className="grid gap-1">
           <span>{t("Estimated mother payment", "মায়ের আনুমানিক পরিশোধ")}</span>
           <strong className="text-3xl font-semibold tabular-nums">{money(result.payment)}</strong>
@@ -165,8 +166,8 @@ export function CareBenefits({ account, membership, locale }: {
       {result.plan.billing === "upfront" && <p>{t("The monthly equivalent is for comparison. The proposed price is paid upfront.", "মাসিক সমতুল্য মূল্য শুধু তুলনার জন্য। প্রস্তাবিত মূল্য একবারে পরিশোধযোগ্য।")}</p>}
       <Breakdown rows={monthlyRows} />
       <p className="text-pro-muted">{t(
-        "The Free comparison uses the same fee, number of consultations and invitation assumption. A negative net membership cost means the extra simulated savings exceed the proposed membership cost.",
-        "ফ্রি পরিকল্পনার তুলনায় একই ফি, পরামর্শের সংখ্যা ও আমন্ত্রণের শর্ত ধরা হয়েছে। নিট সদস্যপদের খরচ ঋণাত্মক হলে বাড়তি উদাহরণমূলক সাশ্রয় প্রস্তাবিত সদস্যপদের খরচের চেয়ে বেশি।",
+        "The Free comparison uses the same fee, number of consultations and invitation assumption.",
+        "ফ্রি পরিকল্পনার তুলনায় একই ফি, পরামর্শের সংখ্যা ও আমন্ত্রণের শর্ত ধরা হয়েছে।",
       )}</p>
     </section>}
   </AppCard>;

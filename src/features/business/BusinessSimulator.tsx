@@ -159,8 +159,8 @@ const fields = [
   ],
   [
     "subsidyVisits",
-    "Subsidized visits per participant per month",
-    "প্রতি অংশগ্রহণকারীর মাসিক সহায়তাপ্রাপ্ত সাক্ষাৎ"
+    "Subsidized visits per participant per month (above one tests an alternative policy)",
+    "প্রতি অংশগ্রহণকারীর মাসিক সহায়তাপ্রাপ্ত সাক্ষাৎ (একটির বেশি হলে বিকল্প নীতির হিসাব)"
   ],
   [
     "invitationShare",
