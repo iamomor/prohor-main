@@ -1136,7 +1136,12 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
     }, TAP_TIMING.capMs);
     // Asked on each press, never at page load: standby and an unused page send nothing.
-    whisper.current = await whisperOn(fetch, true); // every press: a server switched on later is used without a reload
+    // Every press asks again (a server switched on later is used without a reload), but the microphone
+    // never waits on that answer: after 350 ms her turn starts with the last known service, and the
+    // fresh answer lands in whisper.current for the next press and the consent notice.
+    const whisperAnswer = whisperOn(fetch, true);
+    void whisperAnswer.then((via) => { whisper.current = via; setWhisperShown(via); });
+    whisper.current = await Promise.race([whisperAnswer, new Promise<WhisperVia | null>((resolve) => window.setTimeout(() => resolve(whisper.current), 350))]);
     setWhisperShown(whisper.current);
     setWhisperYes(whisperUsed());
     if (session.current !== id) return; // she pressed again or closed the panel meanwhile
@@ -1154,6 +1159,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       rec.maxAlternatives = 1;
       let finalText = carry;
       let quiet = 0;
+      let lastHeard = "";
       // A complete command, or yes / no to a waiting card: she need not wait out the long pause, nor for Whisper.
       const instant = (text: string) => !isSecret(pendingNow.current) && (instantCommand(text) || (asksForAnswer(pendingNow.current) && (isYes(text) || isNo(text))));
       const waitForSilence = (text: string) => {
@@ -1170,8 +1176,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           if (result.isFinal) finalText += result[0].transcript;
           else interim += result[0].transcript;
         }
-        setCaption(`${finalText}${interim}`); // provisional, replaced in place; nothing runs from it
-        if (saidDone(`${finalText}${interim}`).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } } else waitForSilence(`${finalText}${interim}`);
+        const heardNow = `${finalText}${interim}`;
+        setCaption(heardNow); // provisional, replaced in place; nothing runs from it
+        if (saidDone(heardNow).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } }
+        else if (heardNow !== lastHeard) waitForSilence(heardNow); // unchanged interim repeats must not push the end of her turn back
+        lastHeard = heardNow;
       };
       rec.onerror = (event) => (event.error === "no-speech" && carry) ? undefined /* her words so far are used on end */ : fail(event.error === "not-allowed" || event.error === "service-not-allowed"
         ? { en: "Microphone permission is off for this site. Turn it on in the browser's site settings, or type.", bn: "এই সাইটে মাইকের অনুমতি বন্ধ। ব্রাউজারের সাইট সেটিংসে চালু করুন, বা লিখে দিন।" }

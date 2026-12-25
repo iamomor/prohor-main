@@ -449,7 +449,7 @@ export function routeSpoken(said: string, pathname: string): VoiceAction {
   return action;
 }
 
-const INSTANT = new Set<VoiceAction["type"]>(["urgent", "open", "back", "stop", "repeat", "slower", "read_aloud", "text_size"]);
+const INSTANT = new Set<VoiceAction["type"]>(["urgent", "open", "back", "stop", "repeat", "slower", "read_aloud", "text_size", "help", "quiet_mode", "calm", "family_plan", "sign_in", "hands_free", "read_record", "request_status"]);
 /** A complete command that saves and sends nothing: it runs from the live words, without waiting for Whisper. */
 export const instantCommand = (said: string) => said.trim() !== "" && INSTANT.has(parseVoiceCommand(said).type) && moduleRequest(said) === null;
 
