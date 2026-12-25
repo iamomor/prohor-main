@@ -131,8 +131,8 @@ test("OpenRouter chosen: Whisper large v3 through OpenRouter, with its key and h
     return whisperReply("বার্তা খোলো");
   });
   const response = await h.post(clipRequest("bn"));
-  expect(await response.json()).toMatchObject({ text: "বার্তা খোলো", model: "openai/whisper-large-v3" });
-  expect(seen).toEqual([{ url: "https://openrouter.ai/api/v1/audio/transcriptions", model: "openai/whisper-large-v3", language: "bn", auth: "Bearer synthetic-openrouter" }]);
+  expect(await response.json()).toMatchObject({ text: "বার্তা খোলো", model: "openai/whisper-large-v3-turbo" });
+  expect(seen).toEqual([{ url: "https://openrouter.ai/api/v1/audio/transcriptions", model: "openai/whisper-large-v3-turbo", language: "bn", auth: "Bearer synthetic-openrouter" }]);
 });
 
 test("the provider setting lists the services in order; each busy one passes to the next, ending with Gemini", async () => {
