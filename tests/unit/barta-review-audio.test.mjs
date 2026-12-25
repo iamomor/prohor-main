@@ -41,7 +41,7 @@ test("direct send: পাঠান / Send submits straight to Barta, no review d
 test("F6: urgent help stays reachable outside the composer", () => {
   // Phone header keeps its direct 999 call; the safety page (header
   // জরুরি সাহায্য link) carries the full urgent actions.
-  assert.match(chat, /mobileUrgent" href="tel:999"/);
+  assert.match(chat, /mobileUrgent\} href="tel:999"/);
   // No camera or gaze permission is requested anywhere in the chat.
   assert.doesNotMatch(chat, /getUserMedia|gaze/i);
 });
