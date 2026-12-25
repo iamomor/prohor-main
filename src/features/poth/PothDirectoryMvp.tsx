@@ -19,7 +19,7 @@ import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { adoptLegacyPothDeviceData } from "./poth-device-storage";
 import { clearRemovedVisitQuestion, readRemovedVisitQuestions, readVisitQuestions } from "@/features/shared/visit-questions";
-import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, isSeededDemoQuestion, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
 import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import styles from "./poth.module.css";
@@ -833,7 +833,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
           <a className="pro-btn pro-btn-secondary" href="/app/account#care-benefits">{t("Explore consultation savings", "পরামর্শের খরচে সম্ভাব্য সাশ্রয় দেখুন")}</a>
         </div>
         <PersonalOrganizer account={account}
-          existingQuestions={plan.questions}
+          existingQuestions={plan.demoSampleConfirmed ? plan.questions : plan.questions.filter(text => !isSeededDemoQuestion(text))}
           checklistItems={visitSteps.filter((_, index) => plan.checklist[index]).map(step => step[language === "en" ? 0 : 1])} />
       </div>}
       {tab !== "plan" && <div className={styles.planDock}>{planDock}</div>}

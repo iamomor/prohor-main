@@ -50,14 +50,13 @@ export class PreferenceSyncController {
   private transition(identity: AccountIdentity | null) {
     this.session ??= this.deps.readSession();
     if (this.session && this.session.userId !== identity?.id) {
-      const { surfaces, feedbackSeconds, highlightControl, largeControls } = this.deps.readDevice().access;
+      const { surfaces, feedbackSeconds, highlightControl, largeControls, language } = this.deps.readDevice().access;
       this.writeDevice({
         ...this.session.backup,
-        // Language restores from the pre-sign-in backup here: preserving the
-        // current device language would leak one account's language to the
-        // anonymous/next account. A toggle on the sign-in page updates that
-        // backup first (deviceChanged), so her Bangla choice still survives.
-        access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls },
+        // An explicit in-app EN/BN choice sticks until she changes it:
+        // identity refresh / account switch must not flip it back to the
+        // pre-sign-in backup language.
+        access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls, language },
       });
       this.session = null;
       this.persist();

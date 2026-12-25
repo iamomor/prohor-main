@@ -202,3 +202,17 @@ test("language chosen on the sign-in page survives sign-in (no BN to EN flip)", 
   h.signIn("a"); await h.controller.refresh();
   assert.equal(h.device().access.language, "bn");
 });
+
+test("explicit in-app language sticks across sign-out and account switch", async () => {
+  const h = harness(); // guest/backup language bn
+  h.signIn("a"); await h.controller.refresh();
+  // She explicitly chooses English in-app.
+  h.deps.writeDevice({ ...h.device(), access: { ...h.device().access, language: "en" } });
+  h.controller.deviceChanged();
+  // Confirmed sign-out, then a different account signs in on this device:
+  // neither transition may flip her explicit choice back to the backup.
+  h.signIn(null); await h.controller.refresh();
+  assert.equal(h.device().access.language, "en", "sign-out keeps explicit language");
+  h.signIn("b"); await h.controller.refresh();
+  assert.equal(h.device().access.language, "en", "account switch keeps explicit language");
+});

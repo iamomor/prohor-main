@@ -111,6 +111,10 @@ export function PersonalOrganizer({ account, existingQuestions = [], checklistIt
     setDirty(true);
   }
   function open(row: OrganizerRow) {
+    // A real/saved visit is never the synthetic sample: clear the sample
+    // banner and preview so her own plan is not mislabelled.
+    setSample(false);
+    setPreview(false);
     setDraft(row);
     setDirty(false);
   }
@@ -120,7 +124,6 @@ export function PersonalOrganizer({ account, existingQuestions = [], checklistIt
   function sampleVisit() {
     // Synthetic sample only (Handover p03): clearly labelled, session-only
     // until she saves it during a demo; no real record is touched.
-    setSample(true);
     open({ id: crypto.randomUUID(), revision: 0, kind: "visit",
       name: t({ en: "Sample visit layout (synthetic)", bn: "নমুনা সাক্ষাৎ ছক (কৃত্রিম)" }),
       sections: [
@@ -128,7 +131,16 @@ export function PersonalOrganizer({ account, existingQuestions = [], checklistIt
         { id: crypto.randomUUID(), title: t({ en: "Reports to bring", bn: "যে রিপোর্ট নেবেন" }), notes: t({ en: "Sample: ANC card and latest report.", bn: "নমুনা: ANC কার্ড ও সর্বশেষ রিপোর্ট।" }) },
         { id: crypto.randomUUID(), title: t({ en: "Getting there", bn: "যাতায়াত" }), notes: "" },
       ], updated_at: new Date().toISOString() });
+    setSample(true);
     setDirty(true);
+  }
+  function removeExisting(title: string) {
+    if (!draft) return;
+    const section = draft.sections.find(item => item.title === title);
+    if (!section) return;
+    const run = () => edit({ ...draft, sections: draft.sections.filter(item => item.id !== section.id) });
+    if (section.notes.trim()) setConfirm({ label: t({ en: "Remove this section and its notes from the draft?", bn: "খসড়া থেকে বিভাগ ও নোট সরাবেন?" }), run });
+    else run();
   }
   function addExisting(text: string) {
     if (!draft || draft.sections.length >= 12) return;
@@ -257,16 +269,19 @@ export function PersonalOrganizer({ account, existingQuestions = [], checklistIt
       </div>
       {rows && !rows.some(row => row.kind === "visit") && <p>{t({ en: "No saved organizer visits yet.", bn: "সংগঠকে এখনো সাক্ষাৎ সংরক্ষিত নেই।" })}</p>}
       {draft && rows && <div className="grid gap-3">
+        {sample && !premium && <p>{t({ en: "This sample is for looking only. Saving a custom layout needs Poth Plus; your basic visit plan stays free.", bn: "এই নমুনা শুধু দেখার জন্য। নিজের ছক সংরক্ষণে পথ প্লাস লাগবে; প্রাথমিক সাক্ষাৎ পরিকল্পনা ফ্রি থাকবে।" })}</p>}
         {sample && <p className="rounded-control bg-pro-surface p-3">{t({ en: "Sample layout with synthetic content. It is session-only until you save it during a demo; your real plan above is unchanged.", bn: "কৃত্রিম বিষয়বস্তুসহ নমুনা ছক। ডেমোতে সংরক্ষণ না করা পর্যন্ত এটি শুধু এই সেশনে থাকে; ওপরের আসল পরিকল্পনা বদলায়নি।" })}</p>}
         <p id="poth-reorder-hint" className="text-pro-muted">{t({ en: "Reorder sections with Move up / Move down, or Alt + arrow keys in a section name.", bn: "উপরে নিন / নিচে নিন বোতামে, অথবা বিভাগের নামে Alt + তীর চিহ্ন দিয়ে ক্রম সাজান।" })}</p>
         {premium && (existingQuestions.length > 0 || checklistItems.length > 0) && <fieldset className="grid gap-2 rounded-card border border-pro-border p-3">
           <legend className="px-1 font-semibold">{t({ en: "Add from my existing questions and checklist", bn: "আমার প্রশ্ন ও তালিকা থেকে যোগ করুন" })}</legend>
-          {[...existingQuestions, ...checklistItems].map(text => {
+          {[...new Map([...existingQuestions, ...checklistItems]
+            .map(text => [[...text].slice(0, 80).join(""), text] as const)).values()].map(text => {
             const title = [...text].slice(0, 80).join("");
             const added = draft.sections.some(section => section.title === title);
-            return <label key={text} className="flex min-h-11 items-center gap-3">
+            return <label key={title} className="flex min-h-11 items-center gap-3">
               <input type="checkbox" className="size-5 shrink-0 accent-pro-primary" checked={added}
-                disabled={added || draft.sections.length >= 12} onChange={() => addExisting(text)} />
+                disabled={!added && draft.sections.length >= 12}
+                onChange={() => added ? removeExisting(title) : addExisting(text)} />
               <span>{text}</span>
             </label>;
           })}
@@ -297,7 +312,7 @@ export function PersonalOrganizer({ account, existingQuestions = [], checklistIt
         </fieldset>)}
         <div className="flex flex-wrap gap-2">
           {premium && <AppButton variant="secondary" disabled={draft.sections.length >= 12} onClick={() => edit({ ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), title: "", notes: "" }] })}>{t({ en: "Add section", bn: "বিভাগ যোগ করুন" })}</AppButton>}
-          <AppButton disabled={!dirty} onClick={() => void write({ action: "save", id: draft.id, revision: draft.revision, name: draft.name, sections: draft.sections })}>{t({ en: "Save visit", bn: "সাক্ষাৎ সংরক্ষণ করুন" })}</AppButton>
+          <AppButton disabled={!dirty || !premium} onClick={() => void write({ action: "save", id: draft.id, revision: draft.revision, name: draft.name, sections: draft.sections })}>{t({ en: "Save visit", bn: "সাক্ষাৎ সংরক্ষণ করুন" })}</AppButton>
           <AppButton variant="secondary" aria-expanded={preview} onClick={() => setPreview(!preview)}>{t({ en: "Preview layout", bn: "ছকের পূর্বরূপ" })}</AppButton>
           <AppButton variant="secondary" onClick={() => { setPreview(true); requestAnimationFrame(() => window.print()); }}>{t({ en: "Print layout", bn: "ছক ছাপুন" })}</AppButton>
           {persisted && <AppButton variant="secondary" onClick={() => remove(persisted)}>{t({ en: "Delete visit", bn: "সাক্ষাৎ মুছুন" })}</AppButton>}
