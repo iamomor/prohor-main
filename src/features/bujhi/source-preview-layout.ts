@@ -3,7 +3,7 @@ export type SourceFitMode = "page" | "width" | "focus" | "manual";
 export function sourceZoom(mode:SourceFitMode,natural:{width:number;height:number},viewport:{width:number;height:number},manual=100){
  if(!natural.width||!natural.height||!viewport.width||!viewport.height)return 100;
  const width=Math.min(1,viewport.width/natural.width);
- if(mode==="manual")return Math.max(5,Math.min(500,manual));
+ if(mode==="manual")return Math.max(5,Math.min(400,manual));
  const scale=mode==="page"?Math.min(width,viewport.height/natural.height):mode==="focus"?Math.min(1,width*2):width;
  return Math.max(1,Math.floor(scale*100));
 }

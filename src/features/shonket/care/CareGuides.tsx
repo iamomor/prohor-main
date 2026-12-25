@@ -6,7 +6,7 @@ import { ReadAloudButton } from "@/features/adapt";
 import { NetworkStatus } from "@/components/pwa/NetworkStatus";
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
-import { bloodGroups, planDraftKey, buildWatchPlan, clearWatchPlan, hasSavedPlan, parsePlanDraft, planFieldsEqual, planFieldsFromWatch, planPrintLines, planWouldErase, saveWatch, serializePlanDraft, validatePlanFields, type PlanFields } from "../first-24h";
+import { bloodGroups, planDraftKey, buildWatchPlan, clearWatchPlan, hasSavedPlan, parsePlanDraft, planDraftMasksSavedPlan, planFieldsEqual, planFieldsFromWatch, planPrintLines, planWouldErase, readWatch, saveWatch, serializePlanDraft, validatePlanFields, type PlanFields } from "../first-24h";
 import styles from "../shonket.module.css";
 import { SOURCE, orderedTopicGroups, topicContent, type TopicGroup } from "../topic-content";
 import { ContactBlock, CareFrame, MotherRail, bnDigits, w } from "./CareFrame";
@@ -95,10 +95,16 @@ export function GetReady({ account, name }: { account: string; name: string }) {
   const dirty = draft !== null && !planFieldsEqual(draft, savedFields);
   const phoneBad = fields.driverPhone.trim() !== "" && validatePlanFields(fields) === "phone";
   // Restore an unsaved edit left on this phone; a draft equal to the saved plan is stale.
+  // An all-blank draft must never mask a saved plan (blank fields, ring still
+  // counting the plan) — discard it, mirroring the FirstDayWatch guard.
   useEffect(() => {
     let restored: PlanFields | null = null;
     let raw: string | null = null;
     try { raw = localStorage.getItem(planDraftKey(account)); restored = parsePlanDraft(raw); } catch { /* private mode */ }
+    if (restored && planDraftMasksSavedPlan(restored, readWatch(account))) {
+      try { localStorage.removeItem(planDraftKey(account)); } catch { /* private mode */ }
+      return;
+    }
     if (raw && !restored) {
       try { localStorage.removeItem(planDraftKey(account)); } catch { /* private mode */ }
       void Promise.resolve().then(() => setNote({ kind: "error", text: t(w("Your earlier unsaved edit on this phone could not be read (or was too old), so it was removed. Your saved plan is unchanged.", "এই ফোনে আগের না-রাখা বদল পড়া যায়নি (বা বেশি পুরোনো ছিল), তাই সরিয়ে ফেলা হয়েছে। রাখা পরিকল্পনা আগের মতোই আছে।")) }));

@@ -322,6 +322,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingNoteDelete, setPendingNoteDelete] = useState<{ id: string; note: string } | null>(null);
+  const [pendingDiscard, setPendingDiscard] = useState<{ run: () => void } | null>(null);
   const [deletingNote, setDeletingNote] = useState(false);
   const [subject, setSubject] = useState<"mother" | "baby">("mother");
   const [kind, setKind] = useState("weight");
@@ -1005,7 +1006,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                         {detailId === item.id && <dialog ref={historyDialog} aria-labelledby="jr-history-detail"
                           className="jr-history-dialog" onCancel={event => {
                             if (busy) { event.preventDefault(); return; }
-                            if (formDirty(event.currentTarget) && !window.confirm(L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?"))) event.preventDefault();
+                            if (formDirty(event.currentTarget)) { event.preventDefault(); setPendingDiscard({ run: () => historyDialog.current?.close() }); }
                           }} onClose={() => { setDetailId(null); setCorrectingId(null); setCorrectionReview(null); detailTrigger.current?.focus(); }}>
                         <div className="grid gap-4">
                           <button type="button" disabled={busy} className={`${ui.link} w-fit`} onClick={() => historyDialog.current?.close()}>✕ বন্ধ</button>
@@ -1752,7 +1753,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 onClose={() => {
                   if (savingRequest.current) return;
                   const form = document.querySelector(".jr-observation form");
-                  if (!pendingObservation && formDirty(form) && !window.confirm(L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?"))) return;
+                  if (!pendingObservation && formDirty(form)) { setPendingDiscard({ run: () => openTask("home") }); return; }
                   openTask("home");
                 }}>
                 <div className="jr-observation">
@@ -2062,7 +2063,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             {healthTaskDialog ? <AppDialog open onClose={() => {
                 if (savingRequest.current) return;
                 const form = document.querySelector(".jr-health-entry-dialog form");
-                if (formDirty(form) && !window.confirm(L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?"))) return;
+                if (formDirty(form)) { setPendingDiscard({ run: () => openTask("home") }); return; }
                 openTask("home");
               }} labelledBy="jr-health-entry-title" className="jr-health-entry-dialog">
               <header><h2 id="jr-health-entry-title" ref={taskHeading} tabIndex={-1}>{task === "baby" ? L("Baby profile", "শিশুর প্রোফাইল") : task === "visit" ? L("Visit", "ভিজিট") : editCopy?.title ?? (healthEntryCopy ? L(healthEntryCopy.titleEn, healthEntryCopy.title) : "")}</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} disabled={busy} onClick={() => openTask("home")}><X size={20} aria-hidden="true" /></button></header>
@@ -2074,6 +2075,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
 
       {writeDialog}
       {dailyLog}
+      <ConfirmDialog
+        open={pendingDiscard !== null}
+        title={L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?")}
+        body={L("Your typed text will be lost.", "লেখা তথ্য হারিয়ে যাবে।")}
+        confirmLabel={L("Discard", "বাদ দিন")}
+        cancelLabel={L("Keep writing", "লেখা চালিয়ে যান")}
+        onClose={() => setPendingDiscard(null)}
+        onConfirm={() => { const discard = pendingDiscard; setPendingDiscard(null); discard?.run(); }}
+      />
       <AppDialog open={healthGuideTrigger !== null} onClose={() => setHealthGuideTrigger(null)} labelledBy="jr-health-guide-title" returnFocusTo={healthGuideTrigger} className="jr-health-guide-dialog">
         <header><h2 id="jr-health-guide-title">সপ্তাহভিত্তিক যত্নের পথ</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} onClick={() => setHealthGuideTrigger(null)}><X size={20} aria-hidden="true" /></button></header>
         <div className="jr-health-guide-week"><button type="button" aria-label="আগের সপ্তাহ" disabled={healthGuideWeek === 1} onClick={() => setHealthGuideWeek(value => value - 1)}><ArrowLeft size={18} aria-hidden="true" /></button><strong role="status">সপ্তাহ {bengaliNumber(healthGuideWeek)}</strong><button type="button" aria-label="পরের সপ্তাহ" disabled={healthGuideWeek === 41} onClick={() => setHealthGuideWeek(value => value + 1)}><ChevronRight size={18} aria-hidden="true" /></button></div>

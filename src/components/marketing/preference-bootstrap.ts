@@ -3,7 +3,7 @@ import { DEFAULT_PROHOR_PREFERENCES, themeIds } from "@/lib/access-preferences";
 /**
  * Pre-paint bootstrap. Enum values and defaults are interpolated from the
  * shared preference module (never hand-copied), and
- * tests/accessibility-closure.spec.ts proves bootstrap datasets match the
+ * tests/unit/adapt-bootstrap-equivalence.test.mjs proves the bootstrap sanitizer matches the
  * runtime sanitizer for old, invalid and current records, so the two
  * cannot silently drift. No user text is interpolated.
  */

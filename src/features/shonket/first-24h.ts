@@ -207,6 +207,15 @@ export function parsePlanDraft(raw: string | null): PlanFields | null {
 }
 export const serializePlanDraft = (f: PlanFields) => JSON.stringify({ savedAt: Date.now(), fields: f });
 
+/** True when every plan field is blank. Restoring such a draft over a saved
+ *  plan would mask it: blank fields on screen while the readiness ring still
+ *  counts the saved plan. The restore path discards it instead (mirroring
+ *  FirstDayWatch); clearing a saved plan still needs its explicit confirm. */
+export const planFieldsBlank = (f: PlanFields) =>
+  !f.facility.trim() && !f.driver.trim() && !f.driverPhone.trim() && !f.donor.trim() && !f.group.trim();
+export const planDraftMasksSavedPlan = (draft: PlanFields, saved: Watch) =>
+  planFieldsBlank(draft) && hasSavedPlan(saved);
+
 /** Parse a persisted first-day edit draft, keeping typed phone text (even if not yet
  *  valid) and empty donor slots, so returning to the page restores exactly what she typed. */
 export const serializeWatchDraft = (w: Watch) => JSON.stringify({ savedAt: Date.now(), watch: w });

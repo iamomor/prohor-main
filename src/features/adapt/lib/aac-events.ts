@@ -10,6 +10,16 @@
 export const AAC_INSERT_EVENT = "prohor-aac-insert";
 export const AAC_DRAFT_STORAGE_KEY = "prohor-aac-draft-v1";
 
+/**
+ * Drafts are namespaced per account: a sentence composed while signed in
+ * as one account must never surface for another account (or a guest) on
+ * the same browser tab. Callers without an account use the guest key;
+ * the old un-namespaced key is deliberately no longer read.
+ */
+export function aacDraftStorageKey(account?: string): string {
+  return `${AAC_DRAFT_STORAGE_KEY}:${account ?? "guest"}`;
+}
+
 export type AACInsertDetail = {
   text: string;
   source?: "aac-composer";
@@ -19,11 +29,11 @@ export type AACInsertDetail = {
  * Dispatches an AAC insert event across the browser window and
  * stores it in sessionStorage for graceful cross-route recovery.
  */
-export function dispatchAacInsert(text: string): void {
+export function dispatchAacInsert(text: string, account?: string): void {
   if (typeof window === "undefined" || !text.trim()) return;
 
   try {
-    sessionStorage.setItem(AAC_DRAFT_STORAGE_KEY, text.trim());
+    sessionStorage.setItem(aacDraftStorageKey(account), text.trim());
   } catch {
     // Gracefully handle environments with restricted sessionStorage
   }
@@ -39,10 +49,10 @@ export function dispatchAacInsert(text: string): void {
 /**
  * Reads any stored draft from sessionStorage.
  */
-export function getStoredAacDraft(): string | null {
+export function getStoredAacDraft(account?: string): string | null {
   if (typeof window === "undefined") return null;
   try {
-    const draft = sessionStorage.getItem(AAC_DRAFT_STORAGE_KEY);
+    const draft = sessionStorage.getItem(aacDraftStorageKey(account));
     return draft && draft.trim() ? draft.trim() : null;
   } catch {
     return null;
@@ -52,10 +62,10 @@ export function getStoredAacDraft(): string | null {
 /**
  * Clears the stored draft after it has been consumed or dismissed.
  */
-export function clearStoredAacDraft(): void {
+export function clearStoredAacDraft(account?: string): void {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.removeItem(AAC_DRAFT_STORAGE_KEY);
+    sessionStorage.removeItem(aacDraftStorageKey(account));
   } catch {
     // Ignore
   }

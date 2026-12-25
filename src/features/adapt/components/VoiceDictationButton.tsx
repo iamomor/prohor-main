@@ -361,6 +361,12 @@ export function VoiceDictationButton({
   const popupMessage = directMic && message && !quietMessage ? message : "";
   // Errors stay until she dismisses them (Adapt PDF: failures never
   // time out); the close button below is the deliberate dismissal.
+  // One popup at a time: an error replaces the help popup.
+  useEffect(() => {
+    if (!popupMessage) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one popup at a time
+    closeHelp();
+  }, [popupMessage]);
 
   // Never truncates: words that would pass the limit are kept visible below until there is room.
   function add(words: string) {
@@ -742,7 +748,7 @@ export function VoiceDictationButton({
               pressedHere.current = false;
               if (event.detail > 0 && !fromPressHere) return;
               if (helpOpen && pinned.current) closeHelp();
-              else openHelp(true);
+              else { if (popupMessage) setMessage(""); openHelp(true); }
             }}
             onPointerEnter={(event) => {
               if (!helpOnHover || event.pointerType !== "mouse" || helpOpen) {
@@ -750,7 +756,7 @@ export function VoiceDictationButton({
                 return;
               }
               hoverTimer.current = window.setTimeout(
-                () => openHelp(false),
+                () => { if (popupMessage) setMessage(""); openHelp(false); },
                 HOVER_DELAY_MS,
               );
             }}
@@ -806,7 +812,9 @@ export function VoiceDictationButton({
             directMic ? "sr-only" : "text-sm text-pro-muted empty:hidden"
           }
         >
-          {message || (!supported && !canRecord ? unsupported : "")}
+          {/* While the error popup (role=alert) shows, this status stays
+              empty so the same error is not announced twice. */}
+          {popupMessage ? "" : message || (!supported && !canRecord ? unsupported : "")}
         </p>
         {helpOpen &&
           popupPlace &&
@@ -972,7 +980,7 @@ export function VoiceDictationButton({
           aria-atomic="true"
           className={directMic ? "sr-only" : "text-sm text-pro-muted"}
         >
-          {message}
+          {popupMessage ? "" : message}
         </p>
       ) : directMic ? null : (
         <p className="text-sm text-pro-muted">

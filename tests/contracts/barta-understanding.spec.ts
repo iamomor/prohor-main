@@ -212,11 +212,17 @@ test("social replies still work right after an answer, and a bare stage word get
 });
 
 test("subjects without reviewed sources are named honestly with related topics", async () => {
+  // No reviewed vaccine schedule: honest clarification naming the
+  // subject, no invented dates, relevant (non-food) related topics.
   const reply = await ask("baby vaccine schedule", "en");
   expect(reply).toMatchObject({
-    status: "grounded",
+    status: "clarification",
     opener: expect.stringContaining("does not give the vaccination schedule"),
-    citations: [expect.objectContaining({ publisher: "World Health Organization" })],
+    message: expect.stringContaining("will not invent dates"),
+    citations: [],
+    suggestions: expect.arrayContaining([
+      educationTopics.postnatalVisits.en, educationTopics.newborn.en,
+    ]),
   });
 });
 

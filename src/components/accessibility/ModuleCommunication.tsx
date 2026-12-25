@@ -144,7 +144,7 @@ export function ModuleCommunication() {
     if (!open) return;
     const timer = window.setTimeout(() => {
       panelRef.current?.scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         block: "start",
       });
     }, 50);

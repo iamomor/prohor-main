@@ -15,7 +15,6 @@ import {
   Activity,
   CalendarDays,
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   ChevronRight,
   FolderOpen,
@@ -45,6 +44,7 @@ import {
 } from "react";
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
+import { SendFeedbackButton } from "@/features/feedback/SendFeedbackButton";
 import { shellNavFor, shellNavItems, shellRoleLabel, type ShellNavItem, type ShellRole } from "./shell-nav";
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
 
@@ -94,6 +94,7 @@ export function AuthShell({
   entry = false,
   nav,
   userName,
+  userEmail,
   roleLabel,
   multiRole = false,
   previewPath,
@@ -102,6 +103,8 @@ export function AuthShell({
   entry?: boolean;
   nav?: ShellRole;
   userName?: string | null;
+  /** Shown under the name in the bottom user card; role label is the fallback. */
+  userEmail?: string | null;
   /** Doctor vs স্বাস্থ্যকর্মী label for provider accounts; other roles get their shell label. */
   roleLabel?: { en: string; bn: string } | null;
   /** Account holds more than one approved role: hint where roles live. */
@@ -394,27 +397,12 @@ export function AuthShell({
         </Link>
       );
     };
-    // Account card and footer (privacy panel + sign out) are pinned; only
-    // the nav between them scrolls. The account card used to live inside
-    // the scrolling nav, where scrolling to the current item clipped the
-    // name/avatar at the top and hid Warning/Accessibility below the fold
-    // at 1920x917.
-    const sidebar = (onNavigate?: (href: string) => void, compact = false) => (
+    // Nav scrolls; the footer (feedback + bottom user card + sign out) is
+    // pinned below it, identical for every role and module. The old top
+    // account card and privacy/share panel are gone: account lives in the
+    // bottom user card, sharing stays in Bondhon where it belongs.
+    const sidebar = (onNavigate?: (href: string) => void) => (
       <>
-      {/* Account lives at the top, where people look for "who am I signed in as". */}
-      <Link
-        href={roleNav.accountHref}
-        onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
-        aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-        className="side-account"
-      >
-        <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
-        <span className="side-account-text">
-          <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
-          <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
-        </span>
-        <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
-      </Link>
       <nav
         data-shell-nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
@@ -432,40 +420,27 @@ export function AuthShell({
         ))}
       </nav>
       <div className="grid shrink-0 gap-2">
-          <div className={`prohor-secondary-panel grid rounded-card border border-pro-border bg-pro-elevated shadow-pro-1 ${compact ? "gap-1 p-3" : "gap-2 p-4"}`}>
-            <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
-              <ShieldCheck size={13} aria-hidden="true" />
-              {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
+        <SendFeedbackButton />
+        <div className="flex items-center gap-2">
+          <Link
+            href={roleNav.accountHref}
+            onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
+            aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
+            className="side-user-card"
+          >
+            <span className="side-user-card-avatar" aria-hidden="true">{initial || "•"}</span>
+            <span className="side-user-card-text">
+              <span className="side-user-card-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+              <span className="side-user-card-sub" title={userEmail?.trim() || undefined}>{userEmail?.trim() || t(roleLabel ?? shellRoleLabel(nav))}</span>
+              <span className="sr-only">
+                {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}
+                {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
+                {multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}
+              </span>
             </span>
-            <p className="font-semibold leading-snug text-pro-text">
-              {t({
-                en: "Your space, your choices.",
-                bn: "আপনার জায়গা, আপনার সিদ্ধান্ত।",
-              })}
-            </p>
-            {!compact && <p className="text-sm leading-relaxed text-pro-muted">
-              {mother
-                ? t({
-                    en: "Your diary stays private. You choose what to share.",
-                    bn: "ডায়েরি গোপন থাকে। কী শেয়ার করবেন, আপনিই ঠিক করেন।",
-                  })
-                : t({
-                    en: "You only see what a mother chooses to share with you.",
-                    bn: "মা যা শেয়ার করতে চান, শুধু সেটাই আপনি দেখতে পান।",
-                  })}
-            </p>}
-            {/* Non-mother roles already have Account in the sidebar card and
-                nav; only the mother's distinct sharing link belongs here. */}
-            {mother && <Link
-              href="/app/bondhon"
-              onClick={onNavigate ? () => onNavigate("/app/bondhon") : undefined}
-              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
-            >
-              {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>}
-          </div>
-        <SignOutButton className="flex min-h-11 items-center gap-2 rounded-field px-3 text-sm font-semibold text-pro-muted hover:bg-pro-surface/60 hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
+          </Link>
+          <SignOutButton variant="icon" className="grid size-11 shrink-0 place-items-center rounded-control text-pro-muted hover:bg-pro-surface hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
+        </div>
       </div>
       </>
     );
@@ -560,7 +535,7 @@ export function AuthShell({
                 </button>
               </div>
               {/* Route change closes the drawer (effect above); a same-page link closes it here. Focus return is for the X / Escape paths. */}
-              {sidebar(closeIfCurrentPage, true)}
+              {sidebar(closeIfCurrentPage)}
             </div>
           </div>
         )}

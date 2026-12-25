@@ -756,6 +756,7 @@ html[data-contrast="more"] :where(.bujhi-ui) {
    (inline prose links keep the WCAG inline exception). */
 :is(header, nav, footer, [data-touch-target]) a[href] {
   min-block-size: 44px;
+  min-inline-size: 44px;
   display: inline-flex;
   align-items: center;
 }
@@ -773,6 +774,10 @@ html[data-large-controls="true"] :is(header, nav, footer, [data-touch-target]) a
 html[data-large-controls="true"] :is(div, nav, header, footer, li, section):has(> :is(button, a[href], [role="button"])) {
   flex-wrap: wrap;
   gap: max(8px, 0.5rem);
+}
+/* Routine width floor too: 44x44, not height only. */
+:is(button, [role="button"], summary, a.pro-btn, a.module-chip) {
+  min-inline-size: 44px;
 }
 /* Visible pressed state everywhere (touch feedback, not colour-only). */
 :is(button, [role="button"], summary, a.pro-btn):active {

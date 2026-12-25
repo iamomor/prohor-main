@@ -260,7 +260,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     inFlightRef.current.delete(lockKey);
     setInFlight(new Set(inFlightRef.current));
     void load(); // background reconcile
-    window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
+    window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
     return saved;
   }
 

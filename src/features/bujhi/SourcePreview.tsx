@@ -52,7 +52,7 @@ function Viewer({url,name,location,t,language,fields,onExpand,onReturn,pages,pag
    <button type="button" className={styles.button} aria-pressed={mode==="width"} onClick={()=>setMode("width")}>{t({en:"Fit width",bn:"প্রস্থ অনুযায়ী"})}</button>
    <button type="button" className={styles.button} onClick={reset}>{t({en:"Reset",bn:"আগের অবস্থায়"})}</button>
    {(fields!==undefined||large)&&<button type="button" className={styles.button} aria-expanded={showText} onClick={()=>large?textSection.current?.focus():setTextOpen(open=>!open)}>{t({en:"Read as text",bn:"লেখা হিসেবে পড়ুন"})}</button>}
-   {onExpand&&<button type="button" className={styles.button} aria-haspopup="dialog" onClick={event=>onExpand(event.currentTarget)}><Expand aria-hidden="true" size={18}/>{t({en:"Expand preview",bn:"বড় করে দেখুন"})}</button>}
+   {onExpand&&<button type="button" className={styles.button} aria-haspopup="dialog" onClick={event=>onExpand(event.currentTarget)}><Expand aria-hidden="true" size={18}/>{t({en:"Enlarge report",bn:"রিপোর্ট বড় করে দেখুন"})}</button>}
   </div>
   <div className={styles.toolbar}>
    <div className={styles.toolbar} role="group" aria-label={t({en:"Pan report",bn:"রিপোর্ট সরান"})}>
