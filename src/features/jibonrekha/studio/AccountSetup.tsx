@@ -106,7 +106,7 @@ export function AccountSetup({ today, busy, week, google, smartwatch, resumed, o
         <label className={ui.field}>{L("Date of birth", "জন্মের তারিখ")}
           <input type="date" className={ui.input} max={today} required aria-invalid={birthDate > today || undefined} aria-describedby={birthDate > today ? "jr-setup-birth-date-error" : undefined} value={birthDate} onChange={event => setBirthDate(event.target.value)} />
         </label>
-        {birthDate > today && <p id="jr-setup-birth-date-error" role="alert" className="text-pro-danger">{L("Give a date of birth today or before today.", "জন্মের তারিখ আজ বা তার আগে দিন।")}</p>}
+        {birthDate > today && <p id="jr-setup-birth-date-error" role="status" className="text-pro-danger">{L("Give a date of birth today or before today.", "জন্মের তারিখ আজ বা তার আগে দিন।")}</p>}
         <p className="text-sm text-pro-muted">{L("If twins, you can add another later.", "যমজ হলে পরে আরেকজন যোগ করতে পারবেন।")}</p>
         <div className="flex flex-wrap gap-3">{back}<button type="submit" disabled={!birthDate || busy} className={`${ui.primary} jr-clay-button`}>{L("Continue →", "এগিয়ে যান →")}</button></div>
       </form>

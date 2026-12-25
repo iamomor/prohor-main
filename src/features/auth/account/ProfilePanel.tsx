@@ -2,18 +2,20 @@
 import { useLanguage } from "@/i18n/use-language";
 import { bloodGroups, type AccountAccess, type ProfileDetails } from "@/lib/contracts/account";
 import { accountJourney } from "@/features/jibonrekha/account-journey";
-import { selectAccountPregnancy } from "@/features/jibonrekha/account-records-model";
+import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
+import { deriveStageOn, type MotherhoodStage, type StageSensitivity } from "@/features/jibonrekha/motherhood-stage";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
 import {
   Baby, CalendarDays, Check, Droplet, HeartPulse, MapPin, Pencil, Phone, Plus, Siren, Stethoscope, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { accountMessage, careStages, effectiveCareStage, roleName, supporterTypes } from "./account-copy";
+import { accountMessage, careStageDisplayLabels, careStages, effectiveCareStage, roleName, supporterTypes } from "./account-copy";
 import type { Act } from "./types";
 
 type Family = {
   pregnancies: { id: string; label: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[];
-  babies: { id: string; label: string; birth_date: string | null }[];
+  babies: { id: string; pregnancy_id?: string | null; label: string; birth_date: string | null }[];
 };
 const dhakaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 
@@ -72,12 +74,26 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
       </div>
     </div>
   );
-  const pregnancyRecord = family?.pregnancies.length ? selectAccountPregnancy(family.pregnancies as never, "") as Family["pregnancies"][number] : undefined;
-  const derivedStage = effectiveCareStage(d.careStage, {
-    pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
-    babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
-  });
-  const careStage = careStages.find((s) => s.value === derivedStage);
+  const pregnancyRecord = family?.pregnancies.length ? currentAccountPregnancy(family.pregnancies, family.babies.map(baby => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })), dhakaToday()) : undefined;
+  const { lifeStage: walletLifeStage } = useWallet();
+  const sensitivity: StageSensitivity | null =
+    walletLifeStage === "after_loss" || walletLifeStage === "baby_in_hospital" ? walletLifeStage : null;
+  // Record-derived five-stage truth outranks a stale self-reported
+  // careStage, so "Where you are now" can never say Pregnant beside a
+  // Stage 4 of 5 chip. prefer_not_to_say stays her choice.
+  const motherhood = family
+    ? deriveStageOn(dhakaToday(), {
+        pregnancies: family.pregnancies,
+        babies: family.babies.map((baby) => ({ id: baby.label, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })),
+      }, { preferredPregnancyId: pregnancyRecord?.id ?? null, sensitivity })
+    : null;
+  const derivedStage = d.careStage === "prefer_not_to_say"
+    ? d.careStage
+    : motherhood?.stage ?? effectiveCareStage(d.careStage, {
+        pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
+        babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
+      });
+  const careStage = careStageDisplayLabels.find((s) => s.value === derivedStage);
   const supporterType = supporterTypes.find((s) => s.value === d.supporterType);
 
   return (
@@ -153,12 +169,18 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
 }
 
 /** Mother's pregnancy and each baby, read from Jibonrekha. Editing happens there, on the real record form. */
+const stageNumbers: Record<MotherhoodStage, number> = {
+  early_pregnancy: 1, pregnancy_continuity: 2, birth_preparation: 3,
+  postpartum_recovery: 4, early_motherhood: 5,
+};
+
 function FamilyCard({ family, failed }: { family: Family | null; failed: boolean }) {
   const { t, language } = useLanguage();
+  const { lifeStage } = useWallet();
   const bn = language === "bn";
   const number = (value: number) => new Intl.NumberFormat(bn ? "bn-BD" : "en-GB").format(value);
   const date = (value: string) => new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
-  const pregnancy = family?.pregnancies.length ? selectAccountPregnancy(family.pregnancies as never, "") as Family["pregnancies"][number] : undefined;
+  const pregnancy = family?.pregnancies.length ? currentAccountPregnancy(family.pregnancies, family.babies.map(baby => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })), dhakaToday()) : undefined;
   const journey = pregnancy ? accountJourney(pregnancy, dhakaToday()) : null;
   const babyAge = (birth: string) => {
     const days = Math.max(0, Math.round((Date.parse(`${dhakaToday()}T00:00:00Z`) - Date.parse(`${birth}T00:00:00Z`)) / 86_400_000));
@@ -168,6 +190,24 @@ function FamilyCard({ family, failed }: { family: Family | null; failed: boolean
     return t({ en: `${Math.floor(months / 12)} years old`, bn: `${number(Math.floor(months / 12))} বছর বয়স` });
   };
   const link = (open: string, id?: string) => `/app/jibonrekha?open=${open}${id ? `&id=${id}` : ""}`;
+  // Journey progress from her own records; her wallet sensitivity mode
+  // (after loss / baby in hospital) hides the stage chip entirely.
+  const sensitivity: StageSensitivity | null =
+    lifeStage === "after_loss" || lifeStage === "baby_in_hospital" ? lifeStage : null;
+  const motherhood = family
+    ? deriveStageOn(dhakaToday(), {
+        pregnancies: family.pregnancies,
+        babies: family.babies.map((baby) => ({ id: baby.id ?? baby.label, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })),
+      }, { preferredPregnancyId: pregnancy?.id ?? null, sensitivity })
+    : null;
+  const stageChip = motherhood?.stage && motherhood.label ? (
+    <span className="acct-chip acct-chip-strong">{t({
+      en: `Stage ${stageNumbers[motherhood.stage]} of 5 · ${motherhood.label.en}`,
+      bn: `পর্যায় ${number(stageNumbers[motherhood.stage])} / ${number(5)} · ${motherhood.label.bn}`,
+    })}</span>
+  ) : null;
+  const hasBabyRecord = Boolean(family?.babies.length);
+  const hasBornBaby = Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday()));
 
   return (
     <section className="acct-card" aria-labelledby="acct-family-title">
@@ -187,15 +227,21 @@ function FamilyCard({ family, failed }: { family: Family | null; failed: boolean
             <span className="acct-person-avatar" aria-hidden="true"><UserRound size={22} /></span>
             <div className="acct-person-body">
               <p className="acct-person-name">{t({ en: "You (mother)", bn: "আপনি (মা)" })}{pregnancy && <span className="text-pro-muted font-normal"> · {pregnancy.label}</span>}</p>
-              {journey ? (
+              {journey && !hasBornBaby ? (
                 <p className="acct-person-meta">
                   <span className="acct-chip acct-chip-strong">{t({ en: `Week ${journey.weeks}, day ${journey.days}`, bn: `${number(journey.weeks)} সপ্তাহ ${number(journey.days)} দিন` })}</span>
+                  {stageChip}
                   <span>{t({ en: "Estimated due date", bn: "প্রসবের আনুমানিক তারিখ" })}: {date(journey.dueDate)}</span>
                 </p>
               ) : (
-                <p className="acct-person-meta">{pregnancy
-                  ? t({ en: "Add your due date or last period date to see your week.", bn: "সপ্তাহ দেখতে প্রসবের সম্ভাব্য তারিখ বা শেষ মাসিকের তারিখ দিন।" })
-                  : t({ en: "No pregnancy record yet.", bn: "এখনও গর্ভকালের কোনো নথি নেই।" })}</p>
+                <p className="acct-person-meta">
+                  {stageChip}
+                  {hasBabyRecord
+                    ? t({ en: "Your pregnancy record is kept in Jibonrekha.", bn: "আপনার গর্ভকালের নথি জীবনরেখায় রাখা আছে।" })
+                    : pregnancy
+                      ? t({ en: "Add your due date or last period date to see your week.", bn: "সপ্তাহ দেখতে প্রসবের সম্ভাব্য তারিখ বা শেষ মাসিকের তারিখ দিন।" })
+                      : t({ en: "No pregnancy record yet.", bn: "এখনও গর্ভকালের কোনো নথি নেই।" })}
+                </p>
               )}
             </div>
             <Link className="acct-btn acct-btn-sm" href={pregnancy ? link("edit-pregnancy", pregnancy.id) : link("new-pregnancy")}>

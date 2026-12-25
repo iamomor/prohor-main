@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { stageOn } from "./life-stage";
 
 const id = z.string().min(1);
 const date = z.iso.date();
 const timestamp = z.iso.datetime({ offset: true });
 export const accountRecordsSchema = z.object({
-  pregnancies: z.array(z.object({ id, label: z.string(), estimated_due_date: date.nullable(), last_menstrual_period_date: date.nullable(), source_note: z.string().nullable().optional(), created_at: timestamp.optional() })),
+  pregnancies: z.array(z.object({ id, label: z.string(), estimated_due_date: date.nullable(), last_menstrual_period_date: date.nullable(), source_note: z.string().nullable().optional(), created_at: timestamp.optional(), status: z.string().nullable().optional(), outcome: z.string().nullable().optional(), ended_on: date.nullable().optional() })),
   babies: z.array(z.object({ id, pregnancy_id: id.nullable(), label: z.string(), birth_date: date.nullable() })),
   observations: z.array(z.object({ id, subject: z.enum(["mother", "baby"]), pregnancy_id: id.nullable().optional(), baby_id: id.optional(), kind: z.string(), value: z.string(), unit: z.string().nullable(), observed_at: timestamp, source: z.string(), verification: z.string(), source_note: z.string().nullable().optional() })),
   conditions: z.array(z.object({ id, pregnancy_id: id.nullable(), label: z.string(), documented_at: timestamp, source_note: z.string().nullable() })),
@@ -25,4 +26,17 @@ export function selectAccountPregnancy<T extends AccountPregnancy>(pregnancies: 
 export function belongsToPregnancy(item: { subject: "mother" | "baby"; pregnancy_id?: string | null; baby_id?: string | null }, pregnancyId: string | undefined, babies: AccountRecordsData["babies"]) {
   if (!pregnancyId) return true;
   return item.subject === "mother" ? item.pregnancy_id === pregnancyId : babies.some((baby) => baby.id === item.baby_id && baby.pregnancy_id === pregnancyId);
+}
+
+/** THE current pregnancy, one rule everywhere (dashboard, Jibonrekha,
+ * profile, Bondhon stage): the record covering today, else any with dates.
+ * Picking "first with dates" in one place and "covering today" in another
+ * showed two different weeks/due dates for the same mother. */
+export function currentAccountPregnancy<T extends AccountPregnancy>(
+  pregnancies: readonly T[],
+  babies: readonly { pregnancy_id: string | null; birth_date: string | null }[],
+  today: string,
+): T | undefined {
+  const coveringId = stageOn(today, { pregnancies: [...pregnancies], babies: babies.map(baby => ({ id: baby.pregnancy_id ?? "", pregnancy_id: baby.pregnancy_id, birth_date: baby.birth_date })) }).pregnancyId;
+  return selectAccountPregnancy(pregnancies, "", coveringId);
 }

@@ -1036,7 +1036,7 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
             onChange={event => { setAreaDraft(draft => ({ ...draft, lon: event.target.value })); setCoordError(null); }} /></label>
         <p id="poth-coord-hint" className={styles.meta}>{t("Bangla digits and a comma decimal work too: ২৩,৮১০৩ and ৯০,৪১২৫. Leave both empty to search by area only.",
           "বাংলা সংখ্যা ও কমা দশমিকও চলবে: ২৩,৮১০৩ ও ৯০,৪১২৫। শুধু এলাকায় খুঁজতে দুটোই খালি রাখুন।")}</p>
-        {coordError && <p id="poth-coord-error" role="alert">{coordError}</p>}
+        {coordError && <p id="poth-coord-error" role="status">{coordError}</p>}
         <div className={styles.actions}>
           <button className={`${styles.button} ${styles.primary}`} type="submit">{t("Search this area", "এই এলাকায় খুঁজুন")}</button>
           <button type="button" className={styles.button} onClick={() => setOverlay(null)}>{t("Cancel", "বাতিল করুন")}</button>

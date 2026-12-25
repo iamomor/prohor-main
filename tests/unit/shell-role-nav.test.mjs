@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { loadTs } from "../../src/features/voice/load-ts.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const { SHELL_NAV, shellNavItems, providerKindLabel } = await loadTs(
+const { SHELL_NAV, shellNavItems, shellNavForStage, providerKindLabel } = await loadTs(
   new URL("../../src/features/auth/shell-nav.ts", import.meta.url),
 );
 
@@ -55,7 +55,7 @@ test("layouts pass role nav into the shell (sidebar + logout for all roles)", ()
 test("shell renders sidebar + visible SignOutButton whenever nav is set", () => {
   const shell = read("src/features/auth/AuthShell.tsx");
   assert.match(shell, /if \(nav\) \{/);
-  assert.match(shell, /<SignOutButton className="flex min-h-11/);
+  assert.match(shell, /<SignOutButton variant="icon" className="side-user-card-signout" \/>/);
   assert.match(shell, /roleNav\.sections\.map/);
   assert.match(shell, /roleNav\.mobile\.map/);
   // Accessibility panel + language + urgent help stay in the header for all roles.
@@ -118,7 +118,7 @@ test("CHW label is distinct from doctor in sidebar and account", () => {
   assert.deepEqual(providerKindLabel(undefined), { en: "Care provider", bn: "সেবাদাতা" });
   assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{roleLabel\}/);
   assert.match(read("src/app/account/layout.tsx"), /roleLabel=\{roleLabel\}/);
-  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /side-user-card-sub" title=\{userEmail\?\.trim\(\) \|\| undefined\}>\{userEmail\?\.trim\(\) \|\| t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
   // Account page role pills/card use the same distinct label.
   assert.match(read("src/features/auth/account/account-copy.ts"), /role === "provider" \? t\(providerKindLabel\(providerKinds\)\)/);
   assert.match(read("src/features/auth/AccountWorkspace.tsx"), /roleName\(r\.role, t, account\.provider\?\.kinds\)/);
@@ -129,7 +129,7 @@ test("logout is pinned at sidebar bottom: nav scrolls, footer shrink-0 outside n
   const shell = read("src/features/auth/AuthShell.tsx");
   assert.match(shell, /className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"/);
   const navEnd = shell.indexOf("</nav>");
-  const footer = shell.indexOf('<div className="grid shrink-0 gap-2">');
+  const footer = shell.indexOf('<div className="shrink-0">');
   const signOut = shell.indexOf("<SignOutButton");
   assert.ok(navEnd > 0 && footer > navEnd && signOut > footer, "sign-out pinned below scrolling nav");
   // Whole sidebar no longer scrolls (that put logout below the fold).
@@ -142,11 +142,44 @@ test("sidebar links register one click: drawer closes on route change, pending +
   // No close-in-onClick unmounting the clicked drawer link.
   assert.doesNotMatch(shell, /sidebar\(\(\) => setMenuOpen\(false\)\)/);
   assert.match(shell, /if \(menuRoute !== routePath\) \{\s*setMenuRoute\(routePath\);\s*setMenuOpen\(false\);/);
-  assert.match(shell, /sidebar\(closeIfCurrentPage, true\)/);
+  assert.match(shell, /sidebar\(closeIfCurrentPage\)/);
   // Nav links show pending state; no preventDefault on sidebar links.
   assert.match(shell, /useLinkStatus/);
   assert.match(shell, /<NavPending label=/);
   // Non-mother segments get the same instant loading skeleton as /app.
   for (const seg of ["provider", "supporter", "account"])
     assert.match(read(`src/app/${seg}/loading.tsx`), /export \{ default \} from "..\/app\/loading"/, seg);
+});
+
+test("mother nav surfaces stage needs by reorder only (S3 Poth first, S4 warning signs first)", () => {
+  const explore = (stage) => shellNavForStage("mother", stage).sections[1].items.map((i) => i.href);
+  const base = explore(null);
+  assert.deepEqual(explore("early_pregnancy"), base);
+  assert.deepEqual(explore("pregnancy_continuity"), base);
+  assert.deepEqual(explore("early_motherhood"), base);
+  assert.deepEqual(explore("birth_preparation").slice(0, 2), ["/app/poth", "/app/safety"]);
+  assert.deepEqual(explore("postpartum_recovery").slice(0, 2), ["/app/safety", "/app/poth"]);
+  // Nothing removed or renamed: same href set, same labels, mobile untouched.
+  for (const stage of ["birth_preparation", "postpartum_recovery"]) {
+    const nav = shellNavForStage("mother", stage);
+    assert.deepEqual([...explore(stage)].sort(), [...base].sort());
+    assert.deepEqual(nav.mobile, SHELL_NAV.mother.mobile);
+    for (const item of nav.sections[1].items) {
+      const original = SHELL_NAV.mother.sections[1].items.find((i) => i.href === item.href);
+      assert.equal(item.en, original.en);
+      assert.equal(item.bn, original.bn);
+    }
+  }
+  // S3 keeps "My pregnancy"; after birth it still reads "My journey".
+  const journey = (stage) => shellNavForStage("mother", stage).sections[0].items
+    .find((i) => i.href === "/app/jibonrekha").en;
+  assert.equal(journey("birth_preparation"), "My pregnancy");
+  assert.equal(journey("postpartum_recovery"), "My journey");
+  assert.equal(journey("early_motherhood"), "My journey");
+  // Loading stage: neutral journey label, no pregnancy flash.
+  assert.equal(shellNavForStage("mother", null, true).sections[0].items.find((i) => i.href === "/app/jibonrekha").en, "My journey");
+  assert.equal(journey(null), "My pregnancy");
+  // Other roles never get stage nav.
+  for (const role of ["provider", "supporter", "member"])
+    assert.equal(shellNavForStage(role, "birth_preparation"), SHELL_NAV[role]);
 });

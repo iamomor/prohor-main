@@ -6,8 +6,8 @@ type Language = "bn" | "en";
 export const maxSpeechText = 4000;
 
 const labels = {
-  en: { sources: "Reviewed sources.", choices: "You can choose:", page: "Page", next: "Suggested follow-up:" },
-  bn: { sources: "যাচাই করা সূত্র।", choices: "আপনি বেছে নিতে পারেন:", page: "পৃষ্ঠা", next: "পরের প্রশ্ন:" },
+  en: { sources: "Named sources. Clinician review of answers is still pending.", choices: "You can choose:", page: "Page", next: "Suggested follow-up:" },
+  bn: { sources: "নামসহ সূত্র। উত্তরের চিকিৎসকীয় পর্যালোচনা এখনও বাকি।", choices: "আপনি বেছে নিতে পারেন:", page: "পৃষ্ঠা", next: "পরের প্রশ্ন:" },
 };
 
 const spokenInitials = {

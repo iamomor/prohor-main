@@ -11,6 +11,8 @@ import { useLanguageSync } from "./care/CareFrame";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 import { ShonketHeroArt, SvcVisual } from "./ShonketArt";
 import { useSafetyBase } from "./safety-base";
+import { topicContent } from "./topic-content";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 
 /** Listen for the reviewed card text, shown only when she chose "Show Listen buttons"; it never plays by itself. */
 function Listen({ parts }: { parts: string[] }) {
@@ -32,6 +34,19 @@ export function SafetyHome() {
   const { language, t } = useLanguage();
   const c = translations.shonket.home;
   const base = useSafetyBase();
+  // "All warning signs" goes to her stage topic inside the mother app
+  // (postpartum for S4/S5, labour for S3); public/unknown stage keeps the
+  // browse index, never a pregnancy topic by default.
+  const derivedStage = useMotherhoodStage(base.startsWith("/app/"))?.stage ?? null;
+  const warningTopic =
+    derivedStage === "postpartum_recovery" || derivedStage === "early_motherhood"
+      ? "postpartum"
+      : derivedStage === "birth_preparation"
+        ? "labour-and-childbirth"
+        : derivedStage === "early_pregnancy" || derivedStage === "pregnancy_continuity"
+          ? "pregnancy"
+          : null;
+  const toolsHref = base === "/app/safety" ? "/app/accessibility" : "/accessibility";
   const [chapter, setChapter] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
   const [indicator, setIndicator] = useState({ x: 0, y: 0, w: 0, h: 0, ready: false });
@@ -81,6 +96,17 @@ export function SafetyHome() {
         </div>
         <div className={styles.sotHeroArt}><ShonketHeroArt /></div>
       </header>
+
+      <section aria-labelledby="shonket-danger-now" className={styles.sotPanel}>
+        <p className={styles.sotEyebrow}>{t({ en: "Danger signs — act now", bn: "বিপদের লক্ষণ — এখনই ব্যবস্থা নিন" })}</p>
+        <h2 id="shonket-danger-now" className={styles.sotH2}>{t(topicContent.pregnancy.groups[0].title)}</h2>
+        <ul>
+          {topicContent.pregnancy.groups[0].items.map(item => <li key={item.en}>{t(item)}</li>)}
+        </ul>
+        <p><a className="pro-btn pro-btn-primary" href="tel:999">{t({ en: "Call 999 now", bn: "এখনই ৯৯৯-এ কল করুন" })}</a>{" "}
+        <Link href={warningTopic ? `${base}/information/${warningTopic}` : `${base}/information`}>{t({ en: "All warning signs and sources", bn: "সব সতর্কতার লক্ষণ ও উৎস" })}</Link></p>
+        <p className={styles.sotSub}>{t({ en: "WHO guide, clinician review pending. One tap opens your dialer — PROHOR does not dispatch help.", bn: "ডব্লিউএইচও নির্দেশিকা, চিকিৎসকের পর্যালোচনা বাকি। একবার চাপলে ডায়ালার খুলবে — প্রহর সাহায্য পাঠায় না।" })}</p>
+      </section>
 
       <div className={styles.sotRailHead}>
         <span>{t({ en: "Choose a chapter", bn: "অধ্যায় বেছে নিন" })}</span>
@@ -207,7 +233,7 @@ export function SafetyHome() {
 
       <section id="sot-panel-3" role="tabpanel" aria-labelledby="sot-tab-3" hidden={chapter !== 3} className={styles.sotPanel}>
         <h2 className={styles.sotH2}>{t({ en: "Ways to communicate", bn: "যোগাযোগের উপায়" })}</h2>
-        <p className={styles.sotSub}>{t({ en: "Say it the way that suits you. The tools below this page open them.", bn: "যেভাবে আপনার সুবিধা, সেভাবেই বলুন। এই পাতার নিচের টুলগুলো দিয়েই এগুলো খুলবে।" })}</p>
+        <p className={styles.sotSub}>{t({ en: "Say it the way that suits you.", bn: "যেভাবে আপনার সুবিধা, সেভাবেই বলুন।" })} <Link href={toolsHref} className="font-semibold underline">{t({ en: "Open these tools on the Accessibility page", bn: "সহজে ব্যবহার পাতায় এই টুলগুলো খুলুন" })}</Link></p>
         <div className={styles.sotDock}>
           <div>
             <span className={styles.sotDockIc}><MessageSquareHeart size={44} aria-hidden="true" /></span>

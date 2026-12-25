@@ -31,11 +31,11 @@ test("P2: sharing reads run in parallel and are time-bounded", () => {
   assert.match(read("src/features/shusthota/useLifeStage.ts"), /AbortSignal\.timeout\(15_000\)/);
 });
 
-test("P2: sidebar account card is pinned outside the scrolling nav", () => {
+test("P2: sidebar user card is pinned in the footer below the scrolling nav", () => {
   const shell = read("src/features/auth/AuthShell.tsx");
-  const accountAt = shell.indexOf('className="side-account"');
-  const navAt = shell.indexOf("data-shell-nav", accountAt);
-  assert.ok(accountAt > 0 && navAt > accountAt, "account card before nav");
+  const navAt = shell.indexOf("data-shell-nav");
+  const accountAt = shell.indexOf('className="side-user-card"');
+  assert.ok(navAt > 0 && accountAt > navAt, "bottom user card after nav");
   const css = read("src/features/auth/auth.css");
   assert.match(css, /max-height: 62\.5rem/);
   assert.match(css, /\.auth-sidebar \.shell-nav-module \{ display: none; \}/);

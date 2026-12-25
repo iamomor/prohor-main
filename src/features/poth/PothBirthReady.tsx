@@ -2,18 +2,23 @@
 
 import { Home, Moon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { EMPTY_WATCH, readWatch, saveWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { needQuestions, type PothNeed } from "./poth-intent";
+import { hasCallNotes, mergeCallNotes, type CallNoteNeed, type PlanCallNotes } from "./poth-plan";
 
 // Poth final edition: what we don't know yet (V4), ask before the night comes (V1), and
-// "where I'll give birth" (M-W) shared with Shonket's First 24 Hours plan. All on this device.
+// "where I'll give birth" (M-W) shared with Shonket's First 24 Hours plan.
+// Call-ahead notes live in the account Poth draft (plan.callNotes) when the
+// parent passes draftNotes/onCallNotesChange, with this device's
+// localStorage kept as a backup copy; without those props they stay
+// device-only exactly as before.
 type Place = { id: string; name: string; area?: string | null; district?: string | null; phone?: string | null; hours?: string | null; reviewedOn?: string | null; accessibility: Record<string, string> };
 type CallNote = { answer: string; on: string };
-type Notes = Record<string, Partial<Record<PothNeed, CallNote>>>;
+type Notes = PlanCallNotes;
 const NOTES_KEY = "prohor-poth-call-notes-v1";
 const BIRTH_PLACE_KEY = "prohor-poth-birth-place-v1";
-const asked: PothNeed[] = ["night", "caesarean", "blood", "newborn"];
+const asked: CallNoteNeed[] = ["night", "caesarean", "blood", "newborn"];
 const NOTE_LIMIT = 200;
 const STALE_SOURCE_DAYS = 365;
 const NOTE_DATE_REFRESH_DAYS = 30;
@@ -78,7 +83,7 @@ function sanitizeNotes(value: unknown): Notes {
   const out: Notes = {};
   for (const [placeId, entry] of Object.entries(value as Record<string, unknown>)) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
-    const notes: Partial<Record<PothNeed, CallNote>> = {};
+    const notes: Partial<Record<CallNoteNeed, CallNote>> = {};
     for (const need of asked) {
       const note = (entry as Record<string, unknown>)[need];
       if (!note || typeof note !== "object" || Array.isArray(note)) continue;
@@ -123,14 +128,21 @@ export function rememberBirthPlace(id: string | null, account?: string): boolean
 
 const todayInDhaka = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 
-export function PothBirthReady({ place, bn, verified, showBirthChoice = true, account, birthPlaceId, onNotesChange }: {
+export function PothBirthReady({ place, bn, verified, showBirthChoice = true, account, birthPlaceId, onNotesChange, draftNotes, onCallNotesChange }: {
   place: Place; bn: boolean; verified: (key: string) => boolean; showBirthChoice?: boolean;
   account?: string; birthPlaceId?: string; onNotesChange?: () => void;
+  /** Account-draft call notes (plan.callNotes); read first, device fills gaps. */
+  draftNotes?: PlanCallNotes;
+  /** Receives the merged notes to store in the account draft on every edit. */
+  onCallNotesChange?: (notes: PlanCallNotes) => void;
 }) {
   const t = (en: string, bangla: string) => (bn ? bangla : en);
   const id = useId();
   const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
-  const [notes, setNotes] = useState<Notes>(() => readNotes(account));
+  const [notes, setNotes] = useState<Notes>(() => mergeCallNotes(draftNotes, readNotes(account)) ?? {});
+  const draftRef = useRef({ draftNotes, onCallNotesChange });
+  useEffect(() => { draftRef.current = { draftNotes, onCallNotesChange }; });
+  const foldedFor = useRef<string | null>(null);
   const [drafts, setDrafts] = useState<Partial<Record<PothNeed, string>>>({});
   const [status, setStatus] = useState("");
   const [storedBirthId, setStoredBirthId] = useState(() => readBirthPlaceId(account));
@@ -141,14 +153,25 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true, ac
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setNotes(readNotes(account));
+      const local = readNotes(account);
+      const { draftNotes: draft, onCallNotesChange: fold } = draftRef.current;
+      setNotes(mergeCallNotes(draft, local) ?? {});
+      // Fold device-only notes into the account draft once per account, so
+      // they follow her to another device; the device copy stays as backup.
+      // A stale tab cannot silently overwrite a newer account save: the
+      // module-drafts API rejects saves based on an older updated_at (409).
+      const foldKey = account ?? "public";
+      if (fold && foldedFor.current !== foldKey && !hasCallNotes(draft) && hasCallNotes(local)) {
+        foldedFor.current = foldKey;
+        fold(mergeCallNotes(undefined, local) ?? {});
+      }
       setDrafts(readDrafts(account, place.id));
       setStoredBirthId(readBirthPlaceId(account));
     }, 0);
     return () => window.clearTimeout(timer);
   }, [account, place.id]);
 
-  const note = (need: PothNeed, answer: string) => {
+  const note = (need: CallNoteNeed, answer: string) => {
     setDrafts(current => {
       const next = { ...current, [need]: answer };
       writeDrafts(account, place.id, next);
@@ -159,22 +182,34 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true, ac
       return;
     }
     // Re-read before writing so another tab's notes are not overwritten.
+    // The account draft is read first and the device copy fills gaps; the
+    // edit is then applied to BOTH maps (so a deletion cannot resurrect
+    // from the other copy) and both are written — draft for sync, device
+    // localStorage kept as backup. The device map stays uncapped; only the
+    // draft copy is bounded by mergeCallNotes.
     const fresh = readNotes(account);
-    const existing = fresh[place.id]?.[need];
-    const next: Notes = { ...fresh, [place.id]: { ...fresh[place.id] } };
-    if (!answer.trim()) delete next[place.id]![need];
-    // A small edit keeps the original "told by phone" date; a changed answer
-    // after a month is a new phone answer, so it gets today's date
-    // (Asia/Dhaka) instead of silently keeping the old one.
-    else {
-      const ageDays = existing ? (Date.parse(todayInDhaka()) - Date.parse(existing.on)) / 86_400_000 : 0;
-      const refreshed = existing && ageDays > NOTE_DATE_REFRESH_DAYS && answer.trim() !== existing.answer.trim();
-      next[place.id]![need] = { answer, on: refreshed || !existing ? todayInDhaka() : existing.on };
-    }
-    setNotes(next);
+    const existing = notes[place.id]?.[need] ?? fresh[place.id]?.[need];
+    const applyEdit = (base: Notes): Notes => {
+      const next: Notes = { ...base, [place.id]: { ...base[place.id] } };
+      if (!answer.trim()) delete next[place.id]![need];
+      // A small edit keeps the original "told by phone" date; a changed answer
+      // after a month is a new phone answer, so it gets today's date
+      // (Asia/Dhaka) instead of silently keeping the old one.
+      else {
+        const ageDays = existing ? (Date.parse(todayInDhaka()) - Date.parse(existing.on)) / 86_400_000 : 0;
+        const refreshed = existing && ageDays > NOTE_DATE_REFRESH_DAYS && answer.trim() !== existing.answer.trim();
+        next[place.id]![need] = { answer, on: refreshed || !existing ? todayInDhaka() : existing.on };
+      }
+      if (!Object.keys(next[place.id]!).length) delete next[place.id];
+      return next;
+    };
+    const next = applyEdit(fresh);
+    const draftNext = applyEdit(mergeCallNotes(draftRef.current.draftNotes, fresh) ?? {});
+    setNotes(draftNext);
     try {
       localStorage.setItem(notesKey(account), JSON.stringify(next));
       setStatus("");
+      draftRef.current.onCallNotesChange?.(draftNext);
       onNotesChange?.();
     } catch { setStatus(t("Could not save on this device. The answer is still on screen.", "এই ডিভাইসে রাখা গেল না। উত্তরটি পর্দায় আছে।")); }
   };

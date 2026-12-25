@@ -13,6 +13,7 @@ const links = [
   ["#features", copy("Features", "সুবিধাসমূহ")],
   ["#how-it-works", copy("How it works", "যেভাবে কাজ করে")],
   ["#responsible-ai", copy("Responsible AI", "দায়িত্বশীল এআই")],
+  ["#plans", copy("Plans", "পরিকল্পনা")],
 ] as const;
 // Adapt's preview moved into a dialog; this entry opens it instead of scrolling.
 const ADAPT_LINK = "#module-adapt";
@@ -20,7 +21,7 @@ const ADAPT_LINK = "#module-adapt";
 function LanguageControl() {
   const { locale, setLocale, t } = useHome();
   return <div className="nav-language" role="group" aria-label={t(copy("Homepage language", "প্রথম পাতার ভাষা"))}>
-    <button lang="bn" aria-label="Read this homepage in Bangla" aria-pressed={locale === "bn"} onClick={() => setLocale("bn")}>বাং</button>
+    <button lang="bn" aria-label="Read this homepage in Bangla" aria-pressed={locale === "bn"} onClick={() => setLocale("bn")}>বাংলা</button>
     <span aria-hidden="true">|</span>
     <button lang="en" aria-label="Read this homepage in English" aria-pressed={locale === "en"} onClick={() => setLocale("en")}>EN</button>
   </div>;

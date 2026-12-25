@@ -41,6 +41,27 @@ export const isSeededDemoQuestion = (text: string) =>
 export const isDemoPlanText = (value: string) =>
   /^\s*(ডেমো|demo)\b/i.test(value) || /^\s*(ডেমো|demo)\s*[:：]/i.test(value);
 
+/**
+ * BirthReady call-ahead notes folded into the account draft (Batch 5):
+ * placeId -> need -> { answer, on }. Only the four questions PothBirthReady
+ * asks; bounded to the saved-places cap so the whole field stays ~5 KB
+ * inside the module-draft payload. Optional: plans stored before this field
+ * existed parse unchanged, and device localStorage remains a backup copy.
+ */
+export const callNoteNeeds = ["night", "caesarean", "blood", "newborn"] as const;
+export type CallNoteNeed = (typeof callNoteNeeds)[number];
+export type PlanCallNote = { answer: string; on: string };
+export type PlanCallNotes = Record<string, Partial<Record<CallNoteNeed, PlanCallNote>>>;
+export const maxCallNotePlaces = maxSavedPlaces;
+export const maxCallNoteLength = 200;
+const callNotesSchema = z.record(
+  z.string().min(1).max(120),
+  z.partialRecord(z.enum(callNoteNeeds), z.strictObject({
+    answer: z.string().min(1).max(maxCallNoteLength),
+    on: z.iso.date(),
+  })),
+).refine(notes => Object.keys(notes).length <= maxCallNotePlaces);
+
 /** Strict shape: what the save API accepts and what we write. */
 export const strictPlanSchema = z.strictObject({
   version: z.literal(1),
@@ -51,8 +72,10 @@ export const strictPlanSchema = z.strictObject({
   nightNotes: z.array(z.string().min(1).max(maxNightNoteLength)).max(maxNightNotes).default([]),
   transport: z.string().max(300),
   donor: z.string().max(300),
-  bag: z.array(z.string()).max(8),
+  bag: z.array(z.string()).max(10),
   checklist: z.array(z.boolean()).length(8).default([false,false,false,false,false,false,false,false]),
+  /** Call-ahead answers per place (Batch 5); absent in older stored plans. */
+  callNotes: callNotesSchema.optional(),
   /** True when this plan was planted by the demo seed, not written by the mother. */
   demoSample: z.boolean().optional(),
   /** True once she has looked at a sample-looking plan and said it is hers. */
@@ -93,6 +116,9 @@ export function removeDemoSampleFromPlan(plan: PothPlanData): PothPlanData {
     nightNotes: plan.nightNotes.filter(text => !isDemoPlanText(text)),
     transport: isDemoPlanText(plan.transport) ? "" : plan.transport,
     donor: isDemoPlanText(plan.donor) ? "" : plan.donor,
+    // Call-ahead answers are the mother's own phone notes; the demo seed
+    // never writes them, so they survive sample removal like her questions.
+    ...(hasCallNotes(plan.callNotes) ? { callNotes: plan.callNotes } : {}),
     demoSampleConfirmed: true,
   };
 }
@@ -100,7 +126,48 @@ export function removeDemoSampleFromPlan(plan: PothPlanData): PothPlanData {
 export function planIsEmpty(plan: PothPlanData): boolean {
   return !plan.places.length && !plan.questions.length && !plan.nightNotes.length &&
     !plan.transport.trim() && !plan.donor.trim() && !plan.bag.length && !plan.purpose &&
-    !plan.checklist.some(Boolean) && !Object.values(plan.roles).some(Boolean);
+    !plan.checklist.some(Boolean) && !Object.values(plan.roles).some(Boolean) &&
+    !hasCallNotes(plan.callNotes);
+}
+
+export function hasCallNotes(notes: PlanCallNotes | undefined): boolean {
+  return Boolean(notes && Object.values(notes).some(entry => entry && Object.keys(entry).length));
+}
+
+/** Call-ahead answers for one place, in question order, for summary/print. */
+export function planCallNotesForPlace(
+  notes: PlanCallNotes | undefined,
+  placeId: string,
+): { need: CallNoteNeed; answer: string; on: string }[] {
+  const mine = notes?.[placeId] ?? {};
+  return callNoteNeeds.flatMap(need =>
+    mine[need] ? [{ need, answer: mine[need].answer, on: mine[need].on }] : []);
+}
+
+/**
+ * Merge two call-notes maps without losing either side: `primary` wins per
+ * place+need, `fallback` fills gaps (the poth-device-storage adoption rule).
+ * Bounded to maxCallNotePlaces places, primary's places first.
+ */
+export function mergeCallNotes(
+  primary: PlanCallNotes | undefined,
+  fallback: PlanCallNotes | undefined,
+): PlanCallNotes | undefined {
+  const out: PlanCallNotes = {};
+  for (const source of [primary, fallback]) {
+    if (!source) continue;
+    for (const [placeId, entry] of Object.entries(source)) {
+      if (!entry || !Object.keys(entry).length) continue;
+      if (!out[placeId]) {
+        if (Object.keys(out).length >= maxCallNotePlaces) continue;
+        out[placeId] = {};
+      }
+      for (const need of callNoteNeeds) {
+        if (!out[placeId][need] && entry[need]) out[placeId][need] = entry[need];
+      }
+    }
+  }
+  return hasCallNotes(out) ? out : undefined;
 }
 
 type ListReport = { items: string[]; dropped: number; shortened: number };
@@ -121,6 +188,50 @@ const textListReport = (value: unknown, maxItems: number, maxLength: number): Li
 };
 const shortText = (value: unknown, maxLength: number) =>
   typeof value === "string" ? truncateGraphemes(value, maxLength) : "";
+
+/** Salvage call-ahead notes: known needs only, bounded places/answers,
+ * real calendar dates; anything dropped or shortened is reported. */
+function sanitizeCallNotes(value: unknown, notices: string[]): PlanCallNotes | undefined {
+  if (value == null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    notices.push("call-note-dropped");
+    return undefined;
+  }
+  const out: PlanCallNotes = {};
+  for (const [placeId, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (!placeId.trim() || placeId.length > 120
+        || !entry || typeof entry !== "object" || Array.isArray(entry)) {
+      notices.push("call-note-dropped");
+      continue;
+    }
+    const notes: Partial<Record<CallNoteNeed, PlanCallNote>> = {};
+    for (const need of callNoteNeeds) {
+      const note = (entry as Record<string, unknown>)[need];
+      if (note == null) continue;
+      if (typeof note !== "object" || Array.isArray(note)) {
+        notices.push("call-note-dropped");
+        continue;
+      }
+      const { answer, on } = note as Record<string, unknown>;
+      const date = typeof on === "string" ? on.slice(0, 10) : "";
+      if (typeof answer !== "string" || !answer.trim()
+          || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+        notices.push("call-note-dropped");
+        continue;
+      }
+      const bounded = truncateGraphemes(answer, maxCallNoteLength);
+      if (bounded.length < answer.length) notices.push("call-note-shortened");
+      notes[need] = { answer: bounded, on: date };
+    }
+    if (!Object.keys(notes).length) continue;
+    if (Object.keys(out).length >= maxCallNotePlaces) {
+      notices.push("call-note-dropped");
+      continue;
+    }
+    out[placeId] = notes;
+  }
+  return hasCallNotes(out) ? out : undefined;
+}
 
 /** Only plain http(s) links survive; a URL carrying credentials is dropped. */
 function safePlanUrl(value: unknown): string | null {
@@ -219,7 +330,7 @@ export function sanitizePlanWithReport(value: unknown): PlanRecovery {
   const nightNotes = textListReport(raw.nightNotes, maxNightNotes, maxNightNoteLength);
   if (nightNotes.dropped) notices.push("note-dropped");
   if (nightNotes.shortened) notices.push("note-shortened");
-  const bag = textListReport(raw.bag, 8, 60);
+  const bag = textListReport(raw.bag, 10, 60);
   if (bag.dropped) notices.push("bag-dropped");
   const transport = shortText(raw.transport, 300);
   const donor = shortText(raw.donor, 300);
@@ -228,6 +339,7 @@ export function sanitizePlanWithReport(value: unknown): PlanRecovery {
   const purpose = ["checkup", "scan", "birth", "after"].includes(String(raw.purpose))
     ? raw.purpose as PothPlanData["purpose"] : "";
   if (raw.purpose && !purpose) notices.push("purpose-cleared");
+  const callNotes = sanitizeCallNotes(raw.callNotes, notices);
   return {
     plan: {
       version: 1, places,
@@ -238,6 +350,7 @@ export function sanitizePlanWithReport(value: unknown): PlanRecovery {
       transport, donor,
       bag: bag.items,
       checklist,
+      ...(callNotes ? { callNotes } : {}),
       ...(raw.demoSample === true ? { demoSample: true } : {}),
       ...(raw.demoSampleConfirmed === true ? { demoSampleConfirmed: true } : {}),
     },
@@ -294,8 +407,14 @@ export function mergePlans(accountPlan: PothPlanData, devicePlan: PothPlanData):
     nightNotes: union(accountPlan.nightNotes, devicePlan.nightNotes, maxNightNotes),
     transport: accountPlan.transport.trim() ? accountPlan.transport : devicePlan.transport,
     donor: accountPlan.donor.trim() ? accountPlan.donor : devicePlan.donor,
-    bag: union(accountPlan.bag, devicePlan.bag, 8),
+    bag: union(accountPlan.bag, devicePlan.bag, 10),
     checklist: accountPlan.checklist.map((checked, index) => checked || devicePlan.checklist[index] === true),
+    // Account notes win per place+need; device notes fill gaps, so folding
+    // device call-notes into the account draft loses neither side.
+    ...(() => {
+      const callNotes = mergeCallNotes(accountPlan.callNotes, devicePlan.callNotes);
+      return callNotes ? { callNotes } : {};
+    })(),
     ...(accountPlan.demoSample && devicePlan.demoSample ? { demoSample: true } : {}),
     ...(accountPlan.demoSampleConfirmed || devicePlan.demoSampleConfirmed ? { demoSampleConfirmed: true } : {}),
   };

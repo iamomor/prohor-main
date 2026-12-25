@@ -6,7 +6,7 @@ import { LogOut } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 
 /** Server-confirmed sign-out, then always leave the protected page (a lost response must not trap the user). */
-export function SignOutButton({ className }: { className?: string }) {
+export function SignOutButton({ className, variant = "default" }: { className?: string; variant?: "default" | "icon" }) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
@@ -54,10 +54,18 @@ export function SignOutButton({ className }: { className?: string }) {
     }
   }
 
+  const label = busy ? t({ en: "Signing out…", bn: "সাইন আউট হচ্ছে…" }) : t({ en: "Sign out", bn: "সাইন আউট" });
   return (
-    <button type="button" className={className} onClick={() => void signOut()} disabled={busy}>
+    <button
+      type="button"
+      className={className}
+      onClick={() => void signOut()}
+      disabled={busy}
+      aria-label={variant === "icon" ? label : undefined}
+      title={variant === "icon" ? label : undefined}
+    >
       <LogOut size={16} aria-hidden="true" />
-      <span>{busy ? t({ en: "Signing out…", bn: "সাইন আউট হচ্ছে…" }) : t({ en: "Sign out", bn: "সাইন আউট" })}</span>
+      <span className={variant === "icon" ? "sr-only" : undefined}>{label}</span>
     </button>
   );
 }

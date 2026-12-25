@@ -359,10 +359,13 @@ export function VoiceDictationButton({
     message.startsWith("কথা বাতিল করা হয়েছে") ||
     message.startsWith("Dictation cancelled");
   const popupMessage = directMic && message && !quietMessage ? message : "";
+  // Errors stay until she dismisses them (Adapt PDF: failures never
+  // time out); the close button below is the deliberate dismissal.
+  // One popup at a time: an error replaces the help popup.
   useEffect(() => {
     if (!popupMessage) return;
-    const timer = window.setTimeout(() => setMessage(""), 8000);
-    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one popup at a time
+    closeHelp();
   }, [popupMessage]);
 
   // Never truncates: words that would pass the limit are kept visible below until there is room.
@@ -657,7 +660,7 @@ export function VoiceDictationButton({
           setMessage("");
           focusTargetRef?.current?.focus();
         }}
-        className="grid size-8 shrink-0 place-items-center rounded-pill hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+        className="grid size-11 shrink-0 place-items-center rounded-pill hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
       >
         <X size={16} aria-hidden="true" />
       </button>
@@ -745,7 +748,7 @@ export function VoiceDictationButton({
               pressedHere.current = false;
               if (event.detail > 0 && !fromPressHere) return;
               if (helpOpen && pinned.current) closeHelp();
-              else openHelp(true);
+              else { if (popupMessage) setMessage(""); openHelp(true); }
             }}
             onPointerEnter={(event) => {
               if (!helpOnHover || event.pointerType !== "mouse" || helpOpen) {
@@ -753,7 +756,7 @@ export function VoiceDictationButton({
                 return;
               }
               hoverTimer.current = window.setTimeout(
-                () => openHelp(false),
+                () => { if (popupMessage) setMessage(""); openHelp(false); },
                 HOVER_DELAY_MS,
               );
             }}
@@ -809,7 +812,9 @@ export function VoiceDictationButton({
             directMic ? "sr-only" : "text-sm text-pro-muted empty:hidden"
           }
         >
-          {message || (!supported && !canRecord ? unsupported : "")}
+          {/* While the error popup (role=alert) shows, this status stays
+              empty so the same error is not announced twice. */}
+          {popupMessage ? "" : message || (!supported && !canRecord ? unsupported : "")}
         </p>
         {helpOpen &&
           popupPlace &&
@@ -975,7 +980,7 @@ export function VoiceDictationButton({
           aria-atomic="true"
           className={directMic ? "sr-only" : "text-sm text-pro-muted"}
         >
-          {message}
+          {popupMessage ? "" : message}
         </p>
       ) : directMic ? null : (
         <p className="text-sm text-pro-muted">

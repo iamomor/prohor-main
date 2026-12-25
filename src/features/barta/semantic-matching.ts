@@ -54,7 +54,9 @@ const synonyms = new Map<string, string[]>([
   ["ultrasonogram", ["আল্ট্রাসাউন্ড", "স্ক্যান"]], ["anomaly", ["আল্ট্রাসাউন্ড", "স্ক্যান"]],
   ["ডিম", ["ডিম", "খাবার", "কাঁচা"]], ["dim", ["ডিম", "খাবার"]],
   ["স্রাব", ["স্রাব", "চেকআপ"]], ["srab", ["স্রাব"]], ["discharge", ["স্রাব"]],
-  ["টিটি", ["টিকা"]], ["tt", ["টিকা"]], ["tika", ["টিকা"]], ["vaccine", ["টিকা"]],
+  ["টিটি", ["টিকা"]], ["tt", ["টিকা"]], ["tika", ["টিকা"]], ["vaccine", ["টিকা"]], ["tetanus", ["টিকা"]], ["bcg", ["টিকা"]],
+  ["উদ্বেগ", ["দুশ্চিন্তা", "মানসিক"]], ["টেনশন", ["দুশ্চিন্তা", "মানসিক"]], ["anxiety", ["দুশ্চিন্তা", "মানসিক"]], ["tension", ["দুশ্চিন্তা"]],
+  ["prosrab", ["প্রস্রাব"]], ["urination", ["প্রস্রাব"]], ["placenta", ["গর্ভফুল"]], ["afi", ["আল্ট্রাসাউন্ড"]],
   ["sushi", ["raw", "fish", "কাঁচা", "মাছ"]], ["sashimi", ["raw", "fish", "কাঁচা", "মাছ"]],
   ["weaning", ["solid", "food", "বাড়তি", "খাবার"]],
   // Lab/report shorthand and everyday symptom names mothers actually use.
@@ -64,6 +66,12 @@ const synonyms = new Map<string, string[]>([
   ["throwing", ["vomiting", "nausea", "বমি"]], ["toys", ["play", "খেলব"]],
   ["toy", ["play", "খেলব"]], ["dekhabo", ["চেকআপ", "check"]],
   ["chokhe", ["vision", "দৃষ্টি", "চোখে"]], ["dekhi", ["দেখি", "vision"]],
+  // Banglish everyday words the corpus writes in Bangla script: when /
+  // more / less / sleeps, and the loanwords mothers use for sugar and
+  // train travel. Meaning bridges only, like hb/usg above.
+  ["kobe", ["কখন"]], ["kokhon", ["কখন"]],
+  ["beshi", ["বেশি"]], ["kom", ["কম"]], ["ghumay", ["ঘুম"]], ["ghumae", ["ঘুম"]],
+  ["sugar", ["সুগার", "গ্লুকোজ"]], ["train", ["ভ্রমণ", "যাত্রা"]],
 ]);
 
 

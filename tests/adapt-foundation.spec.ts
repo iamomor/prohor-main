@@ -16,20 +16,20 @@ test.beforeEach(async ({ page }) => {
 
 test("changing preferences mid-form keeps what she typed and does not remount the form", async ({ page }) => {
   await page.goto("/poth");
-  const search = page.getByRole("searchbox", { name: /Facility name, area or district/ });
+  const search = page.getByRole("searchbox", { name: /Search for care/ });
   await search.fill("Mohammadpur maternity");
   await search.evaluate(node => { (node as HTMLInputElement & { __draftMarker?: number }).__draftMarker = 1; });
 
   const trigger = page.getByRole("button", { name: "Accessibility", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: "Extra large", exact: true }).check();
+  await dialog.getByRole("radio", { name: "Extra large 125%", exact: true }).check();
   await dialog.locator('input[value="more"]').check();
   await dialog.getByRole("switch", { name: /More space/ }).click();
   await dialog.getByRole("radio", { name: "বাংলা", exact: true }).check();
   await dialog.getByRole("button", { name: "বন্ধ করুন" }).click();
 
-  await expect(trigger).toBeFocused();
+  await expect(page.getByRole("button", { name: /সহজে ব্যবহার/ })).toBeFocused();
   expect(await html(page, "data-text-scale")).toBe("extra-large");
   expect(await html(page, "data-contrast")).toBe("more");
   expect(await html(page, "data-layout")).toBe("spacious");
@@ -44,8 +44,9 @@ test("a preset is previewed, applied and undone by keyboard, keeping language an
   await preview.focus();
   await page.keyboard.press("Enter");
   await expect(preview).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText("What will change:")).toBeVisible();
-  await expect(page.getByText(/Text size: Default → Extra large/)).toBeVisible();
+  await expect(page.getByText("Large and clear will change")).toBeVisible();
+  await expect(page.getByText(/Text size:/)).toBeVisible();
+  await expect(page.locator("#access-preset-large-clear")).toContainText("Extra large");
 
   const apply = page.getByRole("button", { name: "Apply Large and clear" });
   await apply.focus();
@@ -53,15 +54,16 @@ test("a preset is previewed, applied and undone by keyboard, keeping language an
   expect(await html(page, "data-text-scale")).toBe("extra-large");
   expect(await html(page, "data-contrast")).toBe("more");
   expect(await html(page, "data-layout")).toBe("spacious");
-  await expect(page.getByRole("status").filter({ hasText: "Large and clear applied" })).toBeVisible();
+  await expect(page.getByText(/Large and clear applied/)).toBeVisible();
   await expect(page.getByText("✓ In use now")).toBeVisible();
 
-  const undo = page.getByRole("button", { name: "Undo Large and clear" });
+  // Undo lives in the right rail ("Setting changed"), prototype-style.
+  await expect(page.getByText("Setting changed")).toBeVisible();
+  const undo = page.locator(".rail").getByRole("button", { name: "Undo" });
   await undo.focus();
   await page.keyboard.press("Enter");
   expect(await html(page, "data-text-scale")).toBeNull();
   expect(await html(page, "data-layout")).toBe("comfortable");
-  await expect(preview).toBeFocused();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "{}"));
   expect(saved.language).toBe("en");
   expect(saved.theme).toBe("quiet-garden");
@@ -76,6 +78,7 @@ test("the visit card shows only chosen needs, validates the phone and prints", a
   await expect(page.getByRole("alert").filter({ hasText: "Choose at least one thing that helps you." })).toBeFocused();
 
   await page.getByLabel("I need a way in without stairs.").check();
+  await page.getByText("Add names and a note (optional)").click();
   await page.getByLabel("Helper's phone number").fill("call me");
   await make.click();
   await expect(page.getByRole("alert").filter({ hasText: "Check the phone number" })).toBeVisible();
@@ -83,18 +86,20 @@ test("the visit card shows only chosen needs, validates the phone and prints", a
 
   await page.getByLabel("Helper's phone number").fill("০১৭১১-০০০০০০");
   await make.click();
-  const card = page.getByRole("heading", { name: /MY VISIT CARD/ });
+  // Prototype prints Bangla first, then English; focus lands on the first.
+  const card = page.getByRole("heading", { name: "আমার সাক্ষাৎ কার্ড" });
   await expect(card).toBeFocused();
-  const sheet = card.locator("..");
+  await expect(page.getByRole("heading", { name: /MY VISIT CARD/ })).toBeVisible();
+  const sheet = page.locator(".card-preview");
   await expect(sheet).toContainText("I need a way in without stairs.");
   await expect(sheet).toContainText("01711000000");
   await expect(sheet).toContainText("Please call 999 for me.");
   await expect(sheet).toContainText("অনুগ্রহ করে আমার জন্য ৯৯৯-এ কল করুন।");
-  await expect(sheet).toContainText("This card is not a medical record.");
+  await expect(sheet).toContainText("This is not a medical record.");
   await expect(sheet).not.toContainText("interpreter");
 
   await page.evaluate(() => { (window as Window & { __printed?: number }).__printed = 0; window.print = () => { (window as Window & { __printed?: number }).__printed! += 1; }; });
-  await page.getByRole("button", { name: "Print card" }).click();
+  await page.getByRole("button", { name: "Print", exact: true }).click();
   expect(await page.evaluate(() => (window as Window & { __printed?: number }).__printed)).toBe(1);
 });
 

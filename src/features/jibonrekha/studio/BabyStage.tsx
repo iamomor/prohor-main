@@ -23,12 +23,14 @@ function subscribeMotion(update: () => void) {
   return () => preference.removeEventListener("change", update);
 }
 
-export function BabyStage({ week: requestedWeek, current = true, active = true, action, actionsAfterControls = false }: {
+export function BabyStage({ week: requestedWeek, current = true, active = true, action, actionsAfterControls = false, compact = false }: {
   week: number;
   current?: boolean;
   active?: boolean;
   action?: ReactNode;
   actionsAfterControls?: boolean;
+  /** Today shows the picture and one action; the turning and zoom buttons sit behind "View controls". */
+  compact?: boolean;
 }) {
   const t = useL();
   const number = new Intl.NumberFormat(t("en", "bn-BD"));
@@ -112,6 +114,14 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
     }
   }
 
+  const viewControls = <>
+    {controls.map(([direction, Icon, title, , english]) => <button key={direction} type="button" className="jr-stage-icon" aria-label={t(english, title)} onClick={() => adjust(direction)}><Icon size={19} aria-hidden="true" /></button>)}
+    {actionsAfterControls && action}
+    <button type="button" aria-label={t("Reset view", "সামনে থেকে দেখুন")} onClick={() => { setMotion(false); scene.current?.setMotion(false); scene.current?.reset(); setAngle(0); setZoom(1); }}><Focus size={19} aria-hidden="true" /></button>
+    {active && <button type="button" aria-pressed={motion && canAnimate && mode === "3d"} aria-disabled={!canAnimate || mode !== "3d"} aria-label={t("Automatic rotation", "স্বয়ংক্রিয় ঘোরানো")} onClick={() => { if (canAnimate && mode === "3d") setMotion(value => !value); }}>{motion && canAnimate && mode === "3d" ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>}
+    <ReadAloudButton compact className="jr-stage-speech" text={t(source.description.en, source.description.bn)} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} />
+  </>;
+
   return <figure className="jr-today-stage" lang={t("en", "bn")}>
     <div className="jr-stage-image" data-renderer={active ? mode : "2d"} tabIndex={0} role="group" aria-roledescription={t("Interactive illustration", "ইন্টার‌্যাক্টিভ চিত্র")}
       aria-label={t(`Week ${number.format(week)} educational illustration, not a clinically reviewed model and not your baby. Use left and right arrows to rotate or up and down to zoom.`, `সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা; চিকিৎসক-পর্যালোচিত মডেল নয়, আপনার শিশুও নয়। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`)}
@@ -145,12 +155,9 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
       <p>{t(source.description.en, source.description.bn)}</p>
       <div className="jr-stage-controls">
         {!actionsAfterControls && action}
-        {controls.map(([direction, Icon, title, , english]) => <button key={direction} type="button" className="jr-stage-icon" aria-label={t(english, title)} onClick={() => adjust(direction)}><Icon size={19} aria-hidden="true" /></button>)}
-        {actionsAfterControls && action}
-        <button type="button" aria-label={t("Reset view", "সামনে থেকে দেখুন")} onClick={() => { setMotion(false); scene.current?.setMotion(false); scene.current?.reset(); setAngle(0); setZoom(1); }}><Focus size={19} aria-hidden="true" /></button>
-        {active && <button type="button" aria-pressed={motion && canAnimate && mode === "3d"} aria-disabled={!canAnimate || mode !== "3d"} aria-label={t("Automatic rotation", "স্বয়ংক্রিয় ঘোরানো")} onClick={() => { if (canAnimate && mode === "3d") setMotion(value => !value); }}>{motion && canAnimate && mode === "3d" ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>}
-        <ReadAloudButton compact className="jr-stage-speech" text={t(source.description.en, source.description.bn)} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} />
+        {!compact && viewControls}
       </div>
+      {compact && <details className="jr-stage-more"><summary>{t("Turn, zoom or listen", "ঘোরান, বড় করুন বা শুনুন")}</summary><div className="jr-stage-controls">{viewControls}</div></details>}
       <p className="text-sm">{t("Educational illustration only — not your baby, not a scan, and not a clinically reviewed model. Size and proportions are artistic, not measured.", "শুধু শিক্ষামূলক নমুনা ছবি — আপনার শিশু নয়, স্ক্যান নয়, চিকিৎসক-পর্যালোচিত মডেলও নয়। আকার ও অনুপাত শিল্পভিত্তিক, মাপা নয়।")}</p>
     </figcaption>
   </figure>;

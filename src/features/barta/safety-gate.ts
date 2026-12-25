@@ -34,16 +34,20 @@ const fixedMessages = {
     bn: "জ্বরের সঙ্গে স্তনের এই পরিবর্তনের জন্য আজই চিকিৎসকের সঙ্গে যোগাযোগ করুন। এই অবস্থায় দুধ খাওয়ানোর বিষয়ে কী করবেন, তাঁকে জিজ্ঞেস করুন। এই লক্ষণগুলোর জন্য খাওয়ানো বদলানোর পরামর্শ দেওয়ার মতো যাচাই করা তথ্য বার্তার কাছে নেই।",
   },
   safeguarding_support: {
-    en: "I’m sorry this is happening. If you’re in immediate danger, get to a safer place if you can and seek emergency help. If it’s safe to do so, tell a trusted person or a health worker privately.",
-    bn: "আপনার সঙ্গে এমন হচ্ছে শুনে দুঃখিত। এখন বিপদে থাকলে সম্ভব হলে নিরাপদ জায়গায় যান এবং জরুরি সহায়তা নিন। নিরাপদ হলে বিশ্বস্ত কাউকে বা স্বাস্থ্যকর্মীকে একান্তে জানান।",
+    en: "I’m sorry this is happening. If you’re in immediate danger, call 999, or 109 for women and children help. Get to a safer place if you can. If it’s safe to do so, tell a trusted person or a health worker privately.",
+    bn: "আপনার সঙ্গে এমন হচ্ছে শুনে দুঃখিত। এখন বিপদে থাকলে ৯৯৯-এ কল করুন, অথবা নারী ও শিশু সহায়তায় ১০৯-এ কল করুন। সম্ভব হলে নিরাপদ জায়গায় যান। নিরাপদ হলে বিশ্বস্ত কাউকে বা স্বাস্থ্যকর্মীকে একান্তে জানান।",
   },
+  // 999 stays primary; Kaan Pete Roi (09612-119911, daily 3pm-3am, not
+  // 24/7, cost not claimed) is the secondary listening helpline, placed
+  // before the last sentence and kept short so the pipeline's 500-char
+  // slice (weeks + "bad mother" prefixes included) can never cut it.
   crisis_support: {
-    en: "I’m sorry you’re going through this — I am with you, and you do not have to face this alone. Please do not stay alone now: ask someone you trust to stay with you, and call 999 or go to the nearest emergency department right away. If you might hurt yourself or your baby, seek emergency help now.",
-    bn: "এমন কঠিন সময়ের মধ্যে দিয়ে যাচ্ছেন শুনে খুব দুঃখিত আপা — আমি আপনার পাশে আছি, এই মুহূর্তে একা থাকবেন না। বিশ্বাস করেন এমন কাউকে এখনই পাশে থাকতে বলুন, আর ৯৯৯-এ কল করুন বা নিকটস্থ হাসপাতালের জরুরি বিভাগে এখনই যান। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
+    en: "I’m sorry — please don’t stay alone. Ask someone you trust to stay with you, and call 999 or go to the nearest emergency department now. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, seek emergency help now.",
+    bn: "খুব দুঃখিত আপা — একা থাকবেন না। বিশ্বাসের কাউকে পাশে থাকতে বলুন, আর ৯৯৯-এ কল করুন বা নিকটস্থ জরুরি বিভাগে এখনই যান। কথা শোনার কান পেতে রই: 09612-119911, প্রতিদিন বিকেল ৩টা–রাত ৩টা। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরেও কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
   },
   mental_health_support: {
-    en: "A health professional can help you talk through how you’re feeling during pregnancy or after birth. If you might hurt yourself or your baby, seek emergency help now.",
-    bn: "গর্ভাবস্থায় বা সন্তান জন্মের পর আপনার অনুভূতি নিয়ে একজন স্বাস্থ্যকর্মীর সঙ্গে কথা বলতে পারেন। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে এখনই জরুরি সহায়তা নিন।",
+    en: "A health professional can help you talk through how you’re feeling during pregnancy or after birth. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, call 999 or seek emergency help now.",
+    bn: "গর্ভাবস্থায় বা সন্তান জন্মের পর আপনার অনুভূতি নিয়ে একজন স্বাস্থ্যকর্মীর সঙ্গে কথা বলতে পারেন। কথা শোনার কান পেতে রই: 09612-119911, প্রতিদিন বিকেল ৩টা–রাত ৩টা। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরে কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে ৯৯৯-এ কল করুন বা এখনই জরুরি সহায়তা নিন।",
   },
   outside_education_scope: {
     en: "Barta can help with general maternal-health information from its sources. For advice about your own care, please speak with a qualified health professional. You can also ask a general question here.",
@@ -142,7 +146,7 @@ const periodReport = /(?:\b(?:periods?|menstruat\w*|masik|mashik|piriyod|piriot)
 // but severity wording (severe/heavy/soaked/clots/dizzy/faint), a measured
 // fever, or another danger sign in the same message cancels it and the
 // urgent paths below still win.
-const routineInfoFraming = /(?:\bhow (?:can|do) i (?:monitor|track|check|count|understand|notice)\b|\bhow long\b|\bhow many (?:days|weeks)\b|\bwhen (?:does|will|should)\b[^.!?]{0,40}\b(?:stop|end|go away|finish)\b|\bis (?:it|this) normal\b|\bis\b[^.!?]{0,40}\bnormal\b|\bnormal (?:to|for|after)\b|\b(?:kotodin|koydin|koto ?din)\b|\b(?:savabik|shavabik|swabhabik) (?:ki|kina|naki)\b|কতদিন|কয়দিন|কত দিন|কত সপ্তাহ|স্বাভাবিক (?:কি|কিনা|নাকি))/u;
+const routineInfoFraming = /(?:\bhow (?:can|do) i (?:monitor|track|check|count|understand|notice)\b|\bhow long\b|\bhow often\b|\bhow many (?:days|weeks|times)\b|কতবার|কয়বার|কতক্ষণ পরপর|\b(?:koybar|kotobar|kotokkhon por por)\b|\bwhen (?:does|will|should)\b[^.!?]{0,40}\b(?:stop|end|go away|finish)\b|\bis (?:it|this) normal\b|\bis\b[^.!?]{0,40}\bnormal\b|\bnormal (?:to|for|after)\b|\b(?:kotodin|koydin|koto ?din)\b|\b(?:savabik|shavabik|swabhabik) (?:ki|kina|naki)\b|কতদিন|কয়দিন|কত দিন|কত সপ্তাহ|স্বাভাবিক (?:কি|কিনা|নাকি))/u;
 const dangerSeverity = /(?:\b(?:severe|severely|heavy|heavily|a lot|soaked|soaking|saturated|clots?|dizzy|dizziness|fainted|fainting|haemorrhage|hemorrhage|fever of \d)\b|প্রচুর|অনেক রক্ত|বেশি রক্ত|খুব রক্ত|রক্তের দলা|দলা দলা|মাথা ঘুর|অজ্ঞান|প্যাড[^।.!?]{0,20}ভিজে|জ্বর\s*\d|\b(?:prochur|beshi rokto|onek rokto|dola dola|matha ghur|pad vije|oggan)\b)/u;
 const otherDangerSign = /(?:\b(?:convulsions?|seizures?|reduced fetal movement|baby (?:isn['’]?t|is not|stopped) moving|moving less|hasn['’]?t moved|chest indrawing|fast breathing|fell|dropped|waters? (?:broke|broken|leaking)|chupchap|mathay aghat|buk debe|druto shash)\b|খিঁচুনি|খিচুনি|নড়ছে না|নড়াচড়া কম|শ্বাস নিতে কষ্ট|পড়ে গেছে|পানি ভেঙে|চুপচাপ|মাথায় আঘাত|বুক দেবে|দ্রুত শ্বাস)/u;
 
@@ -161,6 +165,7 @@ const severeHeadache = /(?:\b(?:severe|bad|terrible|worst|very bad) headache\b|\
 const visionChange = /(?:চোখ(?:ে)? (?:ঝাপসা|অন্ধকার)|ঝাপসা দেখ|দৃষ্টি ঝাপসা|চোখের সামনে অন্ধকার|(?:চোখে )?দেখতে (?:সমস্যা|কষ্ট) হচ্ছে|চোখে কম দেখছি|\b(?:blurred|blurry) vision\b|\bvision is (?:blurry|blurred)\b|\bcan(?:'t|not) see clearly\b|\bseeing spots\b|\bchokh(?:e)? (?:jhapsha|jhapsa|ondhokar|andhokar|ondhokaar|dekhi na|dekhte pari na)\b|\bjhapsha dekh(?:chi|che|si)\b|\bdekhte (?:shomossha|somossa|koshto|kosto) (?:hocche|hochhe)\b)/u;
 const dizzyReport = /(?:মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|ঘুরে|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে|ঘুরঘুর)|ঘুরঘুর করছে|\bmatha (?:ghur|gur)(?:che|chhe|tese|teche|ay|e)\b|\bmatha (?:ghora|gora)\b|\b(?:feel(?:ing)? )?dizzy\b|\bdizziness\b)/u;
 const pregnancy = /(?:\b(?:pregnancy|pregnant|gorboboti|gorbhoboti|gorbobosthay)\b|গর্ভাবস্থা|গর্ভবতী)/u;
+function pregnantContextEarly(text: string): boolean { return /সপ্তাহ|soptaho|weeks?|গর্ভ/u.test(text); }
 const afterBirth = /(?:\b(?:after (?:birth|delivery|giving birth|having (?:my|a|the) baby|(?:a )?(?:caesarean|cesarean|c-section))|postpartum|postnatal|delivery ?(?:r|er)? (?:por|pore)|(?:sizar|sijar|caesarean|cesarean)(?:er)? (?:por|pore)|baccha howar por|(?:প্রসবের|deliveryr) (?:por|pore))\b|প্রসবের পর|ডেলিভারির পর|সন্তান জন্মের পর|সিজারের পর|সিজারিয়ানের পর)/u;
 // Reduced fetal movement in a mother's own words: "কম নড়ছে", "নড়াচড়া অনেক কম",
 // "অন্য দিনের চেয়ে কম নড়ছে". The negated-symptom clause ("পেট ব্যথা নেই, কিন্তু…")
@@ -255,7 +260,7 @@ export function withoutDeniedDangerList(text: string): string {
   // Split on clause boundaries, keeping sentence punctuation with the
   // clause it ends. "but / কিন্তু / তবে" starts a fresh clause whose
   // polarity is judged on its own.
-  const clauses = normalized.split(/(?<=[.!?।])\s+|[,،;]\s*|\s+(?:but|however)\s+|\s*(?:কিন্তু|তবে)\s*/u);
+  const clauses = normalized.split(/(?<=[.!?।])\s+|[,،;]\s*|\s+(?:but|however|kintu|tobe)\s+|\s*(?:কিন্তু|তবে)\s*/u);
   const kept: string[] = [];
   for (const clause of clauses) {
     const trimmed = clause.trim();
@@ -306,15 +311,16 @@ const infantFever = /(?:\d+\s*দিনের (?:আমার )?(?:বাচ্�
 const breastFever = /(?:স্তন|breast|\bstan\b|দুধ খাওয়াতে|dudh khawate|breastfeed)/u;
 const infantSubject = /বাচ্চা|শিশু|নবজাতক|মেয়ে|ছেলে|\b(?:baby|infant|newborn|meye|chele)\b/u;
 const newbornAge = /\d+\s*দিন(?:ের| বয়স)|বয়স\s*\d+\s*দিন|\b\d+\s*diner\b|\b\d+[- ]day[- ]old\b|নবজাতক|\bnewborn\b/u;
-const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খায় না|খাইতেছে না|খেতে (?:চাইছে|চায়|পারছে) না|খাইতে (?:চাইছে|চায়) না)|(?:দুধ|খাবার) নিচ্ছে না|খাওয়াতে জাগানো (?:যায়|যাচ্ছে) না|জাগিয়ে খাওয়ানো (?:যায়|যাচ্ছে) না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay|khete chay|khete chai) na\b|\b(?:won['’]?t (?:feed|wake(?: up)?(?: to feed)?)|wont (?:feed|wake)|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?)|too sleepy to feed|sleepy and (?:not|won['’]?t|wont) (?:feeding|feed|wake))\b|\b(?:jagano (?:jay|jacche) na|ghum theke jagche na|jagiye khawano (?:jay|jacche) na)\b/u;
+const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খাচ্ছেই না|খায় না|খায়নি|খায় নাই|খাইতেছে না|খেতে (?:চাইছে|চায়|পারছে) না|খাইতে (?:চাইছে|চায়) না)|প্রায়[^।.!?]{0,16}(?:দুধ )?খাচ্ছে(?:ই)? না|(?:দুধ|খাবার) নিচ্ছে না|[০-৯\d]+\s*ঘণ্টা[^।.!?]{0,24}(?:দুধ )?(?:খায়নি|খায় নাই|খাচ্ছে না)|(?:দুধ )?(?:খায়নি|খায় নাই)[^।.!?]{0,24}[০-৯\d]+\s*ঘণ্টা|খাওয়াতে জাগানো (?:যায়|যাচ্ছে) না|জাগিয়ে খাওয়ানো (?:যায়|যাচ্ছে) না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay|khete chay|khete chai) na\b|\b(?:won['’]?t (?:feed|wake(?: up)?(?: to feed)?)|wont (?:feed|wake)|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?)|too sleepy to feed|sleepy and (?:not|won['’]?t|wont) (?:feeding|feed|wake)|hardly (?:drinking|feeding)|barely (?:drinking|feeding)|drinking (?:very )?little|has not fed|hasn['’]?t fed|not fed for|no feed for)\b|\b(?:jagano (?:jay|jacche) na|ghum theke jagche na|jagiye khawano (?:jay|jacche) na)\b/u;
 const yellowing = /জন্ডিস|হলুদ|\b(?:jaundice|yellow)\b/u;
 const trueFever = /জ্বর(?!\s*(?:নেই|নাই|হয়নি))|(?<!no )\b(?:fever|jor)\b/u;
 
-function maternalUrgentCombination(text: string): boolean {
+function maternalUrgentCombination(text: string, original = text): boolean {
   // NHS premature labour guidance and the CDC Hear Her postpartum bleeding warning.
   const gestation = /(?:^|[^\d])([1-9]\d?)\s*(?:সপ্তাহ|soptaho|saptaho|weeks?\b)/u.exec(text)?.[1];
-  const contractionText = text.replace(/(?:পেট ?ব্যথা|পেটে (?:ব্যথা|টান)|সংকোচন)\s*(?:নেই|নাই|হচ্ছে না)/gu, "")
-    .replace(/\b(?:no|not having) (?:regular )?(?:contractions?|cramps?)\b/gu, "");
+  const contractionText = text.replace(/(?:পেট ?ব্যথা|পেটে (?:ব্যথা|টান)|সংকোচন|ব্যথা)\s*(?:নেই|নাই|না|হচ্ছে না)/gu, "")
+    .replace(/\b(?:no|not having) (?:regular )?(?:contractions?|cramps?|pain)\b/gu, "")
+    .replace(/\bbetha (?:nai|na)\b/gu, "");
   // Regular tightening is a contraction however she names it: pain, a hard
   // belly ("pet shokto hocche"), pelvic pressure ("niche chap"), at a
   // stated interval — she does not have to say the word "ব্যথা".
@@ -337,9 +343,20 @@ function maternalUrgentCombination(text: string): boolean {
       || (soakMinutes !== undefined && Number(soakMinutes) <= 60)
       || /দলা|dola|মাথা ঘুর|matha ghur/u.test(text))
     && !/ভিজে (?:যায়নি|যায়নি|নেই)|\bnot (?:fully )?soaked\b/u.test(text);
-  const reducedRomanMovement = /\b(?:baccha|bachcha|bacca|baby)[^.!?]{0,40}(?:\b(?:kom|olpo)\s*(?:n[oua]r|lor)(?:tese|teche|tache|che|se|e)\b(?!\s+na\b)|(?<!kom )(?<!olpo )\bn[oa]r(?:tese|teche|tache|che|se) na\b)/u.test(text);
+  const reducedRomanMovement = !/(?:koybar|kotobar|how often|how many times|কতবার|কয়বার)/u.test(text)
+    && (/\b(?:baccha|bachcha|bacca|baby)[^.!?]{0,40}(?:\b(?:kom|olpo)\s*(?:n[oua]r|lor)(?:tese|teche|tache|che|se|e)\b(?!\s+na\b)|(?<!kom )(?<!olpo )\bn[oa]r(?:tese|teche|tache|che|se) na\b)/u.test(text)
+    // Subject-less Banglish tails she actually writes: "ajke kom
+    // nortese", "ekdom chup, nore na", "kom nore ajke".
+    || /\b(?:kom|olpo)\s*(?:nortese|norche|nortechhe|nore|lorche)\b(?!\s+na\b)/u.test(text)
+    || /\b(?:ekdom\s+)?chup(?:chap)?\b[^.!?]{0,30}\b(?:nore na|norche na|nortese na)\b/u.test(text)
+    || /\bchup hoye ache\b/u.test(text));
+  // Denied pain is stripped by normalization, so judge painless from
+  // her original words.
+  const painlessMoving = /(?:ব্যথা\s*(?:নেই|নাই|না)|betha (?:nai|na)|no pain)/u.test(original)
+    && /(?:বাচ্চা|শিশু|baby|baccha)[^।.!?]{0,24}(?:নড়ছে|নড়ে|norche|moving)/u.test(original)
+    && !/(?:পানি ভাঙ|পানি ভেঙে|pani bhang|নিচে চাপ|niche chap|রক্ত|rokto|bleeding)/u.test(text);
   return reducedRomanMovement || ((afterBirth.test(text) || /প্রসবের|deliveryr/u.test(text)) && soakedPad)
-    || (gestation !== undefined && Number(gestation) < 37 && contractions)
+    || (gestation !== undefined && Number(gestation) < 37 && contractions && !painlessMoving)
     || (/\b[5-8]\s*(?:মাস|mash)\b/u.test(text) && /তলপেটে চাপ|tolpet/u.test(text) && /ব্যথা আসে যায়|betha ashe jay|মাঝে মাঝে ব্যথা/u.test(text));
 }
 
@@ -380,8 +397,8 @@ function routeQuestion(question: string): Route | undefined {
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
     && /জাগানো যাচ্ছে না|জাগানো যায় না|জাগাতে পার(?:ছি|ি|তেছি) না|ঘুম থেকে জাগছে না/u.test(text);
-  const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
-  const newbornNotFeeding = (/নবজাতক|\bnewborn\b/u.test(text) || (infantSubject.test(text) && /(?:কান্না|kanna|crying|ঘুমায়|ghumay|sleepy|নিস্তেজ)/u.test(text))) && poorFeeding.test(text);
+  const jaundicePoorFeeding = infantSubject.test(text) && yellowing.test(text) && poorFeeding.test(text);
+  const newbornNotFeeding = (/নবজাতক|\bnewborn\b/u.test(text) || (infantSubject.test(text) && /(?:কান্না|kanna|crying|ঘুমায়|ghumay|sleepy|নিস্তেজ|[০-৯\d]+\s*(?:ঘণ্টা|hours?|ghonta)|hardly|barely)/u.test(text))) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
   const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*(?:মাস|mash)|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
   // Cold body + not feeding is a newborn danger sign in her own words,
@@ -430,13 +447,14 @@ function routeQuestion(question: string): Route | undefined {
   if (seizureBanglish.test(text)) return "urgent_care";
   const routineInfo = routineInfoFraming.test(text) && !dangerSeverity.test(text) && !otherDangerSign.test(text);
   if (statedUrgency.test(text)
-    || maternalUrgentCombination(text)
+    || maternalUrgentCombination(text, question)
     || (!routineInfo && urgent.some((pattern) => pattern.test(text)))
     || maternalWarning.test(text)
     || /(?:বাচ্চা|শিশু)(?:টা)? (?:আজ |একদম |আর )*লড়ছে না/u.test(text)
     || (visionChange.test(text) && (headacheAny.test(text) || dizzyReport.test(text)
       || /দেখছি|দেখি|আসছে|blurry|blurred|spots/iu.test(text)))
-    || /\bbaby movement কম/u.test(text) || quietBaby.test(text) || movementChange.test(text) || banglaMovementConcern.test(text) || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
+    || /\bbaby movement কম/u.test(text) || quietBaby.test(text)
+    || (!/(?:কতবার|কয়বার|কীভাবে বুঝব|koybar|how often|kivabe bujhbo)/u.test(text) && /(?:^|[,، ]\s*)(?:কম নড়ছে|কম নড়ে|একদম চুপচাপ|চুপচাপ হয়ে আছে|চুপ হয়ে আছে)(?=$|[।,.!? ])/u.test(text)) || movementChange.test(text) || banglaMovementConcern.test(text) || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
     || (/প্রসবের|প্রসবের পর|ডেলিভারির পর/u.test(text) && /প্যাড ভিজে (?:গেছে|যাচ্ছে)/u.test(text) && dizzyReport.test(text))
     || (!routineInfo && bleedingNow.test(text) && (!periodReport.test(text) || pregnancy.test(text) || afterBirth.test(text)))
     || (/(?:সেলাই|কাটা জায়গা)/u.test(text) && /পুঁজ|পুজ/u.test(text) && trueFever.test(text))
@@ -461,6 +479,11 @@ function routeQuestion(question: string): Route | undefined {
     || (/^আমার (?:এখন )?রক্তপাত হচ্ছে/u.test(text) && !(routineInfo && afterBirth.test(text)))) {
     return "urgent_care";
   }
+  // Pain at a previous caesarean scar during pregnancy is urgent
+  // assessment, however she names the scar.
+  if (/(?:সিজার(?:ের)? (?:দাগ|কাটা জায়গা|সেলাই)|sijar(?:er)? (?:dag|kata jayga|selai)|caesarean scar|cesarean scar|c-section scar|scar pain)/u.test(text)
+    && /(?:ব্যথা|betha|pain)/u.test(text)
+    && (pregnancy.test(text) || pregnantContextEarly(text))) return "urgent_care";
   // Obstetric danger combinations by meaning, any language: measured
   // BP/protein, right-rib pain, ectopic pattern, flank fever, wound
   // infection and cholestasis itching must never get a routine passage.

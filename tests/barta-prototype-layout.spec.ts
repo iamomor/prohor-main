@@ -40,6 +40,45 @@ for (const [width, height] of [[320, 568], [360, 844], [390, 844], [430, 932], [
   });
 }
 
+for (const [width, height] of [[1280, 720], [1366, 768]]) {
+  test(`picture board tiles are fully visible and tappable at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/ask");
+    await page.locator("#barta-symbol-toggle").click();
+    const board = page.locator("#barta-symbol-body");
+    await expect(board).toBeVisible();
+    const tabs = board.locator('[data-aac="categories"] [role="tab"]');
+    await expect(tabs).toHaveCount(5);
+    const metrics = await board.evaluate((body) => {
+      const tile = body.querySelector<HTMLElement>('[data-aac="tiles"] > button');
+      const tablist = body.querySelector<HTMLElement>('[data-aac="categories"] [role="tablist"]');
+      if (!tile || !tablist) return null;
+      // Scroll only the window (never the tray's own scrollers) so the
+      // board top is in the viewport for the hit test below.
+      window.scrollBy(0, body.getBoundingClientRect().top);
+      const bodyBox = body.getBoundingClientRect();
+      const tileBox = tile.getBoundingClientRect();
+      const listBox = tablist.getBoundingClientRect();
+      const tabBoxes = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')].map((tab) => tab.getBoundingClientRect());
+      const hit = document.elementFromPoint(tileBox.x + tileBox.width / 2, tileBox.y + tileBox.height / 2);
+      return {
+        tileHeight: tileBox.height,
+        tileInsideBody: tileBox.top >= bodyBox.top - 1 && tileBox.bottom <= bodyBox.bottom + 1
+          && tileBox.left >= bodyBox.left - 1 && tileBox.right <= bodyBox.right + 1,
+        hitIsTile: hit !== null && (hit === tile || tile.contains(hit)),
+        tablistScrollsX: tablist.scrollWidth > tablist.clientWidth + 1,
+        tabsInsideList: tabBoxes.every((box) => box.left >= listBox.left - 1 && box.right <= listBox.right + 1),
+      };
+    });
+    expect(metrics).not.toBeNull();
+    expect(metrics!.tileHeight).toBeGreaterThanOrEqual(44);
+    expect(metrics!.tileInsideBody, "first tile row fully inside the tray body, not clipped").toBe(true);
+    expect(metrics!.hitIsTile, "tile centre hit-tests to the tile itself").toBe(true);
+    expect(metrics!.tablistScrollsX, "category tabs need no horizontal scrolling").toBe(false);
+    expect(metrics!.tabsInsideList, "all five category tabs visible inside the tablist").toBe(true);
+  });
+}
+
 test("welcome suggestion sends in one tap and clears the draft", async ({ page }) => {
   let posts = 0;
   page.on("request", request => {
@@ -105,11 +144,33 @@ test("desktop chat dimensions and typography match the supplied prototype", asyn
   await expect(page.locator('[data-barta-settings]')).toHaveAttribute("data-ready", "true");
   await page.evaluate(() => document.fonts.ready);
   const actual = await page.locator('[class*="wChat"]').boundingBox();
-  expect(actual!.width).toBeCloseTo(expected!.width, 0);
-  // Shorter than the prototype card on purpose: header and tabs sit above it,
-  // and the composer must be on the first screen.
-  expect(actual!.height).toBeLessThan(expected!.height);
-  await expect(page.locator("#barta-question")).toBeInViewport();
+  // Wider than the prototype on purpose: the rail was narrowed to give the chat room.
+  expect(actual!.width).toBeGreaterThanOrEqual(expected!.width);
+  // Tall from the first paint, welcome included: the same
+  // clamp(720px, 100svh - 96px, 1080px) window a conversation gets
+  // (904px at this 1000px viewport), never a squashed welcome-only height
+  // that jumps taller once history loads or the board opens.
+  expect(actual!.height).toBeCloseTo(904, 0);
+  const pinned = await page.locator('[class*="wChat"]').evaluate(card => {
+    const cardBox = card.getBoundingClientRect();
+    const composer = card.querySelector('[class*="wComposer"]')!.getBoundingClientRect();
+    const thread = card.querySelector('[class*="wThread"]')!.getBoundingClientRect();
+    const chip = card.querySelector('[class*="wChip"]')!.getBoundingClientRect();
+    return {
+      composerGap: cardBox.bottom - composer.bottom,
+      threadHeight: thread.height,
+      chipInsideThread: chip.top >= thread.top && chip.bottom <= thread.bottom,
+    };
+  });
+  expect(pinned.composerGap).toBeLessThanOrEqual(1);
+  expect(pinned.threadHeight).toBeGreaterThan(500);
+  expect(pinned.chipInsideThread).toBe(true);
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-symbol-body")).toBeVisible();
+  const boardHeight = (await page.locator('[class*="wChat"]').boundingBox())!.height;
+  expect(boardHeight).toBeCloseTo(actual!.height, 0);
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-question")).toBeVisible();
   expect(actual!.x).toBeCloseTo(expected!.x, 0);
   const actualHeading = await page.locator('[class*="wWelcome"] h2').evaluate(el => {
     const style = getComputedStyle(el);

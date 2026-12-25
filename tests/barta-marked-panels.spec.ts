@@ -23,20 +23,27 @@ test("marked composer matches prototype dimensions and guide stays inside its ra
   for (const [actualSelector, referenceSelector] of [["[class*=wField]", ".comp"], ["[class*=wComposer]", ".dock"]]) {
     const actual = await page.locator(actualSelector).boundingBox();
     const expected = await reference.locator(referenceSelector).boundingBox();
-    expect(Math.abs(actual!.width - expected!.width)).toBeLessThan(1);
+    // The chat is wider than the prototype on purpose: the rail was narrowed.
+    expect(actual!.width).toBeGreaterThanOrEqual(expected!.width);
     expect(Math.abs(actual!.height - expected!.height)).toBeLessThan(1);
   }
   const rail = page.locator("aside[class*=rail]");
-  const guide = rail.locator("div[class*=guide]").filter({ has: page.locator("[class*=audioFile]") });
+  const guide = rail.locator("details[class*=guide]").filter({ has: page.locator("[class*=audioFile]") });
+  await expect(guide).not.toHaveAttribute("open", "");
+  const guideToggle = guide.locator("summary").first();
+  await guideToggle.focus();
+  await guideToggle.press("Enter");
+  await expect(guide).toHaveAttribute("open", "");
   const railBox = await rail.boundingBox();
   const guideBox = await guide.boundingBox();
-  expect(guideBox!.width).toBeCloseTo(300, 0);
+  expect(guideBox!.width).toBeCloseTo(256, 0);
   expect(guideBox!.x + guideBox!.width).toBeLessThanOrEqual(railBox!.x + railBox!.width);
-  await expect(rail).toContainText("এখন: গর্ভাবস্থা · ২৪ সপ্তাহ");
-  const transcript = rail.locator("summary");
+  // One visible place to change the stage: the header pill on wide screens.
+  await expect(page.locator('a[href$="#context-wallet"]:visible').filter({ hasText: /বদলান|শেয়ার/ })).toHaveCount(1);
+  const transcript = guide.locator("details summary");
   await transcript.focus();
   await transcript.press("Enter");
-  await expect(rail.locator("details")).toHaveAttribute("open", "");
+  await expect(guide.locator("details")).toHaveAttribute("open", "");
   await page.locator("#barta-question").focus();
   const voiceHelp = page.locator("[class*=wMic] > div > div > button");
   await expect(voiceHelp).toHaveCSS("opacity", "1");

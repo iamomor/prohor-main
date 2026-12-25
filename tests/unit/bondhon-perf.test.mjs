@@ -18,7 +18,9 @@ test("no 1-second whole-page clock re-render; poll is 60s with unchanged guard",
 test("heavy panels lazy-load; stop-all button is prototype outline, short label", () => {
   const ws = read("src/features/bondhon/BondhonWorkspace.tsx");
   assert.match(ws, /dynamic\(\(\) => import\("\.\/CareRequestForm"\)/);
-  assert.match(ws, /dynamic\(\(\) => import\("\.\/NotificationPreferences"\)/);
+  // The notification switches live on the account page only; Bondhon links there.
+  assert.doesNotMatch(ws, /NotificationPreferences/);
+  assert.match(read("src/features/bondhon/BondhonHome.tsx"), /href="\/app\/account#notifications"/);
   const css = read("src/features/bondhon/bondhon.module.css");
   assert.match(css, /\.railStop :global\(\.pro-btn\) \{ background: var\(--pro-elevated\); border-color: var\(--pro-danger\); color: var\(--pro-danger\); min-height: 2\.875rem; padding: \.625rem 1\.25rem;/);
   const sharing = read("src/features/bondhon/SharingNow.tsx");

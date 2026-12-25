@@ -4,6 +4,7 @@ import { requireAccount } from "@/lib/auth/require-workspace";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/app/api/doctor-onboarding/logic";
 import { DoctorOnboarding } from "@/features/bondhon/DoctorOnboarding";
+import { FeedbackInbox } from "@/features/feedback/FeedbackInbox";
 import styles from "@/features/bondhon/bondhon.module.css";
 
 export const metadata: Metadata = { title: "অ্যাডমিন · Admin" };
@@ -62,6 +63,7 @@ export default async function AdminPage() {
         </div>
       </section>
       <DoctorOnboarding />
+      <FeedbackInbox />
     </div>
   );
 }

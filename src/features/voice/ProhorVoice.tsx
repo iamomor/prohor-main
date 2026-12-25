@@ -16,7 +16,7 @@ import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/f
 import { instantCommand, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
-import { clearVoiceHandoffUnlessFor, heardItself, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
+import { clearVoiceHandoffUnlessFor, heardItself, setVoiceHandoff, takeVoiceHandoff, VOICE_OPEN_EVENT, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
 import { answerTask, isNo, isYes, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
 import { aboutModule, aboutQuestion, aboutSummary, pickModule } from "./voice-about";
@@ -482,8 +482,17 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
       }
     };
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ settings?: unknown }>).detail;
+      setOpen(true);
+      if (detail?.settings === true) setShowSettings(true);
+    };
     window.addEventListener(VOICE_SAY_EVENT, onSay);
-    return () => window.removeEventListener(VOICE_SAY_EVENT, onSay);
+    window.addEventListener(VOICE_OPEN_EVENT, onOpen);
+    return () => {
+      window.removeEventListener(VOICE_SAY_EVENT, onSay);
+      window.removeEventListener(VOICE_OPEN_EVENT, onOpen);
+    };
   }, []);
 
   const go = useCallback((href: string, focus: "heading" | "draft" | "emergency") => {

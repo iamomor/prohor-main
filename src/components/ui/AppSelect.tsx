@@ -18,7 +18,7 @@ type AppSelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
  * - Persistent <label htmlFor> — not a placeholder.
  * - aria-describedby links hint and error to the select.
  * - aria-invalid set when error is present.
- * - Error span has role="alert" and an AlertCircle icon — not colour-only (WCAG 1.4.1).
+ * - Error span has role="status" and an AlertCircle icon — not colour-only (WCAG 1.4.1).
  * - Native <select> element: keyboard navigable, voice-controllable, switch-accessible.
  */
 export function AppSelect({
@@ -67,7 +67,7 @@ export function AppSelect({
       {error && (
         <span
           id={errorId}
-          role="alert"
+          role="status"
           className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-pro-danger"
         >
           <AlertCircle size={12} aria-hidden="true" className="shrink-0" />

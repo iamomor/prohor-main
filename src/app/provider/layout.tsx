@@ -15,6 +15,6 @@ export default async function ProviderLayout({ children }: { children: React.Rea
       : kinds.includes("chw")
         ? { en: "Community health worker", bn: "স্বাস্থ্যকর্মী" }
         : { en: "Care provider", bn: "সেবাদাতা" };
-  return <InitialLanguage><AuthShell nav="provider" userName={profile.display_name} roleLabel={roleLabel} multiRole={(profile.roles?.length ?? 1) > 1}>{children}</AuthShell></InitialLanguage>;
+  return <InitialLanguage><AuthShell nav="provider" userName={profile.display_name} userEmail={profile.email} roleLabel={roleLabel} multiRole={(profile.roles?.length ?? 1) > 1}>{children}</AuthShell></InitialLanguage>;
 
 }

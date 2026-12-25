@@ -14,6 +14,11 @@ import { digits, formatWhen } from "./bondhon-view";
 import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib/contracts/support-tasks";
 import { useNotificationStatus } from "./notification-truth";
 import { sharedJsonGet } from "./client";
+import { effectiveCareStage } from "@/features/auth/account/account-copy";
+import { accountJourney } from "@/features/jibonrekha/account-journey";
+import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
+import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
 
 type Words = { en: string; bn: string };
 const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
@@ -25,6 +30,23 @@ const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
 };
 const kindIcons: Record<(typeof supportTaskKinds)[number], LucideIcon> = {
   transport: Car, hospital_bag: ShoppingBag, appointment_logistics: CalendarDays, daily_help: House, review_plan_item: ClipboardList,
+};
+/** Stage-based quick starts: existing task kinds only. A preset only fills
+ * the ask form (kind + note); it never creates a task, and the note stays
+ * private until she ticks to show it, exactly like a typed note. */
+const stagePresets: Partial<Record<MotherhoodStage, { kind: (typeof supportTaskKinds)[number]; label: Words; note: Words }[]>> = {
+  birth_preparation: [
+    { kind: "hospital_bag", label: { en: "Get the hospital bag ready", bn: "হাসপাতালের ব্যাগ গুছিয়ে রাখা" }, note: { en: "Please help me get the hospital bag ready.", bn: "হাসপাতালের ব্যাগ গুছিয়ে রাখতে আমাকে সাহায্য করবেন।" } },
+    { kind: "transport", label: { en: "Arrange transport to hospital", bn: "হাসপাতালে যাওয়ার যাতায়াত ঠিক করা" }, note: { en: "Please help arrange transport to the hospital.", bn: "হাসপাতালে যাওয়ার যাতায়াত ঠিক করতে সাহায্য করবেন।" } },
+  ],
+  postpartum_recovery: [
+    { kind: "daily_help", label: { en: "Help at night so I can rest", bn: "রাতে সাহায্য, যাতে বিশ্রাম নিতে পারি" }, note: { en: "Please help at night so I can rest.", bn: "রাতে সাহায্য করবেন, যাতে আমি বিশ্রাম নিতে পারি।" } },
+    { kind: "daily_help", label: { en: "Help with meals", bn: "খাবারের ব্যবস্থায় সাহায্য" }, note: { en: "Please help with meals while I recover.", bn: "সেরে ওঠার সময় খাবারের ব্যবস্থায় সাহায্য করবেন।" } },
+  ],
+  early_motherhood: [
+    { kind: "appointment_logistics", label: { en: "Help with the vaccine visit", bn: "টিকার সাক্ষাতে সাহায্য" }, note: { en: "Please help with travel and waiting for the baby's vaccine visit.", bn: "শিশুর টিকার সাক্ষাতে যাতায়াত ও অপেক্ষায় সাহায্য করবেন।" } },
+    { kind: "appointment_logistics", label: { en: "Help with the baby's check-up visit", bn: "শিশুর চেকআপ সাক্ষাতে সাহায্য" }, note: { en: "Please help with travel and waiting for the baby's check-up visit.", bn: "শিশুর চেকআপ সাক্ষাতে যাতায়াত ও অপেক্ষায় সাহায্য করবেন।" } },
+  ],
 };
 const supporterStatusWords: Record<SupportTask["status"], Words> = {
   assigned: { en: "New for you · not seen yet", bn: "আপনার জন্য নতুন · এখনও দেখেননি" },
@@ -70,7 +92,26 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     try {
       const { ok, body: raw } = await sharedJsonGet("/auth/account");
       const body = (ok ? raw : null) as { connections?: unknown; account?: { details?: { careStage?: unknown } } } | null;
-      if (typeof body?.account?.details?.careStage === "string") setCareStage(body.account.details.careStage);
+      if (typeof body?.account?.details?.careStage === "string") {
+        const profileStage = body.account.details.careStage;
+        setCareStage(profileStage);
+        // A dated pregnancy record outranks a stale profile stage
+        // ("Planning a pregnancy" beside Week 27): same rule as Account.
+        if (role === "mother") {
+          try {
+            const family = await sharedJsonGet("/api/jibonrekha");
+            const records = (family.ok ? family.body : null) as { pregnancies?: { id: string; label: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[]; babies?: { pregnancy_id: string | null; birth_date: string | null }[] } | null;
+            if (records?.pregnancies && records.babies && seq === connectionsSeq.current) {
+              const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+              const current = currentAccountPregnancy(records.pregnancies, records.babies, today);
+              setCareStage(effectiveCareStage(profileStage, {
+                pregnant: Boolean(current && accountJourney(current, today)),
+                babyBorn: records.babies.some(baby => baby.birth_date && baby.birth_date <= today),
+              }));
+            }
+          } catch { /* profile stage stays; mismatch note is advisory only */ }
+        }
+      }
       if (seq !== connectionsSeq.current) return;
       const parsed = supporterConnectionSchema.array().safeParse(body?.connections);
       if (parsed.success) { setFetched(parsed.data); setConnectionsState("ready"); }
@@ -78,13 +119,17 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     } catch {
       if (seq === connectionsSeq.current) setConnectionsState("error");
     }
-  }, []);
+  }, [role]);
   useEffect(() => {
     if (given && role !== "mother") return; // mother still needs her care stage for the mismatch check
     const timer = window.setTimeout(() => void loadConnections(), 0);
     return () => { window.clearTimeout(timer); };
   }, [given, loadConnections, role]);
   const { t, language } = useLanguage();
+  // Mother-only stage presets; supporters never fetch her records, and a
+  // suppressed (after-loss / baby-in-hospital) stage shows no presets.
+  const motherhood = useMotherhoodStage(role === "mother");
+  const presets = motherhood?.stage ? stagePresets[motherhood.stage] ?? [] : [];
   const notifyStatus = useNotificationStatus();
   const id = useId();
   const [tasks, setTasks] = useState<SupportTask[] | null>(null);
@@ -117,7 +162,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   // fold left it off-screen. Bring it to her and move focus to it.
   useEffect(() => {
     if (!confirmCancel && !confirmDelete) return;
-    confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    confirmRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     confirmRef.current?.focus({ preventScroll: true });
   }, [confirmCancel, confirmDelete]);
   const [moving, setMoving] = useState<Record<string, string>>({});
@@ -260,7 +305,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     inFlightRef.current.delete(lockKey);
     setInFlight(new Set(inFlightRef.current));
     void load(); // background reconcile
-    window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
+    window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
     return saved;
   }
 
@@ -383,6 +428,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
             {supportTaskKinds.map(k => { const Icon = kindIcons[k]; return <label key={k} className={styles.optRow}>
               <input type="radio" name={`${id}-kind`} checked={kind === k} onChange={() => setKind(k)} />
               <span className={styles.optIcon} aria-hidden="true"><Icon size={20} /></span><span>{t(kindWords[k])}</span></label>; })}</fieldset>
+          {!editing && presets.length > 0 && <fieldset className={styles.choices} disabled={busy}><legend className={styles.legend}>{t({ en: "Quick starts", bn: "সহজে শুরু করুন" })}</legend>
+            <div className={styles.pillRow}>{presets.map(preset => <label key={preset.label.en} className={styles.pill}><input type="radio" name={`${id}-preset`} checked={kind === preset.kind && note === t(preset.note)} onChange={() => { setKind(preset.kind); setNote(t(preset.note)); }} />{t(preset.label)}</label>)}</div></fieldset>}
           <label className={styles.field}><span>{t({ en: "Note (optional)", bn: "নোট (ঐচ্ছিক)" })}</span>
             <textarea className="pro-input min-h-20" disabled={busy} maxLength={300} value={note}
               onPaste={e => { if (note.length + e.clipboardData.getData("text").length > 300) setCutNote(t({ en: "That note was longer than 300 characters, so the end was not added.", bn: "নোটটি ৩০০ অক্ষরের বেশি ছিল, তাই শেষের অংশ যোগ হয়নি।" })); }}

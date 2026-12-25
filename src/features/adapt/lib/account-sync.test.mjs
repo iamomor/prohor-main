@@ -167,3 +167,25 @@ test("a failed refresh keeps the last-known account and diff", async () => {
   assert.deepEqual(after.account, before.account);
   assert.deepEqual(after.patch, before.patch);
 });
+
+test("one transient signed-out answer does not restore backup or flip language mid-flow", async () => {
+  const h = harness(); // guest language bn; account b language en
+  h.signIn("b"); await h.controller.refresh();
+  h.controller.useAccount();
+  assert.equal(h.device().access.language, "en");
+  // She switches to Bangla mid-flow.
+  h.deps.writeDevice({ ...h.device(), access: { ...h.device().access, language: "bn" } });
+  h.controller.deviceChanged();
+  // Focus refresh: first identity probe says signed out (token race),
+  // second confirms she is still signed in. No restore, no flip.
+  let probes = 0;
+  const realIdentity = h.deps.identity;
+  h.deps.identity = async signal => (++probes === 1 ? null : realIdentity(signal));
+  await h.controller.refresh();
+  assert.equal(h.device().access.language, "bn", "transient identity loss keeps her language");
+  assert.equal(h.session().userId, "b", "session survives the transient answer");
+  // A confirmed sign-out (both probes null) still restores guest choices.
+  h.deps.identity = async () => null;
+  await h.controller.refresh();
+  assert.equal(h.session(), null);
+});

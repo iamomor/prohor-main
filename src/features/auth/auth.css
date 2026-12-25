@@ -1155,22 +1155,81 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 @media (max-width: 40rem) { .account-chip { padding: 0.2rem 0.6rem 0.2rem 0.25rem; } .account-chip-arrow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .account-chip { transition: none; } }
 
-/* Sidebar profile card: avatar + name + where it goes. */
-.side-account {
-  flex: none;
-  display: flex; align-items: center; gap: 0.75rem; min-height: 3.75rem; padding: 0.6rem 0.75rem;
-  border: 1.5px solid var(--pro-control-border); border-radius: var(--pro-radius-card); background: var(--pro-elevated);
-  color: var(--pro-text); text-decoration: none; box-shadow: var(--pro-shadow-1);
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+/* Sidebar bottom card (reference design): one simple card pinned in the
+   footer, the same for every role/module — avatar + name + email
+   (role label fallback) with the sign-out icon on the right, a divider,
+   then the Send feedback row (feedback.css) inside the same card. */
+.side-user-card, .side-user-card * { box-sizing: border-box; }
+.side-user-card {
+  /* One card, two rows, nothing between them: grid with zero gap and
+     zero padding so the profile row and the Send feedback row share
+     this single border/background (feedback.css styles the row). */
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--pro-border) 45%, transparent);
+  border-radius: 0.75rem;
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  box-shadow: 0 1px 2px rgb(var(--pro-shadow-rgb) / 0.05);
 }
-.side-account:hover, .side-account[aria-current="page"] { border-color: var(--pro-primary); background: var(--pro-surface); }
-.side-account:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
-.side-account-avatar { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--pro-primary); color: var(--pro-on-primary); font-weight: 650; }
-.side-account-text { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
-.side-account-name { overflow-wrap: anywhere; font-weight: 650; }
-.side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); overflow-wrap: anywhere; line-height: 1.35; }
-.side-account-arrow { flex: none; color: var(--pro-muted); }
-@media (prefers-reduced-motion: reduce) { .side-account { transition: none; } }
+/* Large-controls mode adds an 8px gap + wrap to any container with a
+   direct button child (prohor-tokens.css :has rule); the card must
+   stay one piece, so win that back here. The feedback row itself
+   still grows to the large target height. */
+html[data-large-controls="true"] .side-user-card {
+  gap: 0;
+  flex-wrap: nowrap;
+}
+.side-user-card-row {
+  display: flex; align-items: center; gap: 0.25rem;
+  margin: 0;
+  padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+}
+.side-user-card-main {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: 0.625rem;
+  min-height: 2.75rem; padding-block: 0.25rem;
+  border-radius: 0.5rem; color: inherit; text-decoration: none;
+}
+.side-user-card-main:hover .side-user-card-name,
+.side-user-card-main[aria-current="page"] .side-user-card-name { color: var(--pro-primary); }
+.side-user-card-main:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
+.side-user-card-avatar {
+  display: grid; place-items: center; flex: none;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--pro-border) 55%, transparent);
+  background: color-mix(in srgb, var(--pro-surface) 45%, var(--pro-elevated));
+  color: var(--pro-muted);
+}
+.side-user-card-text { display: grid; min-width: 0; flex: 1; line-height: 1.3; }
+.side-user-card-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.875rem; font-weight: 650;
+}
+.side-user-card-sub {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.75rem; color: var(--pro-muted);
+}
+.side-user-card-signout {
+  display: grid; place-items: center; flex: none;
+  width: 2.75rem; height: 2.75rem; margin-inline-end: -0.25rem;
+  border: 0; border-radius: 0.5rem; background: transparent;
+  color: var(--pro-muted); cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.side-user-card-signout:hover { background: var(--pro-surface); color: var(--pro-text); }
+.side-user-card-signout:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: -3px; }
+.side-user-card-signout:disabled { opacity: 0.6; cursor: wait; }
+@media (prefers-reduced-motion: reduce) { .side-user-card-signout { transition: none; } }
+/* 200% text: name/email wrap in full instead of ellipsising away. */
+html[data-text-scale="huge"] .side-user-card-name,
+html[data-text-scale="huge"] .side-user-card-sub {
+  overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere;
+}
 
 /* Bondhon QA 2026-12-24 (auth shell): brand lockup never clips in the
    sidebar/drawer header, deep-link targets clear sticky chrome, signup
@@ -1201,14 +1260,10 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
   .auth-sidebar { gap: 1rem !important; padding-block: 1rem !important; }
   .auth-sidebar [data-shell-nav] { gap: 1rem; }
   .auth-sidebar .shell-nav-module { display: none; }
-  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
-  .auth-sidebar .prohor-secondary-panel p { display: none; }
 }
 @media (max-height: 44rem) and (min-width: 64rem) {
   .auth-sidebar { gap: 0.75rem !important; padding-block: 0.75rem !important; }
   .auth-sidebar [data-shell-nav] { gap: 1rem; }
-  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
-  .auth-sidebar .prohor-secondary-panel p { display: none; }
 }
 
 /* 200% text ("huge"): header controls must wrap inside 320px, never push
@@ -1216,3 +1271,19 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 html[data-text-scale="huge"] .auth-header-inner { padding-inline: 0.75rem; gap: 0.5rem; }
 html[data-text-scale="huge"] .auth-header-actions { max-width: 100%; flex-wrap: wrap; }
 html[data-text-scale="huge"] .auth-header-actions > * { max-width: 100%; overflow-wrap: anywhere; }
+
+/* 200% text ("huge"): rem doubles, so the w-72 sidebar/drawer would take
+   576px and squeeze/truncate labels. Cap the shell column in px, tighten
+   nav rhythm, drop module sublabels, and let every label wrap. Same
+   layout, no item hidden except the sublabel already dropped on short
+   viewports. */
+html[data-text-scale="huge"] div:has(> .auth-sidebar) { width: min(340px, 42vw); }
+html[data-text-scale="huge"] .auth-sidebar { gap: 16px !important; padding: 16px 14px !important; }
+html[data-text-scale="huge"] .auth-sidebar [data-shell-nav] { gap: 18px; overflow-x: hidden; }
+html[data-text-scale="huge"] .auth-sidebar [data-shell-nav] a { padding-inline: 10px; gap: 10px; overflow-wrap: anywhere; }
+html[data-text-scale="huge"] .auth-sidebar .shell-nav-module { display: none; }
+html[data-text-scale="huge"] #auth-menu-drawer { width: min(340px, 92vw); gap: 18px; padding: 16px 14px; }
+html[data-text-scale="huge"] #auth-menu-drawer [data-shell-nav] { gap: 18px; }
+html[data-text-scale="huge"] #auth-menu-drawer [data-shell-nav] a { padding-inline: 10px; gap: 10px; overflow-wrap: anywhere; }
+html[data-text-scale="huge"] #auth-menu-drawer .shell-nav-module { display: none; }
+html[data-text-scale="huge"] .side-user-card { flex-wrap: wrap; }

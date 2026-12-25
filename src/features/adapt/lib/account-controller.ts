@@ -103,8 +103,16 @@ export class PreferenceSyncController {
     // failure must not make Review-and-save vanish.
     this.publish({ phase: "loading", message: "Loading account settings…" });
     try {
-      const identity = await this.deps.identity(request.signal);
+      let identity = await this.deps.identity(request.signal);
       if (!this.current(generation)) return;
+      // A single "signed out" answer while a session exists can be a token
+      // refresh race on window focus. Restoring the pre-sign-in backup on
+      // that one answer flipped the UI language mid-flow (e.g. Bondhon).
+      // Confirm once more before treating it as a real sign-out.
+      if (!identity && (this.session ?? this.deps.readSession())?.userId) {
+        identity = await this.deps.identity(request.signal);
+        if (!this.current(generation)) return;
+      }
       await this.loadIdentity(identity, generation, request);
     } catch {
       if (this.current(generation)) this.publish({ phase: "error",

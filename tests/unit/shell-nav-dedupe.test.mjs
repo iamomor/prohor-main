@@ -55,5 +55,5 @@ test("drawer labelled/controlled, global Escape, profile card never shrinks", ()
   assert.match(shell, /aria-controls="auth-menu-drawer"/);
   assert.match(shell, /id="auth-menu-drawer"/);
   assert.match(shell, /document\.addEventListener\("keydown", onKey\)/);
-  assert.match(read("src/features/auth/auth.css"), /\.side-account \{\s*flex: none;/);
+  assert.match(read("src/features/auth/auth.css"), /\.side-user-card-main \{\s*flex: 1 1 auto;/);
 });

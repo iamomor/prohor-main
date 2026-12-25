@@ -32,11 +32,17 @@ test("F2 /account/barta gated to mother membership; Poth in non-mother nav; titl
   assert.match(shell, /aliasCurrent\(pathname, item\.href\)/);
 });
 
-test("F3 Jibonrekha aside pins logout like other roles; drawer privacy panel shrinks", () => {
+test("F3 Jibonrekha aside pins footer like other roles; no top card or privacy panel", () => {
   assert.match(shell, /jibonrekha \? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-\[18px\]"/);
-  assert.match(shell, /compact \? "gap-1 p-3" : "gap-2 p-4"/);
-  assert.match(shell, /\{!compact && <p className="text-sm leading-relaxed text-pro-muted">/);
-  assert.match(shell, /sidebar\(closeIfCurrentPage, true\)/); // drawer passes compact
+  // Slice C: top account card + privacy/share box deleted for every role.
+  // Reference footer: one pinned bottom card — user row + sign-out icon,
+  // divider, Send feedback row inside the same card.
+  assert.doesNotMatch(shell, /prohor-secondary-panel|Private by design|Manage what you share|side-account/);
+  const userCard = shell.indexOf('className="side-user-card"');
+  const signOut = shell.indexOf('<SignOutButton variant="icon"');
+  const feedback = shell.indexOf("<SendFeedbackButton />");
+  assert.ok(userCard > 0 && signOut > userCard && feedback > signOut, "feedback row inside bottom card, below sign-out row");
+  assert.match(shell, /sidebar\(closeIfCurrentPage\)/); // drawer reuses the same sidebar
 });
 
 test("F4 drawer modal: inert background, scroll lock, Close first, focus return/main, resize closes", () => {
@@ -49,10 +55,10 @@ test("F4 drawer modal: inert background, scroll lock, Close first, focus return/
   assert.match(shell, /matchMedia\("\(min-width: 1024px\)"\)/);
 });
 
-test("F5 communication strip clears bottom nav on shell routes; one সহজে ব্যবহার in Shusthota (shell)", () => {
-  const strip = read("src/components/accessibility/ModuleCommunication.tsx");
-  assert.match(strip, /shellRoute=\{\["app", "provider", "supporter", "account"\]/);
-  assert.match(strip, /shellRoute \? "pb-28 lg:pb-4" : "pb-4"/);
+test("F5 communication tools render only on the Adapt page; one সহজে ব্যবহার in Shusthota (shell)", () => {
+  assert.doesNotMatch(read("src/app/layout.tsx"), /ModuleCommunication/);
+  assert.doesNotMatch(shell, /ModuleCommunication/);
+  assert.match(read("src/app/(marketing)/accessibility/SettingsContent.tsx"), /<AdaptPage \/><ModuleCommunication \/>/);
   const shusthota = readdirSync(new URL("../../src/features/shusthota", import.meta.url), { recursive: true })
     .filter((f) => String(f).endsWith(".tsx"))
     .map((f) => read(`src/features/shusthota/${f}`)).join("\n");
@@ -129,10 +135,12 @@ test("F12 bottom nav warning signs for mother/provider/supporter; member not a s
     assert.ok(SHELL_NAV[role].mobile.length <= 5, role);
 });
 
-test("H4 active sidebar item scrolls into view; account card text wraps", () => {
+test("H4 active sidebar item scrolls into view; bottom card email ellipsises, wraps at 200% text", () => {
   assert.match(shell, /\[data-shell-nav\] \[aria-current='page'\]/);
   assert.match(shell, /scrollIntoView\(\{ block: "nearest" \}\)/);
-  assert.match(read("src/features/auth/auth.css"), /\.side-account-sub \{[^}]*overflow-wrap: anywhere/);
+  const css = read("src/features/auth/auth.css");
+  assert.match(css, /\.side-user-card-sub \{[^}]*text-overflow: ellipsis/);
+  assert.match(css, /html\[data-text-scale="huge"\] \.side-user-card-sub[\s\S]*?overflow-wrap: anywhere/);
 });
 
 test("H7 supporter safety card error has a real retry button", () => {

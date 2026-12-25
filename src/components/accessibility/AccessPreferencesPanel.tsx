@@ -8,6 +8,7 @@
  */
 import { useId, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import type {
   ProhorAccessPreferences,
@@ -75,6 +76,7 @@ export function AccessPreferencesPanel({
   const { prefs, reading, updatePref, updateReading, resetAll } =
     useAdaptPreferences();
   const { language, setLanguage, t } = useLanguage();
+  const pathname = usePathname();
   const systemMore = useSystemContrastPreference();
   const uid = useId();
   const [announcement, setAnnouncement] = useState<{ text: string } | null>(null);
@@ -91,10 +93,10 @@ export function AccessPreferencesPanel({
     say(message);
   }
 
-  const onOff = (on: boolean): Text =>
-    on
-      ? { bn: "চালু করা হয়েছে।", en: "Turned on." }
-      : { bn: "বন্ধ করা হয়েছে।", en: "Turned off." };
+  const onOff = (on: boolean, label: Text): Text => ({
+    bn: `${label.bn} ${on ? "চালু" : "বন্ধ"} করা হয়েছে।`,
+    en: `${label.en} turned ${on ? "on" : "off"}.`,
+  });
 
   return (
     <div className="pro-access-panel" lang={language}>
@@ -344,7 +346,7 @@ export function AccessPreferencesPanel({
               en: "Buttons become bigger and easier to press.",
             }}
             checked={prefs.largeControls === true}
-            onChange={(on) => update("largeControls", on, onOff(on))}
+            onChange={(on) => update("largeControls", on, onOff(on, { bn: "বড় ছোঁয়ার জায়গা", en: "Larger touch targets" }))}
             t={t}
           />
           <Switch
@@ -354,7 +356,7 @@ export function AccessPreferencesPanel({
               en: "PROHOR will not play sounds on its own.",
             }}
             checked={prefs.quietMode}
-            onChange={(on) => update("quietMode", on, onOff(on))}
+            onChange={(on) => update("quietMode", on, onOff(on, { bn: "শব্দ বন্ধ রাখুন", en: "Keep sounds off" }))}
             t={t}
           />
           <Switch
@@ -364,7 +366,7 @@ export function AccessPreferencesPanel({
               en: "The important things stand out more.",
             }}
             checked={prefs.focusedView}
-            onChange={(on) => update("focusedView", on, onOff(on))}
+            onChange={(on) => update("focusedView", on, onOff(on, { bn: "মনোযোগী দৃশ্য", en: "Focused view" }))}
             t={t}
           />
           <DeviceAccessControls />
@@ -393,32 +395,34 @@ export function AccessPreferencesPanel({
           />
           <p className="pro-access-hint" style={{ marginTop: "0.5rem" }}>
             {t({
-              bn: "কথা বলার বোর্ড বাছলে প্রতিটি মডিউলের নিচের যোগাযোগ টুলে ছবি ও বাক্যের বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
-              en: "Choose the talking board and the picture and sentence board comes forward in every module’s communication tools at the bottom. Writing works everywhere.",
+              bn: "কথা বলার বোর্ড বাছলে সহজে ব্যবহার পাতার যোগাযোগ টুলে ছবি ও বাক্যের বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
+              en: "Choose the talking board and the picture and sentence board comes forward in the communication tools on the Accessibility page. Writing works everywhere.",
             })}
           </p>
 
           <ToolRow
             title={{ bn: "কথা বলার বোর্ড", en: "Talking board" }}
             body={{
-              bn: "ছবি ও বাক্য দিয়ে কথা বলুন — ছবি বেছে বেছে নিজের কথা সাজানো যায়। পেজের নিচে ‘কথা বলার বোর্ড’ বোতামে এই সুবিধা পাবেন।",
-              en: "Picture and sentence board — build what you want to say by choosing pictures. You will find it on the “Talking board” button at the bottom of the page.",
+              bn: "ছবি ও বাক্য দিয়ে কথা বলুন — ছবি বেছে বেছে নিজের কথা সাজানো যায়। সহজে ব্যবহার পাতার নিচে ‘কথা বলার বোর্ড’ বোতামে এই সুবিধা পাবেন।",
+              en: "Picture and sentence board — build what you want to say by choosing pictures. You will find it on the “Talking board” button at the bottom of the Accessibility page.",
             }}
             t={t}
+            href="/accessibility#talking-board"
+            linkLabel={{ bn: "কথা বলার বোর্ড খুলুন", en: "Open the talking board" }}
           />
           <ToolRow
             title={{ bn: "ব্রেইল", en: "Braille" }}
             body={{
-              bn: "ব্রেইলে লেখা ও পড়ার সুবিধা পেজের নিচের যোগাযোগের সারিতে আছে।",
-              en: "Braille writing and reading are in the communication strip at the bottom of the page.",
+              bn: "ব্রেইলে লেখা ও পড়ার সুবিধা সহজে ব্যবহার পাতার নিচের যোগাযোগের সারিতে আছে।",
+              en: "Braille writing and reading are in the communication strip at the bottom of the Accessibility page.",
             }}
             t={t}
           />
           <ToolRow
             title={{ bn: "ইশারা ও লেখা", en: "Sign and written support" }}
             body={{
-              bn: "ইশারা ভাষার লিখিত সহায়তা পেজের নিচের যোগাযোগের সারিতে আছে। ভিডিও এখনো নেই, সেটা আমরা লুকাই না।",
-              en: "Written sign-language support is in the communication strip at the bottom of the page. There is no video yet, and we do not hide that.",
+              bn: "ইশারা ভাষার লিখিত সহায়তা সহজে ব্যবহার পাতার নিচের যোগাযোগের সারিতে আছে। ভিডিও এখনো নেই, সেটা আমরা লুকাই না।",
+              en: "Written sign-language support is in the communication strip at the bottom of the Accessibility page. There is no video yet, and we do not hide that.",
             }}
             t={t}
           />
@@ -470,7 +474,7 @@ export function AccessPreferencesPanel({
                     en: "Shows reviewed Easy Read only where it exists. The original is always available.",
                   }}
                   checked={prefs.simplifiedContent}
-                  onChange={(on) => update("simplifiedContent", on, onOff(on))}
+                  onChange={(on) => update("simplifiedContent", on, onOff(on, { bn: "সহজ পাঠ", en: "Easy Read" }))}
                   t={t}
                 />
               )}
@@ -498,7 +502,7 @@ export function AccessPreferencesPanel({
                   en: "Short summaries, image descriptions and chart tables.",
                 }}
                 checked={prefs.screenReaderSummaries === true}
-                onChange={(on) => update("screenReaderSummaries", on, onOff(on))}
+                onChange={(on) => update("screenReaderSummaries", on, onOff(on, { bn: "স্ক্রিন রিডার সারাংশ", en: "Screen reader summaries" }))}
                 t={t}
               />
               <Switch
@@ -508,7 +512,7 @@ export function AccessPreferencesPanel({
                   en: "Visual notices and written alternatives to sound.",
                 }}
                 checked={prefs.visualAlerts === true}
-                onChange={(on) => update("visualAlerts", on, onOff(on))}
+                onChange={(on) => update("visualAlerts", on, onOff(on, { bn: "চোখে দেখার সংকেত", en: "Visual alerts" }))}
                 t={t}
               />
               <p className="pro-access-hint">
@@ -524,7 +528,7 @@ export function AccessPreferencesPanel({
                   en: "Main tasks first, extra sections hidden.",
                 }}
                 checked={prefs.simplifiedLayout === true}
-                onChange={(on) => update("simplifiedLayout", on, onOff(on))}
+                onChange={(on) => update("simplifiedLayout", on, onOff(on, { bn: "সহজ করে দেখান", en: "Simpler view" }))}
                 t={t}
               />
             </div>
@@ -612,7 +616,7 @@ export function AccessPreferencesPanel({
             </div>
           )}
           <div>
-            <Link href="/app/accessibility" className="pro-access-link">
+            <Link href={pathname?.startsWith("/app") ? "/app/accessibility" : "/accessibility"} className="pro-access-link">
               {t({
                 bn: "সব সাজানো এক জায়গায় দেখুন",
                 en: "See every setting in one place",
@@ -721,10 +725,14 @@ function ToolRow({
   title,
   body,
   t,
+  href,
+  linkLabel,
 }: {
   title: Text;
   body: Text;
   t: (text: Text) => string;
+  href?: string;
+  linkLabel?: Text;
 }) {
   return (
     <details className="pro-access-tool">
@@ -733,6 +741,9 @@ function ToolRow({
         <ChevronDown className="pro-access-chevron" size={19} aria-hidden="true" />
       </summary>
       <p>{t(body)}</p>
+      {href && linkLabel && (
+        <p><a className="pro-btn pro-btn-secondary" href={href}>{t(linkLabel)}</a></p>
+      )}
     </details>
   );
 }

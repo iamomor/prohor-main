@@ -60,8 +60,12 @@ passwords, tokens, or env values in any capture — crop or retake.
 
 ## Numbers honesty
 
-- [ ] Bujhi counts quoted only as logged: 1,214 unit / 151 focused
-      (`docs/bujhi/qa/README.md`); 1,218/159 not quoted anywhere
+- [ ] Test counts quoted only as run on the frozen SHA: unit suite
+      `npm run test:unit` = **1,396/1,396 pass** (run locally 2026-12-25
+      against `main` `60b2084` plus the final-batch branch changes;
+      re-run on the exact frozen SHA before quoting). Older Bujhi counts
+      (1,214 unit / 151 focused, `docs/bujhi/qa/README.md`) are historical
+      logs, not current totals; 1,218/159 not quoted anywhere
 - [ ] Any statistic in pitch/slides has its source named on the slide;
       pilot targets labelled as targets, not results
 - [ ] Clinical content described as draft/reviewed passages pending

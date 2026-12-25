@@ -15,6 +15,8 @@ import {
 } from "@/features/shared/visit-questions";
 import { BartaChatStarter } from "./BartaChatStarter";
 import { educationTopicIds } from "./education-topics";
+import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
+import { motherhoodStageBadgeText, useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import styles from "./barta-workspace.module.css";
 
 type Tab = "chat" | "topics" | "visit" | "history" | "how";
@@ -30,7 +32,7 @@ type Props = {
 const copy = {
   en: {
     eyebrow: "Barta",
-    eyebrowNote: "answers from named sources · clinician review pending",
+    eyebrowNote: "answers from named, source-reviewed passages · clinician review of answers pending",
     title: "Ask PROHOR",
     lede: "Ask about pregnancy, birth or newborn care in your own words. Educational answers include sources.",
     languages: "Bangla & English",
@@ -50,7 +52,7 @@ const copy = {
     visitOpen: "Poth",
     historyTitle: "Past conversations",
     howTitle: "How Barta works",
-    howSteps: ["Ask a question by typing, speaking or using pictures.", "Barta looks for an answer in named health sources; clinician review of the collection is still pending.", "Sources appear below the answer. For recognized warning signs, Barta shows urgent help."],
+    howSteps: ["Ask a question by typing, speaking or using pictures.", "Barta looks for an answer in named health sources — the sources are reviewed as sources; clinician review of the answers is still pending.", "Sources appear below the answer. For recognized warning signs, Barta shows urgent help."],
     howScope: "Barta provides general information. Speak to a health worker for diagnosis or personal care.",
     historyBody: "Conversations saved with “Save to history” appear here.",
     help: "Help without chat",
@@ -62,7 +64,7 @@ const copy = {
   },
   bn: {
     eyebrow: "বার্তা",
-    eyebrowNote: "নামসহ উৎস থেকে উত্তর · চিকিৎসকের যাচাই বাকি",
+    eyebrowNote: "নামসহ, সূত্র হিসেবে যাচাই করা অংশ থেকে উত্তর · উত্তরের চিকিৎসকীয় পর্যালোচনা বাকি",
     title: "প্রহরকে জিজ্ঞাসা করুন",
     lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে যেকোনো প্রশ্ন করুন। তথ্যভিত্তিক উত্তরের সঙ্গে সূত্র দেখুন।",
     languages: "বাংলা ও English",
@@ -82,7 +84,7 @@ const copy = {
     visitOpen: "পথ-এ",
     historyTitle: "আগের কথোপকথন",
     howTitle: "বার্তা কীভাবে কাজ করে",
-    howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা নামসহ স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে; সংগ্রহটির চিকিৎসক-যাচাই এখনো বাকি", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
+    howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা নামসহ স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে — সূত্রগুলো সূত্র হিসেবে যাচাই করা; উত্তরের চিকিৎসকীয় পর্যালোচনা এখনো বাকি", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
     howScope: "বার্তা সাধারণ তথ্য দেয়। রোগ নির্ণয় বা নিজের চিকিৎসার জন্য স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন।",
     historyBody: "“ইতিহাস রাখুন” চালু থাকলে কথোপকথন এখানে জমা হয়।",
     help: "চ্যাট ছাড়াই সাহায্য নিন",
@@ -133,6 +135,17 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const wallet = useWallet();
   const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
   const lang = language === "bn" ? "bn" : "en";
+  // Record-derived stage for the signed-in mother (shared fetch with the
+  // chat starters, so rail and starters can never disagree). Public Barta
+  // has no account and never fetches. Her wallet wins whenever she shared
+  // a stage, and a sensitivity mode (after loss / baby in hospital) always
+  // wins: the derived text only fills the wallet-off gap that used to say
+  // "Share your stage…" while starters were already sorted by her records.
+  const motherhood = useMotherhoodStage(Boolean(account));
+  const sensitive = wallet.lifeStage === "after_loss" || wallet.lifeStage === "baby_in_hospital";
+  const derivedStageText = !stage && !sensitive
+    ? motherhoodStageBadgeText(motherhood, lang)
+    : null;
   const railWeek = stage === "pregnant" && wallet.enabled.pregnancy_week ? wallet.pregnancyWeek : null;
   const railStage = stage
     ? `${stage === "pregnant" && lang === "bn" ? "গর্ভাবস্থা" : lifeStageNames[stage][lang]}${railWeek !== null ? ` · ${num(railWeek)} ${lang === "bn" ? "সপ্তাহ" : "weeks"}` : ""}`
@@ -141,7 +154,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   // Every section carries a picture as well as words, so it can be found without reading.
   const tabs: { id: Tab; label: string; Icon: typeof MessageCircle; count?: number }[] = [
     { id: "chat", label: t.tabs.chat, Icon: MessageCircle },
-    { id: "topics", label: t.tabs.topics, Icon: BookOpen, count: educationTopicIds.length },
+    { id: "topics", label: t.tabs.topics, Icon: BookOpen, count: educationTopicIds.filter(topic => !hiddenTopicsFor(wallet.lifeStage).has(topic)).length },
     { id: "visit", label: t.tabs.visit, Icon: Stethoscope },
     { id: "history", label: t.tabs.history, Icon: History },
     { id: "how", label: t.tabs.how, Icon: Info },
@@ -155,7 +168,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           <p className={styles.lede}>{t.lede}</p>
         </div>
         <div className={styles.stage}>
-          <span>{stage ? railStage : t.stageOff}</span>
+          <span>{stage ? railStage : derivedStageText ? `${t.stageOn} ${derivedStageText}` : t.stageOff}</span>
           <Link className={styles.stageButton} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}>{stage ? t.stageChange : t.stageShare}</Link>
         </div>
       </header>
@@ -180,7 +193,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
       {tab !== "chat" && <button id="barta-mobile-back" type="button" className={styles.mobileBack} onClick={() => {
         showChat();
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-barta-settings]")?.focus());
-      }}><ArrowLeft size={18} aria-hidden="true" />{lang === "bn" ? "কথোপকথনে ফিরুন" : "Back to chat"}</button>}
+      }}><ArrowLeft size={18} aria-hidden="true" />{lang === "bn" ? `${t.tabs[tab]} থেকে কথোপকথনে ফিরুন` : `Back to chat from ${t.tabs[tab]}`}</button>}
 
       <div className={styles.grid}>
         <div className={styles.main}>
@@ -198,7 +211,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
               onShowHow={() => showSection("how")}
             />
           </div>
-          <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} />
+          <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} aria-labelledby="barta-topics-title" />
           <section id="barta-panel-visit" hidden={tab !== "visit"} className={styles.panel} aria-labelledby="barta-visit-title">
             <h2 id="barta-visit-title">{t.tabs.visit}</h2>
             <p className={styles.panelIntro}>{t.visitBody} <Link href={visitHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>
@@ -239,14 +252,15 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
             <h2 id="barta-help-title" className={styles.railHead}>{t.help}</h2>
             {help}
           </section>
-          <div className={styles.guide}>
-            <h2 className={styles.guideTitle}>{t.guide}</h2>
+          <details className={styles.guide}>
+            <summary className={styles.guideTitle}>{t.guide}</summary>
             <p>{language === "bn" ? "প্রশ্ন লিখুন, মুখে বলুন বা ছবি বেছে নিন। তথ্যের সূত্র দেখতে উত্তরের নিচে ‘উৎস’ খুলুন।" : "Type, speak or choose pictures to ask a question. Open “Sources” below the answer to see where the information comes from."}</p>
             <div ref={setGuideEl} />
-          </div>
-          <section>
+          </details>
+          {/* Phones hide the header pill, so this is their only way to share a stage; wider screens never show both. */}
+          <section className={styles.stagePhone}>
             <h2 className={styles.railHead}>{lang === "bn" ? "আপনার ধাপ" : "Your stage"}</h2>
-            <Link className={styles.railLink} href="/accessibility#context-wallet"><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.railLink} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{derivedStageText ? (lang === "bn" ? "আপনার ধাপ অনুযায়ী সাজানো" : "Sorted for your stage") : (lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions")}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : derivedStageText ?? railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
         </aside>
       </div>

@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
-import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
+import { boundedJson, sameOriginPost, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
 import { checkRateLimit, isMissingRpc } from "@/features/jibonrekha/server-guards";
+import { saveBabyWithBirthFallback } from "@/features/jibonrekha/record-birth";
+import { isMissingAppointmentsTable } from "@/lib/appointments/appointments-core";
 import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, measurementSchema, newbornKinds } from "@/lib/contracts/health";
 
 const saveSchema = z.discriminatedUnion("type", [
@@ -52,11 +54,39 @@ async function readAllCorrections(db: NonNullable<Awaited<ReturnType<typeof moth
   }
 }
 
+type PregnancyRow = {
+  id: string; label: string;
+  estimated_due_date: string | null; last_menstrual_period_date: string | null;
+  source_note: string | null;
+  created_at: string;
+  // Batch 5 columns; absent until the owner runs the migration.
+  status?: "ongoing" | "ended";
+  outcome?: "birth" | "loss" | "termination" | "other" | "unknown" | null;
+  ended_on?: string | null;
+};
+
+/** Pregnancy list, feature-detected: ask for the Batch 5 status columns
+ * (plus source_note, which the round-2 account view/demo detection reads),
+ * and if the migration is not applied yet (missing-column error) read the
+ * pre-Batch-5 column list, source_note included. Any other error stays an error. */
+async function readPregnancies(db: NonNullable<Awaited<ReturnType<typeof motherDb>>["db"]>) {
+  const withStatus = await db.from("pregnancy_records")
+    .select("id,label,estimated_due_date,last_menstrual_period_date,source_note,created_at,status,outcome,ended_on")
+    .order("created_at", { ascending: false }).limit(50)
+    .overrideTypes<PregnancyRow[], { merge: false }>();
+  if (!withStatus.error) return withStatus;
+  if (!isMissingAppointmentsTable(withStatus.error.code)) return withStatus;
+  return db.from("pregnancy_records")
+    .select("id,label,estimated_due_date,last_menstrual_period_date,source_note,created_at")
+    .order("created_at", { ascending: false }).limit(50)
+    .overrideTypes<PregnancyRow[], { merge: false }>();
+}
+
 export async function GET() {
   const { db, status } = await motherDb();
   if (!db) return jsonNoStore({ message: "Sign in as a mother to view account records." }, status);
   const [pregnancies, babies, maternal, baby, babyHistory, conditions, symptomNotes, visits, corrections] = await Promise.all([
-    db.from("pregnancy_records").select("id,label,estimated_due_date,last_menstrual_period_date,source_note,created_at").order("created_at", { ascending: false }).limit(50),
+    readPregnancies(db),
     db.from("baby_records").select("id,pregnancy_id,label,birth_date,created_at").order("created_at", { ascending: false }).limit(100),
     readMaternalObservations(fields => db.from("health_observations").select(fields)
       .order("observed_at", { ascending: false }).limit(500).overrideTypes<MaternalObservationRow[], { merge: false }>()),
@@ -128,16 +158,24 @@ export async function POST(request: Request) {
         observedAt: record.observedAt, sourceNote: record.sourceNote }
     : record;
   // Edits overwrite in place (previous values are logged server-side), so they are naturally idempotent and need no operation key.
+  // Baby creation goes through jr_record_birth when the Batch 5 migration is
+  // applied (baby + pregnancy ended + careStage in one transaction) and
+  // falls back to the exact jr_save call above when it is not; see
+  // record-birth.ts for why that fallback cannot duplicate or bypass a guard.
   const result = type === "edit_pregnancy" || type === "edit_baby"
     ? await auth.db.rpc("jr_edit_profile", { p_subject: type === "edit_pregnancy" ? "pregnancy" : "baby", p_id: record.id, p_data: data })
     : type === "blood_pressure_pair" ? await auth.db.rpc("jr_save_pressure_pair", { p_data: data, p_key: key })
+    : type === "baby" ? await saveBabyWithBirthFallback(
+        async (fn, args) => auth.db.rpc(fn, args),
+        data as { label: string; pregnancyId: string | null; birthDate: string | null },
+        key)
     : await auth.db.rpc("jr_save", { p_action: type, p_data: data, p_key: key });
   // The request already passed the same format rules the database uses, so a refusal of a newborn kind means
   // the newborn migration is not applied yet: say so instead of blaming her input.
   if (result.error && newborn && result.error.code === "22023") return jsonNoStore({ code: "not-enabled", message: "Baby logs aren't switched on yet. Nothing was saved." }, 503);
   if (result.error) {
-    const status = ["PT409", "40001", "23505"].includes(result.error.code) ? 409 :
-      ["42501", "P0002"].includes(result.error.code) ? 403 : ["22023", "22007", "22008", "22P02", "23514"].includes(result.error.code) ? 400 : 503;
+    const status = ["PT409", "40001", "23505"].includes(result.error.code ?? "") ? 409 :
+      ["42501", "P0002"].includes(result.error.code ?? "") ? 403 : ["22023", "22007", "22008", "22P02", "23514"].includes(result.error.code ?? "") ? 400 : 503;
     return jsonNoStore({ message: status === 409 ? "This record changed. Reload to review before trying again." : status === 403 ? "That record is not available in your account." : status === 400 ? "Check the date, value, unit and destination." : "Account save is unavailable. Try again." }, status);
   }
   return jsonNoStore({ saved: true, id: result.data }, 201);
@@ -157,7 +195,7 @@ const deleteSchema = z.union([
  * missing and the client is told honestly (code "not-enabled") instead of
  * seeing a fake success. */
 export async function DELETE(request: Request) {
-  if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
+  if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
   const auth = await motherDb();
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to delete a note." }, auth.status);
   let raw: unknown;
@@ -190,7 +228,10 @@ export async function DELETE(request: Request) {
   if (!isMissingRpc(rpc.error)) return jsonNoStore({ message: "The note could not be deleted. Try again." }, 503);
   const result = await auth.db.from("maternal_symptom_notes").delete()
     .eq("id", parsed.data.id).select("id");
-  if (result.error) return jsonNoStore({ message: "The note could not be deleted. Try again." }, 503);
+  if (result.error) {
+    console.error("note delete failed", result.error.code ?? "unknown");
+    return jsonNoStore({ code: result.error.code, message: "The note could not be deleted. Try again." }, 503);
+  }
   if (!result.data?.length) return jsonNoStore({ message: "That note is not available in your account." }, 404);
   return jsonNoStore({ deleted: true }, 200);
 }

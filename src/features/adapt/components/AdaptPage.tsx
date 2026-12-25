@@ -1,16 +1,22 @@
 "use client";
 
 /**
- * Adapt page — exact port of the approved prototype
- * (prohor-adapt-prototype.html): cartoon hero with tappable Listen switch,
- * live নমুনা preview, six chapters, hairlines + whitespace, no stacked
- * boxes. Every control writes to the real preference store; account sync,
- * wallet, access card and the talking board keep their existing logic.
+ * Adapt page — pixel port of prohor-adapt-redesign-v3.html (phase 2):
+ * home link, hero with tappable Listen picture, six chapter cards,
+ * chapter body + right rail (live sample, setting-changed undo, urgent
+ * help). Every control writes to the real preference store; account
+ * sync, wallet, access card and the talking board keep their logic.
+ * Sidebar, header chrome and the communication-tools bar below this
+ * component are untouched.
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
 import { useLanguage } from "@/i18n/use-language";
 import { dispatchAacInsert } from "../lib/aac-events";
+import type { ProhorAccessPreferences } from "../types/adapt.types";
+import type { ReadingPreferences } from "../types/adapt.types";
 import { AccessPresets } from "./AccessPresets";
 import { TalkSetup } from "./TalkSetup";
 import {
@@ -27,87 +33,81 @@ import { AdaptHeroArt } from "./AdaptHeroArt";
 import "./adapt.css";
 
 const CHAPTERS = [
-  { n: "১", bn: "শুরু করুন", en: "Start", subBn: "একসঙ্গে সাজানো", subEn: "Bundles & your words" },
-  { n: "২", bn: "দেখা ও পড়া", en: "See & read", subBn: "লেখা, রং, ফাঁক", subEn: "Text, colour, space" },
-  { n: "৩", bn: "শোনা ও বলা", en: "Listen & talk", subBn: "কণ্ঠ, ভাষা, কথা বলার বোর্ড", subEn: "Voice, language, talking board" },
-  { n: "৪", bn: "চলাফেরা ও নড়াচড়া", en: "Move around", subBn: "কিবোর্ড, গতি, ছোঁয়া", subEn: "Keyboard, motion, touch" },
-  { n: "৫", bn: "আমার তথ্য ও কার্ড", en: "My info & card", subBn: "গোপনীয়তা, সাক্ষাৎ কার্ড", subEn: "Privacy, visit card" },
-  { n: "৬", bn: "অ্যাকাউন্ট ও ফেরত", en: "Account & reset", subBn: "সেভ, আগের মতো", subEn: "Save, restore" },
+  { icon: "⚡", bn: "শুরু করুন", en: "Start" },
+  { icon: "👁", bn: "দেখা ও পড়া", en: "See & read" },
+  { icon: "🔊", bn: "শোনা ও বলা", en: "Listen & talk" },
+  { icon: "✋", bn: "চলাফেরা ও নড়াচড়া", en: "Move & touch" },
+  { icon: "🪪", bn: "আমার তথ্য ও কার্ড", en: "My info & card" },
+  { icon: "↺", bn: "অ্যাকাউন্ট ও ফেরত", en: "Account & reset" },
 ] as const;
 
-/* Small hand-drawn line icons for the chapter rail (no emoji). */
-const CHAPTER_ICONS = [
-  // bundle / sparkles
-  <><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /><circle cx="12" cy="12" r="3.2" /></>,
-  // eye
-  <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>,
-  // ear / sound
-  <><path d="M6 10v4M10 7v10M14 4.5v15M18 8v8" /></>,
-  // move / arrows
-  <><path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></>,
-  // id card
-  <><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="8.5" cy="11" r="2" /><path d="M5.8 16.5c.6-1.4 1.5-2 2.7-2s2.1.6 2.7 2M14.5 9.5h4M14.5 13h4" /></>,
-  // account / restore
-  <><circle cx="12" cy="8" r="3.4" /><path d="M4.5 20c1.2-3.4 4-5 7.5-5s6.3 1.6 7.5 5" /></>,
-];
+type Snapshot = { prefs: ProhorAccessPreferences; reading: ReadingPreferences };
 
 export function AdaptPage() {
-  const { prefs, reading } = useAdaptPreferences();
+  const { prefs, reading, setPrefs, updateReading } = useAdaptPreferences();
   const { language } = useLanguage();
   const bn = language === "bn";
+  const pathname = usePathname() ?? "";
+  const homeHref = pathname.startsWith("/app") ? "/app" : "/";
   const [chapter, setChapter] = useState(0);
-  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
-  const [indicator, setIndicator] = useState({ x: 0, y: 0, w: 0, h: 0, ready: false });
-  const railRef = useRef<HTMLElement>(null);
-  const tablistRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const selectChapter = useCallback((next: number) => {
-    setChapter(next);
-    setVisited((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
-  }, []);
-
-  // Sliding active indicator: measured from the active tab so it glides
-  // between chapters (vertical rail on desktop, chip row on mobile).
-  const measureIndicator = useCallback(() => {
-    const tab = tabRefs.current[chapter];
-    if (!tab) return;
-    setIndicator({ x: tab.offsetLeft, y: tab.offsetTop, w: tab.offsetWidth, h: tab.offsetHeight, ready: true });
-  }, [chapter]);
-
-  useEffect(() => {
-    measureIndicator();
-    const list = tablistRef.current;
-    if (!list || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measureIndicator);
-    ro.observe(list);
-    window.addEventListener("resize", measureIndicator);
-    return () => { ro.disconnect(); window.removeEventListener("resize", measureIndicator); };
-  }, [measureIndicator, language, reading.density, reading.font, prefs.largeControls]);
   const listen = prefs.readAloud !== false;
+
+  /* Setting-changed undo (prototype right rail): remember the snapshot
+     from before the last preference change made on this page. Tracking
+     arms on the first interaction so hydration / cross-tab writes do
+     not produce a spurious "Setting changed" box. */
+  const [undo, setUndo] = useState<Snapshot | null>(null);
+  const prevRef = useRef<Snapshot | null>(null);
+  const armedRef = useRef(false);
+  const suppressRef = useRef(false);
+  useEffect(() => {
+    const arm = () => { armedRef.current = true; };
+    window.addEventListener("pointerdown", arm, true);
+    window.addEventListener("keydown", arm, true);
+    return () => {
+      window.removeEventListener("pointerdown", arm, true);
+      window.removeEventListener("keydown", arm, true);
+    };
+  }, []);
+  useEffect(() => {
+    const current: Snapshot = { prefs, reading };
+    const prev = prevRef.current;
+    prevRef.current = current;
+    if (!prev || suppressRef.current) return;
+    if (JSON.stringify(prev) === JSON.stringify(current)) return;
+    if (armedRef.current) setUndo(prev);
+  }, [prefs, reading]);
+  function undoChange() {
+    if (!undo) return;
+    suppressRef.current = true;
+    setPrefs(undo.prefs);
+    (Object.keys(undo.reading) as (keyof ReadingPreferences)[]).forEach((key) => {
+      if (reading[key] !== undo.reading[key]) updateReading(key, undo.reading[key] as never);
+    });
+    setUndo(null);
+    window.setTimeout(() => { suppressRef.current = false; }, 400);
+  }
 
   // Deep links (e.g. /accessibility#context-wallet) open their chapter.
   useEffect(() => {
     const openFromHash = () => {
-      if (window.location.hash === "#context-wallet") selectChapter(4);
+      if (window.location.hash === "#context-wallet") setChapter(4);
     };
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
-  }, [selectChapter]);
+  }, []);
 
   function go(next: number) {
-    selectChapter(next);
+    setChapter(next);
     const reduced =
       prefs.reducedMotion ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    railRef.current?.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "start",
-    });
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }
 
-  function onRailKey(event: KeyboardEvent<HTMLDivElement>) {
+  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     const keys = ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"];
     if (!keys.includes(event.key)) return;
     event.preventDefault();
@@ -119,8 +119,8 @@ export function AdaptPage() {
           : event.key === "ArrowDown" || event.key === "ArrowRight"
             ? (chapter + 1) % CHAPTERS.length
             : (chapter - 1 + CHAPTERS.length) % CHAPTERS.length;
-    selectChapter(next);
-    document.getElementById(`adapt-tab-${next}`)?.focus();
+    setChapter(next);
+    tabRefs.current[next]?.focus();
   }
 
   function speakSample() {
@@ -128,8 +128,8 @@ export function AdaptPage() {
     try {
       const utterance = new SpeechSynthesisUtterance(
         bn
-          ? "আজকের খোঁজ। আজ কেমন লাগছে? একটু পানি খান, বিশ্রাম নিন।"
-          : "Today’s check-in. Write the two numbers your blood-pressure machine shows. Pick how you feel.",
+          ? "আজকের খোঁজ। যন্ত্রে দেখানো দুটি সংখ্যা লিখুন।"
+          : "Today’s check-in. Write the two numbers your machine shows.",
       );
       utterance.lang = bn ? "bn-BD" : "en-US";
       window.speechSynthesis.cancel();
@@ -160,12 +160,12 @@ export function AdaptPage() {
     <AdaptReadingChapter key="reading" />,
     <>
       <AdaptListeningChapter />
-      <AACComposer
+      <div id="talking-board"><AACComposer
         adaptBoard
         initialLanguage={bn ? "bn" : "en"}
         onInsert={dispatchAacInsert}
         targetLabel={bn ? "বার্তার জন্য রাখুন" : "Keep for Barta"}
-      />
+      /></div>
     </>,
     <AdaptNavigationChapter key="nav" />,
     <>
@@ -181,114 +181,47 @@ export function AdaptPage() {
   return (
     <div className={stateClasses}>
       <div className="wrap">
+        <Link href={homeHref} className="home-link" lang={language}>
+          {bn ? "← প্রথম পাতা" : "← Home"}
+        </Link>
         <div className="hero">
           <div className="hero-text">
             <h1 lang={language}>{bn ? "প্রহর নিজের মতো সাজান" : "Make PROHOR yours"}</h1>
             <p className="lede" lang={language}>
               {bn
-                ? "সব সুবিধা পাওয়া যাবে। এখানে যা বদলাবেন, তা শুধু দেখার ও ব্যবহারের ধরন বদলায় — আপনার স্বাস্থ্যসেবার অধিকার নয়। বদলালেই সঙ্গে সঙ্গে দেখতে পাবেন কেমন হলো।"
-                : "Every feature stays available. What you change here changes how you read, see and interact — not what care you can access. Every change shows itself right away."}
-            </p>
-            <p className="lede lede-sample" lang={language}>
-              {bn
-                ? "নিচের নমুনাটা দেখুন — আপনার সাজানো অনুযায়ী প্রহরের পাতা এমন দেখাবে।"
-                : "Watch the sample below — this is how PROHOR pages will look with your choices."}
+                ? "কীভাবে দেখবেন, শুনবেন আর ছোঁবেন — বদলে নিন। আপনার সব সেবা একই থাকবে, কাউকে জানানো হবে না।"
+                : "Change how you see, hear and tap. All your care stays the same, and nobody is told."}
             </p>
           </div>
           <AdaptHeroArt />
         </div>
 
         <div
-          className={prefs.visualAlerts ? "preview alertedge" : "preview"}
-          aria-label={bn ? "নমুনা" : "Sample"}
+          role="tablist"
+          aria-label={bn ? "ধাপ বেছে নিন" : "Choose a step"}
+          onKeyDown={onTabKey}
+          className="tabs"
         >
-          <div className="summaryline" lang={language}>
-            {bn
-              ? "সারাংশ: আজকের খোঁজ — রক্তচাপ লেখা, মন কেমন আছে জানানো।"
-              : "Summary: today — write blood pressure, say how you feel."}
-          </div>
-          <div className="tag" lang={language}>
-            {bn ? "নমুনা · এমন দেখাবে" : "Sample · this is how it will look"}
-          </div>
-          <h3 lang={language}>{bn ? "আজকের খোঁজ" : "Today’s check-in"}</h3>
-          <p lang={language}>
-            {bn
-              ? "রক্তচাপ মেশিনে দেখানো দুটি মান লিখুন। মন কেমন আছে, একটা বেছে নিন — কাউকে পাঠানো হয় না।"
-              : "Write the two numbers your blood-pressure machine shows. Pick how you feel — it is not sent to anyone."}
-          </p>
-          <p className="extra deco" lang={language}>
-            {bn
-              ? "সাজসজ্জার অংশ — মনোযোগী দৃশ্যে এটি লুকিয়ে যায়।"
-              : "A decorative part — focused view hides this."}
-          </p>
-          {prefs.visualAlerts && (
-            <p lang={language}>
-              <b>
-                {bn
-                  ? "চোখে দেখার সংকেত চালু — শব্দের বদলে ধার ঘেঁষে লাল দাগ।"
-                  : "Visual alerts on — a red edge instead of sound."}
-              </b>
-            </p>
-          )}
-          <div className="row">
-            <button type="button" className="btn" lang={language}>{bn ? "লিখুন" : "Write"}</button>
-            {listen && (
-              <button type="button" className="btn ghost listen" onClick={speakSample} lang={language}>
-                {bn ? "শুনুন" : "Listen"}
-              </button>
-            )}
-            <span className="devonly" lang={language}>
-              {prefs.quietMode ? (bn ? "শব্দ বন্ধ রাখা আছে" : "Sounds kept off") : ""}
-            </span>
-          </div>
+          {CHAPTERS.map((c, i) => (
+            <button
+              key={c.en}
+              type="button"
+              role="tab"
+              id={`adapt-tab-${i}`}
+              ref={(el) => { tabRefs.current[i] = el; }}
+              aria-selected={chapter === i}
+              aria-controls={`adapt-panel-${i}`}
+              tabIndex={chapter === i ? 0 : -1}
+              onClick={() => go(i)}
+            >
+              <i aria-hidden="true">{c.icon}</i>
+              <b lang={language}>{i + 1}. {bn ? c.bn : c.en}</b>
+              <small lang={bn ? "en" : "bn"}>{bn ? c.en : c.bn}</small>
+            </button>
+          ))}
         </div>
 
-        <div className="chapters">
-          <nav className="rail" aria-label={bn ? "অধ্যায়" : "Chapters"} ref={railRef}>
-            <div className="rail-head" aria-hidden="true">
-              <span lang={language}>{bn ? "অধ্যায় বেছে নিন" : "Choose a chapter"}</span>
-              <span className="rail-count">{bn ? `${"১২৩৪৫৬"[visited.size - 1] ?? visited.size}/৬` : `${visited.size}/6`}</span>
-            </div>
-            <div className="rail-progress" aria-hidden="true">
-              <span style={{ transform: `scaleX(${visited.size / CHAPTERS.length})` }} />
-            </div>
-            <div role="tablist" aria-orientation="vertical" onKeyDown={onRailKey} ref={tablistRef} className="rail-list">
-              <span
-                className="rail-indicator"
-                aria-hidden="true"
-                style={{
-                  width: indicator.w,
-                  height: indicator.h,
-                  transform: `translate(${indicator.x}px, ${indicator.y}px)`,
-                  opacity: indicator.ready ? 1 : 0,
-                }}
-              />
-              {CHAPTERS.map((c, i) => (
-                <button
-                  key={c.en}
-                  type="button"
-                  role="tab"
-                  id={`adapt-tab-${i}`}
-                  ref={(el) => { tabRefs.current[i] = el; }}
-                  aria-selected={chapter === i}
-                  aria-controls={`adapt-panel-${i}`}
-                  tabIndex={chapter === i ? 0 : -1}
-                  onClick={() => go(i)}
-                  data-visited={visited.has(i) && chapter !== i ? "" : undefined}
-                >
-                  <span className="rail-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false">{CHAPTER_ICONS[i]}</svg>
-                    {visited.has(i) && chapter !== i && <span className="rail-seen">✓</span>}
-                  </span>
-                  <span className="rail-copy">
-                    <b lang={language}><span className="no" aria-hidden="true">{bn ? c.n : String(i + 1)}</span> {bn ? c.bn : c.en}</b>
-                    <small lang={language}>{bn ? c.subBn : c.subEn}</small>
-                  </span>
-                  <span className="rail-arrow" aria-hidden="true">›</span>
-                </button>
-              ))}
-            </div>
-          </nav>
+        <div className="cols">
           <div>
             {panels.map((panel, i) => (
               <div
@@ -300,13 +233,85 @@ export function AdaptPage() {
                 hidden={chapter !== i}
               >
                 {panel}
-                {i < CHAPTERS.length - 1 && <button type="button" className="btn ghost" onClick={() => {
-                  go(i + 1);
-                  tabRefs.current[i + 1]?.focus({ preventScroll: true });
-                }}>{bn ? `পরের অধ্যায় · ${CHAPTERS[i + 1].bn}` : `Next chapter · ${CHAPTERS[i + 1].en}`}</button>}
+                {i < CHAPTERS.length - 1 && (
+                  <button
+                    type="button"
+                    className="next"
+                    lang={language}
+                    onClick={() => {
+                      go(i + 1);
+                      tabRefs.current[i + 1]?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <span>
+                      <small>{bn ? "পরের ধাপ" : "Next step"}</small>
+                      <b>{bn ? CHAPTERS[i + 1].bn : CHAPTERS[i + 1].en}</b>
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                )}
               </div>
             ))}
           </div>
+
+          <aside className="rail" aria-label={bn ? "নমুনা ও সাহায্য" : "Live sample and help"}>
+            <div
+              className={prefs.visualAlerts ? "box preview alertedge" : "box preview"}
+              aria-label={bn ? "নমুনা" : "Live sample"}
+            >
+              <small lang={language}>
+                {bn ? "নমুনা · কিছু সংরক্ষণ বা পাঠানো হয় না" : "Live sample · nothing is saved or sent"}
+              </small>
+              <p className="summaryline" lang={language}>
+                <b>{bn ? "সারাংশ:" : "Summary:"}</b>{" "}
+                {bn ? "রক্তচাপ লিখুন, কেমন লাগছে বলুন।" : "write blood pressure, say how you feel."}
+              </p>
+              <h3 lang={language}>{bn ? "আজকের খোঁজ" : "Today’s check-in"}</h3>
+              <p lang={language}>
+                {bn
+                  ? "যন্ত্রে দেখানো দুটি সংখ্যা লিখুন।"
+                  : "Write the two numbers your machine shows."}
+              </p>
+              <p className="deco" lang={language}>
+                {bn ? "🌿 সাজসজ্জার অংশ" : "🌿 A decorative part"}
+              </p>
+              {prefs.visualAlerts && (
+                <p className="warn" lang={language}>
+                  <b>{bn ? "⚠ মনে করিয়ে দিচ্ছি: এই সংকেত চোখে দেখার।" : "⚠ Reminder: this notice is visual."}</b>
+                </p>
+              )}
+              <div className="acts">
+                <button type="button" className="btn" lang={language}>{bn ? "লিখুন" : "Write"}</button>
+                {listen && (
+                  <button type="button" className="btn ghost listen" onClick={speakSample} lang={language}>
+                    {bn ? "শুনুন" : "Listen"}
+                  </button>
+                )}
+              </div>
+              {prefs.quietMode && (
+                <p className="devonly" lang={language}>{bn ? "শব্দ বন্ধ রাখা আছে" : "Sounds kept off"}</p>
+              )}
+            </div>
+
+            {undo && (
+              <div className="box" role="status">
+                <b lang={language}>{bn ? "সেটিং বদলেছে" : "Setting changed"}</b>
+                <div className="acts">
+                  <button type="button" className="btn ghost" onClick={undoChange} lang={language}>
+                    {bn ? "ফিরিয়ে আনুন" : "Undo"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="box help">
+              <span className="help-title" lang={language}>{bn ? "জরুরি সাহায্য দরকার?" : "Need urgent help?"}</span>
+              <p lang={language}>
+                {bn ? "আগে সেটিংস শেষ করার দরকার নেই।" : "You do not need to finish settings first."}
+              </p>
+              <a className="btn" href="tel:999" lang={language}>{bn ? "৯৯৯-এ কল করুন" : "Call 999"}</a>
+            </div>
+          </aside>
         </div>
       </div>
     </div>

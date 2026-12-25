@@ -10,7 +10,7 @@ import { SharingRing } from "./SharingRing";
 import { RevokeDialog } from "./RevokeDialog";
 import { BondhonRequestTracker } from "./BondhonRequestTracker";
 import { careFetch, CareError } from "./client";
-import { accommodations, fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
+import { accommodations, fieldNames, methodWords, recordNames, replyPermissionWords, statusNames, words } from "./bondhon-copy";
 import { accessState as accessOf, accessWords, auditTimeline, digits, displayField, durationLabel, isOpenAccess, closestHours, formatLeft, formatWhen, fractionLeft, msLeft, nextStep, providerOpens, ringNodes, stopEvidence } from "./bondhon-view";
 import type { FormInitial } from "./CareRequestForm";
 import { counterpartAlertTruth, listTitle, redactPhoneLike, shortRequestRef, translateSystemTitle, useNotificationStatus } from "./notification-truth";
@@ -327,9 +327,11 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
           <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person}</dd></div>
           <div><dt>{t(words("Request reference", "অনুরোধের রেফারেন্স"))}</dt><dd>{shortRequestRef(r.id)}</dd></div>
           <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{purposeText || t(words("No purpose was written — see your message.", "কোনো উদ্দেশ্য লেখা হয়নি — আপনার বার্তা দেখুন।"))}</dd></div>
-          <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? `${recordsText} — ${grantsText}` : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>
+          <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? `${recordsText} — ${grantsText}` : t(words("Message and purpose only", "শুধু বার্তা ও উদ্দেশ্য"))}</dd></div>
+          <div><dt>{t(words("Answer by", "উত্তরের উপায়"))}</dt><dd>{t(methodWords[r.method])}</dd></div>
+          <div><dt>{t(words("Asked for", "চাওয়া সুবিধা"))}</dt><dd>{policy.accommodations.length ? policy.accommodations.map(key => t(accommodations[key])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))}</dd></div>
           <div><dt>{t(words("Shared for", "শেয়ারের মেয়াদ"))}</dt><dd>{durationLabel(Date.parse(policy.expiresAt) - Date.parse(policy.approvedAt), language)}</dd></div>
-          <div><dt>{t(words("They can", "তিনি পারবেন"))}</dt><dd>{t(policy.allowReplies ? words("View · reply about this request", "দেখা · এই অনুরোধ নিয়ে উত্তর") : words("View only", "শুধু দেখা"))}</dd></div>
+          <div><dt>{t(words("They can", "তিনি পারবেন"))}</dt><dd>{t(replyPermissionWords(r.method, policy.allowReplies))}</dd></div>
           <div><dt>{t(words("Approved", "অনুমোদন"))}</dt><dd>{formatWhen(policy.approvedAt, language, now)}</dd></div>
           <div><dt>{t(policy.revokedAt ? words("Stopped", "বন্ধ করা হয়েছে") : words("Ends", "শেষ"))}</dt><dd>{formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)}</dd></div>
           <div><dt>{t(words("Receipt version", "রসিদের সংস্করণ"))}</dt><dd>{digits(policy.version, language)}</dd></div>
@@ -338,7 +340,9 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         <div className={styles.rowActions}>
           <ReadAloudButton uiLanguage={language} text={[t(words("Sharing receipt. Demo record.", "শেয়ারের রসিদ। ডেমো রেকর্ড।")), person, purposeText, r.message,
             ...detail.grants.map(grant => `${t(recordNames[grant.record.type])}: ${grant.record.fields.map(field => t(fieldNames[field] ?? words(field, field))).join(", ")}`),
-            t(policy.allowReplies ? words("Replies allowed for this request", "এই অনুরোধে উত্তরের অনুমতি আছে") : words("View only", "শুধু দেখা")),
+            `${t(words("Answer by", "উত্তরের উপায়"))}: ${t(methodWords[r.method])}`,
+            `${t(words("Asked for", "চাওয়া সুবিধা"))}: ${policy.accommodations.length ? policy.accommodations.map(key => t(accommodations[key])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))}`,
+            t(replyPermissionWords(r.method, policy.allowReplies)),
             t(words("Approved", "অনুমোদন")), formatWhen(policy.approvedAt, language, now), t(policy.revokedAt ? words("Stopped", "বন্ধ") : words("Ends", "শেষ")), formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)].join(". ")} language={policy.language} label={t(words("Read it aloud", "পড়ে শোনান"))} />
         </div>
       </section> : null;
@@ -388,7 +392,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
           </details>
           {receiptSection}
           <div className={styles.wzFoot}>
-            {canWrite && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setText(previous => previous.trim() ? previous : t(words("Correction to my earlier message: ", "আমার আগের বার্তার সংশোধন: "))); document.getElementById(`${id}-messages`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>{t(words("Send a correction", "সংশোধন পাঠান"))}</button>}
+            {canWrite && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setText(previous => previous.trim() ? previous : t(words("Correction to my earlier message: ", "আমার আগের বার্তার সংশোধন: "))); document.getElementById(`${id}-messages`)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>{t(words("Send a correction", "সংশোধন পাঠান"))}</button>}
             {canStop && <button type="button" className={`pro-btn ${styles.dangerBtn}`} disabled={busy || !!pending} onClick={() => setConfirmation("revoke")}>{t(words(`Stop sharing with ${person}`, `${person}-এর সঙ্গে শেয়ার বন্ধ করুন`))}</button>}
             {r.status !== "closed" && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={() => setConfirmation("close")}>{t(words("Close this request", "এই অনুরোধ বন্ধ করুন"))}</button>}
             {canStop && r.status !== "closed" && <p className={styles.meta}>{t(policy
@@ -461,7 +465,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </section>}
       {provider && policy && <div className={styles.supporterMeta} role="status">
         <p><strong>{t(words("Permission", "অনুমতি"))} · {formatLeft(left, language)}</strong></p>
-        <p>{t(policy.allowReplies ? words("Replies allowed", "উত্তর দেওয়া যাবে") : words("View only", "শুধু দেখার অনুমতি"))}</p>
+        <p>{t(replyPermissionWords(r.method, policy.allowReplies))}</p>
       </div>}
       {provider && (r.method === "aac" || !!policy?.accommodations.length) && <section className={styles.supporterNotice} aria-labelledby={`${id}-needs`}>
         <h3 id={`${id}-needs`}>{t(words("Access requests from the mother", "মায়ের সুবিধার অনুরোধ"))}</h3>
@@ -491,7 +495,8 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       <strong>{t(accessWords[access])}</strong>
       </p>
           <p>{t(words("Expires", "মেয়াদ শেষ"))} {formatWhen(policy.expiresAt, language, now)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>
-          <p>{t(policy.allowReplies ? words("View and scoped messages approved", "দেখা ও এই উদ্দেশ্যে বার্তার অনুমতি আছে") : words("View only", "শুধু দেখার অনুমতি"))}</p>
+          <p>{t(replyPermissionWords(r.method, policy.allowReplies))}</p>
+          <p>{t(words("Answer by", "উত্তরের উপায়"))}: {t(methodWords[r.method])}</p>
           {policy.accommodations.length > 0 && <ul>{policy.accommodations.map(key => <li key={key}>{t(accommodations[key])}</li>)}</ul>}
           <p>{t(words("Consent receipt version", "সম্মতির রসিদের সংস্করণ"))} {policy.version} · {formatWhen(policy.approvedAt, language, now)}</p>
         </div> : <p>{t(words("This earlier request has no request-bound permission receipt. Close or revoke it and create a reviewed request to use follow-up.", "এই পুরোনো অনুরোধে অনুরোধভিত্তিক সম্মতির রসিদ নেই। বন্ধ বা প্রত্যাহার করে পর্যালোচিত নতুন অনুরোধ তৈরি করুন।"))}</p>}

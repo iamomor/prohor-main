@@ -277,3 +277,20 @@ html:has(.prohor-voice-fab) { scroll-padding-bottom: 5.5rem; }
    instead of covering side-panel content across the page. */
 html[data-text-scale="huge"] .prohor-voice-fab-label { max-width: 7rem; }
 html[data-text-scale="huge"] .prohor-voice { max-width: calc(100vw - 1rem); }
+
+/* 200% text: the Talk pill must not cover the bottom bar's Call 999 /
+   toast area. Cap it in px (rem is doubled), lift it clear above the
+   bottom bar, and reserve scroll space so page-end controls (including
+   Call 999 buttons and status toasts) can always scroll out from under
+   it. The label stays fully readable; nothing is hidden. */
+html[data-text-scale="huge"] .prohor-voice {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(8rem + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 24px);
+}
+html[data-text-scale="huge"] .prohor-voice-fab { max-width: min(320px, calc(100vw - 24px)); }
+html[data-text-scale="huge"] .prohor-voice-fab-label { max-width: 180px; }
+html[data-text-scale="huge"]:has(.prohor-voice-fab) { scroll-padding-bottom: 16rem; }
+@media (min-width: 64rem) {
+  html[data-text-scale="huge"] .prohor-voice { bottom: max(16px, env(safe-area-inset-bottom)); }
+}

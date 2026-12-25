@@ -14,7 +14,8 @@ import type { BartaIntentOption, BartaIntentSelector } from "./approved-knowledg
  * OpenRouter selector required >=2 exact keyword signals, so in
  * production the global tier effectively never ran. This selector runs
  * in production whenever a key is configured (key = enable signal,
- * flag is a kill switch only), sends a redacted question, and accepts
+ * flag is a kill switch only) AND she has turned on the same consent
+ * that gates web answers, sends a redacted question, and accepts
  * only an allowed passage id or NONE.
  */
 const redact = (text: string) => text.normalize("NFKC")
@@ -99,7 +100,12 @@ async function askOpenRouterFree(question: string, options: BartaIntentOption[])
   return null;
 }
 
-export function getBartaGlobalSelector(): BartaIntentSelector | undefined {
+export function getBartaGlobalSelector(consent?: boolean): BartaIntentSelector | undefined {
+  // Same opt-in as web answers: without her explicit consent the question
+  // text never leaves for Gemini/OpenRouter; the deterministic dataset
+  // matching (and honest abstention) is the fallback. Enforced here on the
+  // server, so a missing or false client flag can never enable it.
+  if (consent !== true) return undefined;
   const flag = (process.env.PROHOR_BARTA_GLOBAL_AI ?? "").trim().toLowerCase();
   if (["0", "false", "no", "off"].includes(flag)) return undefined;
   const hasKey = Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.AI_API_KEY?.trim()
