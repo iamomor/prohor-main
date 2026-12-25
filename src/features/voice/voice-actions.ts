@@ -29,6 +29,7 @@ export type VoiceHandoff =
   | { type: "focus_emergency" };
 
 export const moduleNames: Record<ModuleId, Words> = {
+  home: { en: "Home", bn: "সংক্ষিপ্ত বিবরণ" },
   adapt: { en: "Adapt", bn: "অ্যাডাপ্ট" },
   barta: { en: "Barta", bn: "বার্তা" },
   shonket: { en: "Shonket", bn: "সংকেত" },
@@ -41,11 +42,11 @@ export const moduleNames: Record<ModuleId, Words> = {
 
 /** Signed-in mother: her own /app routes. Everyone else: public pages only. */
 const motherRoutes: Record<ModuleId, string> = {
-  adapt: "/app/accessibility", barta: "/app/ask", shonket: "/app/safety", jibonrekha: "/app/jibonrekha",
+  home: "/app", adapt: "/app/accessibility", barta: "/app/ask", shonket: "/app/safety", jibonrekha: "/app/jibonrekha",
   bujhi: "/app/bujhi", shusthota: "/app/shusthota", poth: "/app/poth", bondhon: "/app/bondhon",
 };
 const publicRoutes: Record<ModuleId, string> = {
-  adapt: "/accessibility", barta: "/ask", shonket: "/safety", jibonrekha: "/jibonrekha",
+  home: "/", adapt: "/accessibility", barta: "/ask", shonket: "/safety", jibonrekha: "/jibonrekha",
   bujhi: "/bujhi", shusthota: "/#module-shusthota", poth: "/poth", bondhon: "/bondhon",
 };
 
@@ -89,8 +90,8 @@ export function planVoiceAction(action: VoiceAction, ctx: { pathname: string }):
         return { kind: "clarify", options: ["shusthota", "barta"], say: { en: "Sign in to open your private diary.", bn: "ব্যক্তিগত ডায়েরি খুলতে সাইন ইন করুন।" } };
       }
       if (action.module === "shusthota") return {
-        kind: "navigate", href: "/app/shusthota#diary", module: "shusthota",
-        say: { en: "Opening your diary. Use the page to write privately.", bn: "আপনার ডায়েরি খুলছি। ব্যক্তিগতভাবে লিখতে পাতাটি ব্যবহার করুন।" },
+        kind: "handoff", step: { type: "write", text: action.text, module: "shusthota" },
+        say: { en: "Your words are in your diary draft. Check them and save them yourself.", bn: "আপনার কথা ডায়েরির খসড়ায় বসিয়েছি। দেখে নিজে সংরক্ষণ করুন।" },
       };
       return { kind: "handoff", step: { type: "write", text: action.text, module: "barta" }, say: { en: "Draft ready in Barta. Check it and send it yourself.", bn: "বার্তায় খসড়া তৈরি হয়েছে। দেখে নিজে পাঠান।" } };
     }
@@ -119,7 +120,7 @@ export function confirmedNavigation(step: ConfirmStep, ctx: { pathname: string }
   const role = roleForPath(ctx.pathname);
   if (step.type === "write") {
     if (step.module === "shusthota" && role !== "mother") return null;
-    return { href: routeFor(step.module, role), handoff: { type: "draft", module: step.module as "barta" | "shusthota", text: step.text } };
+    return { href: step.module === "shusthota" ? "/app/shusthota#diary" : routeFor(step.module, role), handoff: { type: "draft", module: step.module as "barta" | "shusthota", text: step.text } };
   }
   if (step.type === "search_poth") return { href: routeFor("poth", role), handoff: { type: "search_poth", text: step.text } };
   return null;

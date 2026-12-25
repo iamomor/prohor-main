@@ -96,7 +96,7 @@ for (const [said, want] of [
   ["hospital near me", "search_poth"],
   ["ডাক্তারের অ্যাপয়েন্টমেন্ট নিতে চাই", "book_visit"],
   ["আমাকে ডাক্তার দেখাতে হবে", "book_visit"],
-  ["ডাক্তারের সাথে কথা বলতে চাই", "book_visit"],
+  ["ডাক্তারের সাথে কথা বলতে চাই", "message_doctor"],
   ["আমার প্রেশার ১২০ বাই ৮০", "save_measurement"],
   ["আমার ওজন ৬২ কেজি", "save_measurement"],
   ["ওজন ৬২ লিখে রাখো", "save_measurement"],

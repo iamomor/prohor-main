@@ -71,3 +71,17 @@ test("the agent decides the module: symptom and decision questions are Barta's, 
   assert.equal(kind("কাছের স্বাস্থ্যকেন্দ্র কোথায়"), "search_poth");
   assert.equal(kind("টিকা কবে দিতে হবে"), "ask_barta");
 });
+
+test("personal assistant: sidebar names open their page, her day is noted, doctor gets her words", () => {
+  // Live screenshot 2026-12-26: "শেয়ার ও সহায়ক পেজে যেতে চাই" became a Barta draft.
+  assert.equal(kind("আমি শেয়ার ও সহায়ক পেজে যেতে চাই"), "open:bondhon");
+  assert.equal(kind("সংক্ষিপ্ত বিবরণ দেখাও"), "open:home");
+  assert.equal(kind("আমার গর্ভাবস্থা দেখাও"), "open:jibonrekha");
+  assert.equal(kind("অ্যাক্সেসিবিলিটি খোলো"), "open:adapt");
+  assert.equal(kind("সেবা ও সহায়তা খোলো"), "open:shonket");
+  assert.equal(kind("আজকে আমি দশ হাজার স্টেপ হেঁটেছি, নোট করে রাখো"), "note_activity");
+  assert.equal(kind("আজকে ৫ কিলোমিটার হেঁটেছি"), "note_activity");
+  assert.equal(kind("আমার আজকে মন ভালো না, এটা অ্যাড করে রাখো"), "save_mood");
+  assert.equal(kind("আমি ডাক্তারের সাথে কথা বলতে চাচ্ছি"), "message_doctor");
+  assert.equal(kind("ডাক্তারকে জিজ্ঞেস করতে চাই আজকে আমার বমি হচ্ছে"), "message_doctor");
+});
