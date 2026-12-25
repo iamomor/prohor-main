@@ -49,7 +49,7 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAd
         <p className="text-sm text-pro-muted">{t("“General” means a usual milestone. “You recorded” comes from your own visits. The due date is an estimate from your record.",
           "“সবার জন্য” মানে সাধারণ ধাপ। “আপনার লেখা” এসেছে আপনার নিজের ভিজিট থেকে। সম্ভাব্য প্রসবের তারিখ আপনার নথি থেকে হিসাব করা।")}</p>
       </div>
-      <div className="jr-timeline-legend"><span>● আপনার ভিজিট</span><span>○ সাধারণ ধাপ</span></div>
+      <div className="jr-timeline-legend"><span>● {t("Your visit", "আপনার ভিজিট")}</span><span>○ {t("General milestone", "সাধারণ ধাপ")}</span></div>
       <ol className="grid">
         {shown.map((item, index) => {
           const next = item === nextContact;
@@ -71,7 +71,7 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAd
       </ol>
       {(hidden > 0 || showAll) && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)} className={`${ui.link} w-fit`}>
         {showAll ? t("Show fewer", "কম দেখান") : t(`Show all milestones (${hidden} more)`, `সব ধাপ দেখান (আরও ${number.format(hidden)}টি)`)}</button>}
-      {onAddVisit && <button type="button" className={`${ui.secondary} ${ui.small} w-fit`} onClick={onAddVisit}>+ ডাক্তার দেখানো লিখুন</button>}
+      {onAddVisit && <button type="button" className={`${ui.secondary} ${ui.small} w-fit`} onClick={onAddVisit}>{t("+ Write a doctor visit", "+ ডাক্তার দেখানো লিখুন")}</button>}
     </section>
   );
 }

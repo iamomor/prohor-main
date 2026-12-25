@@ -3,6 +3,7 @@ import { boundedJson, sameOriginRequest } from "@/lib/auth/validation";
 import { googleHealthConsentSchema } from "@/lib/contracts/jibonrekha-current";
 import { authorizationUrl, createTransaction, decryptToken, encryptToken, hashState, revokeToken, scopes } from "@/features/jibonrekha/google-health/oauth";
 import { googleHealthConfig, googleHealthSession } from "@/features/jibonrekha/google-health/server";
+import { checkRateLimitFor, recordConsentFor } from "@/features/jibonrekha/server-guards";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,12 @@ export async function POST(request: Request) {
     try { body = await boundedJson(request, 512); } catch { return jsonNoStore({ code: "invalid-input" }, 400); }
     const parsed = googleHealthConsentSchema.safeParse(body);
     if (!parsed.success) return jsonNoStore({ code: "invalid-input" }, 400);
+    const limited = await checkRateLimitFor(config.db, session.ownerId, "jr-google-connect");
+    if (limited === "limited") return jsonNoStore({ code: "too-many-attempts" }, 429);
+    if (limited === "error") return jsonNoStore({ code: "unavailable" }, 503);
+    const consent = await recordConsentFor(config.db, session.ownerId, "google_health_connect", true,
+        { categories: parsed.data.categories });
+    if (consent === "error") return jsonNoStore({ code: "unavailable" }, 503);
     // Remove this mother's expired attempts (a claimed one may still be finishing), and cap the rest, so repeated
     // clicks cannot pile up rows. Abandoned attempts expire after 10 minutes anyway.
     const nowIso = new Date().toISOString();
@@ -59,6 +66,7 @@ export async function DELETE(request: Request) {
     const config = googleHealthConfig();
     if (!config) return jsonNoStore({ code: "unavailable" }, 503);
     if (!sameOriginRequest(request, config.origin)) return jsonNoStore({ code: "request-denied" }, 403);
+    await recordConsentFor(config.db, session.ownerId, "google_health_disconnect", false, {});
     const pending = await config.db.from("jibonrekha_google_health_oauth_transactions").delete().eq("owner_id", session.ownerId);
     if (pending.error) return jsonNoStore({ code: "unavailable" }, 503);
     const { data, error } = await config.db.from("jibonrekha_google_health_connections")

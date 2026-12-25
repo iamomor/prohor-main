@@ -212,7 +212,7 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
       </div>
       <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
         <Link href="/app/jibonrekha">{stage.loaded
-          ? <><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></>
+          ? <><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}{t(stage.motherhoodLabel ?? stageLabel[stage.stage])}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></>
           : <span role="status" aria-label={t({ en: "Loading your stage…", bn: "আপনার ধাপ আনা হচ্ছে…" })}><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>}</Link>
         {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? ` ${temperatureC(outside.feels, language)}` : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}{outside.observedAt ? ` · ${t(ageWords(outside.observedAt, nowMs))}` : ""}</span></a>}
         {demoAccount && <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>}

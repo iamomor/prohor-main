@@ -5,6 +5,7 @@ import { decryptToken, encryptToken, exchangeCode, GoogleHealthOAuthError, hashS
 import { readGoogleHealthIdentity } from "@/features/jibonrekha/google-health/provider";
 import { googleHealthConfig, googleHealthSession } from "@/features/jibonrekha/google-health/server";
 import { syncGoogleHealthSleep } from "@/features/jibonrekha/google-health/sync";
+import { isMissingRpc, recordConsentFor } from "@/features/jibonrekha/server-guards";
 
 export const runtime = "nodejs";
 export const maxDuration = 90;
@@ -58,23 +59,38 @@ export async function GET(request: Request) {
         if (identity.status !== "verified") return fail(identity.status);
         if (!token.refresh_token) return fail("refresh-required");
         const previous = await config.db.from("jibonrekha_google_health_connections")
-            .select("granted_scopes").eq("owner_id", session.ownerId).maybeSingle();
+            .select("granted_scopes,health_user_hash").eq("owner_id", session.ownerId).maybeSingle();
         if (previous.error) return fail("unavailable");
         const shrunk = (previous.data?.granted_scopes ?? []).some((scope: string) => !granted.includes(scope as typeof granted[number]));
         // Binds the connection to this Google Health user; a different account clears the old imports.
         const result = await config.db.rpc("jibonrekha_finish_bound_google_health_oauth", {
             p_state: stateHash, p_owner: session.ownerId, p_session: session.sessionId,
             p_ciphertext: encryptToken(token.refresh_token, config.key, session.ownerId), p_scopes: granted,
-            p_identity: identityHash(identity.healthUserId, config.key),
+            // Key rotation must not look like a different Google account:
+            // if the stored hash was made with the previous key, keep it.
+            p_identity: (() => {
+                const current = identityHash(identity.healthUserId, config.identityKey);
+                if (!config.previousIdentityKey || !previous.data?.health_user_hash) return current;
+                const legacy = identityHash(identity.healthUserId, config.previousIdentityKey);
+                return previous.data.health_user_hash === legacy ? legacy : current;
+            })(),
         });
         if (!result.error && result.data === true) {
             stored = true;
+            await recordConsentFor(config.db, session.ownerId, "google_health_connected", true,
+                { scopes: granted });
             // Consent shrank: imported days from the wider grant go before the
             // re-sync, which then re-imports only the granted categories. Read
             // gating hides anything left if this delete fails.
             if (shrunk) {
                 const removed = await config.db.rpc("jibonrekha_delete_google_health_sleep", { p_owner: session.ownerId });
                 if (removed.error) return redirect("connected-import-pending");
+                // That delete tombstones the range (M34); this reconnect is
+                // fresh consent, so clear it before the granted-only re-sync.
+                const cleared = await config.db.rpc("jr_clear_import_tombstones",
+                    { p_owner: session.ownerId, p_source: "google" });
+                if (cleared.error && !isMissingRpc(cleared.error))
+                    return redirect("connected-import-pending");
             }
             const status = await syncGoogleHealthSleep(config, session.ownerId, "initial");
             if (status === "authorization-required") return redirect(status);

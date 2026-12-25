@@ -13,8 +13,9 @@ import { placeName, usePothEvidence, type PothCopy } from "./PothPlace";
 import { downloadPlanPdf } from "./poth-pdf";
 import { needQuestions } from "./poth-intent";
 import { truncateGraphemes } from "./poth-text";
-import { confirmPlanAsOwn, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { confirmPlanAsOwn, hasCallNotes, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planCallNotesForPlace, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import styles from "./poth.module.css";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 
 const purposes = {
   checkup: ["Check-up", "চেকআপ"], scan: ["Scan or test", "স্ক্যান বা পরীক্ষা"],
@@ -30,6 +31,8 @@ const bagItems = {
   sanitary: ["Sanitary pads and soap", "স্যানিটারি প্যাড ও সাবান"],
   phone: ["Phone and charger", "ফোন ও চার্জার"],
   waterSnack: ["Water and a snack", "পানি ও হালকা খাবার"],
+  vaccineCard: ["Baby's vaccine (EPI) card", "শিশুর টিকার (EPI) কার্ড"],
+  babyRecords: ["Baby's health records", "শিশুর স্বাস্থ্য রেকর্ড"],
 } as const;
 type BagKey = keyof typeof bagItems;
 /** Which bag items are suggested for each purpose; every item stays available. */
@@ -39,6 +42,13 @@ const bagForPurpose: Record<Purpose, BagKey[]> = {
   birth: ["records", "ancCard", "clothing", "babyClothes", "sanitary", "phone"],
   after: ["records", "ancCard", "babyClothes", "sanitary", "phone", "waterSnack"],
 };
+/** Early motherhood (S5) after-birth visits: the baby's vaccine card and
+ * records lead, and the ANC card is no longer suggested — she is past
+ * antenatal care. Suggestion order only: every item stays available and
+ * tickable, and S3/S4 (and every non-mother route) keep the lists above. */
+const bagForEarlyMotherhood: BagKey[] = [
+  "vaccineCard", "babyRecords", "records", "babyClothes", "phone", "waterSnack",
+];
 const emptyQuestions = () => "[]";
 const NO_PLACE = "none";
 const isDemoText = isDemoPlanText;
@@ -80,6 +90,13 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const [nightRows, setNightRows] = useState<{ text: string; keep: boolean }[]>([]);
   const [nightStatus, setNightStatus] = useState("");
   const [sosDraft, setSosDraft] = useState<PothEmergencyDraft | null>(null);
+  // Stage-based purpose pre-select (mother shell only; public/account Poth
+  // never fetches records). Display-only initial value: it is never written
+  // into the plan, so a saved purpose can never be overridden by it — not
+  // even by the device-legacy merge that runs after mount — and tapping the
+  // pre-selected purpose clears it for this visit.
+  const motherhood = useMotherhoodStage(routeKind === "mother");
+  const [purposeTouched, setPurposeTouched] = useState(false);
   const [, setNotesTick] = useState(0);
   const birth = plan.places.find(place => place.id === plan.roles.birth);
   const evidence = usePothEvidence(birth ? [birth.id] : []);
@@ -111,14 +128,26 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const checkedCount = plan.checklist.filter(Boolean).length;
   void count;
   const bagKeys = Object.keys(bagItems) as BagKey[];
-  const suggestedBag = plan.purpose ? bagForPurpose[plan.purpose] : bagKeys;
+  const stagePurpose: Purpose | "" =
+    motherhood?.stage === "birth_preparation" ? "birth"
+    : motherhood?.stage === "postpartum_recovery" || motherhood?.stage === "early_motherhood" ? "after"
+    : "";
+  const effectivePurpose: Purpose | "" =
+    plan.purpose || (!purposeTouched && !demoPresent ? stagePurpose : "");
+  const suggestedBag = effectivePurpose === "after" && motherhood?.stage === "early_motherhood"
+    ? bagForEarlyMotherhood
+    : effectivePurpose ? bagForPurpose[effectivePurpose] : bagKeys;
   const orderedBag = [...suggestedBag, ...bagKeys.filter(key => !suggestedBag.includes(key))];
   const packedBag = orderedBag.filter(key => plan.bag.includes(key));
   const legacyBag = plan.bag.filter(key => !bagKeys.includes(key as BagKey));
   const realNightNotes = plan.nightNotes.filter(text => !isDemoText(text));
   // (demoPresent above: seeded/sample plan until she confirms it is hers.)
   const ownQuestions = questions.filter(text => !isSeededDemoQuestion(text));
-  const birthAnswers = birth ? readBirthCallNotes(birth.id, account) : [];
+  // Account-draft call notes first (they follow her across devices); the
+  // device copy is the fallback until the fold-in has run.
+  const draftBirthAnswers = birth ? planCallNotesForPlace(plan.callNotes, birth.id) : [];
+  const birthAnswers = draftBirthAnswers.length ? draftBirthAnswers
+    : birth ? readBirthCallNotes(birth.id, account) : [];
   const emergency = sosDraft ?? { ...readPothEmergency(account), dirty: false };
 
   const summaryLines = [
@@ -128,7 +157,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
       const details = [place.phone, place.area ?? place.district].filter(Boolean).join(" · ");
       return [`${roleLabel(role)} · ${displayName(place)}${details ? ` (${details})` : ""}`];
     })),
-    plan.purpose && !demoPresent && `${t("Purpose", "উদ্দেশ্য")} · ${purposes[plan.purpose][language === "en" ? 0 : 1]}`,
+    effectivePurpose && !demoPresent && `${t("Purpose", "উদ্দেশ্য")} · ${purposes[effectivePurpose][language === "en" ? 0 : 1]}`,
     !demoPresent && t(`${checkedCount}/8 checklist items marked`, `${num(checkedCount)}/৮টি চিহ্নিত`),
     ...(demoPresent ? [] : plan.checklist.flatMap((checked, index) => checked && visitSteps[index]
       ? [`☑ ${visitSteps[index][language === "en" ? 0 : 1]}`] : [])),
@@ -313,13 +342,15 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
 
         <PlanSection id="poth-plan-purpose" number={num(2)} title={t("Why you are going", "কেন যাচ্ছেন")}
           hint={t("This changes what the checklist and bag suggest.", "এটা অনুযায়ী তালিকা ও ব্যাগের পরামর্শ বদলায়।")}>
-          <p className={styles.printOnly}>{plan.purpose && purposes[plan.purpose][language === "en" ? 0 : 1]}</p>
+          <p className={styles.printOnly}>{effectivePurpose && purposes[effectivePurpose][language === "en" ? 0 : 1]}</p>
           <div className={styles.intentRow} data-no-print>{(Object.keys(purposes) as Purpose[]).map(purpose =>
-            <button key={purpose} type="button" className={styles.intent} aria-pressed={plan.purpose === purpose} onClick={() => change(current => ({ ...current, purpose: current.purpose === purpose ? "" : purpose }))}>{purposes[purpose][language === "en" ? 0 : 1]}</button>)}</div>
+            <button key={purpose} type="button" className={styles.intent} aria-pressed={effectivePurpose === purpose} onClick={() => { setPurposeTouched(true); if (plan.purpose || purpose !== effectivePurpose) change(current => ({ ...current, purpose: current.purpose === purpose ? "" : purpose })); }}>{purposes[purpose][language === "en" ? 0 : 1]}</button>)}</div>
         </PlanSection>
 
         <PlanSection id="poth-plan-questions" number={num(3)} title={t("Questions to ask", "যা জিজ্ঞেস করবেন")}
-          hint={t("Write them now so nothing is forgotten in the room.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান।")}>
+          hint={motherhood?.stage === "early_motherhood"
+            ? t("Write them now so nothing is forgotten in the room — including anything about your baby's vaccine card or records.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান — শিশুর টিকার কার্ড বা রেকর্ড নিয়ে কোনো প্রশ্ন থাকলেও।")
+            : t("Write them now so nothing is forgotten in the room.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান।")}>
           <PothSavedVisitQuestions account={account} language={language} hasOtherQuestions={planOnlyQuestions.length > 0}
             onRemoveQuestion={text => { if (latestPlan.current.questions.includes(text)) change(current => ({ ...current, questions: current.questions.filter(item => item !== text) })); }} />
           {duplicateQuestions > 0 && <p className={styles.meta} data-no-print>{t("A question kept in both lists is shown only once.", "দুই তালিকায় রাখা প্রশ্ন একবারই দেখানো হচ্ছে।")}</p>}
@@ -363,7 +394,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
 
         <div className={styles.planEmbedded}><PothVisitPreparation inPlan onProgress={onProgress}
           accountSaved={accountSaved} accountChecklist={plan.checklist} accountSaveConfirmed={saved}
-          account={account} purpose={plan.purpose} saving={saving}
+          account={account} purpose={effectivePurpose} saving={saving}
           onChecklistChange={checked => change(current => ({ ...current, checklist: checked }))} onAccountSave={onSave} /></div>
 
         <PlanSection id="poth-plan-night" number={num(5)} title={t("Birth night plan (optional)", "প্রসবের রাতের পরিকল্পনা (ঐচ্ছিক)")}
@@ -372,7 +403,12 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
             {birth && <PothBirthReady place={{ ...birth, name: displayName(birth) }} bn={language === "bn"} account={account}
               birthPlaceId={plan.roles.birth}
               verified={key => { const claim = evidence[birth.id]?.[key as keyof typeof evidence[string]]; return Boolean(claim && claim.value !== "unknown"); }}
-              showBirthChoice={false} onNotesChange={() => setNotesTick(value => value + 1)} />}
+              showBirthChoice={false} onNotesChange={() => setNotesTick(value => value + 1)}
+              draftNotes={plan.callNotes}
+              onCallNotesChange={notes => change(current => ({
+                ...current,
+                callNotes: hasCallNotes(notes) ? notes : undefined,
+              }), { debounce: true })} />}
             <div className={styles.fieldPair}>
               <label className={styles.field}>{t("Transport", "যাতায়াত")}
                 <input value={plan.transport} maxLength={300} placeholder={t("Who takes you, and how", "কে নিয়ে যাবেন, কীভাবে")}
@@ -413,7 +449,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
           <fieldset className={styles.checkGroup}><legend>{t("Hospital bag (clinician review pending)", "হাসপাতালের ব্যাগ (চিকিৎসকের পর্যালোচনা বাকি)")} · {num(packedBag.length)}/{num(orderedBag.length)} {t("packed", "রাখা হয়েছে")}</legend>
             {orderedBag.map(key => <label key={key} className={styles.checkChip} data-on={plan.bag.includes(key)}><Checkbox checked={plan.bag.includes(key)} onCheckedChange={value =>
               change(current => ({ ...current, bag: value === true ? [...new Set([...current.bag, key])] : current.bag.filter(item => item !== key) }))} />
-              {bagItems[key][language === "en" ? 0 : 1]}{plan.purpose && suggestedBag.includes(key) && <strong> · {t("suggested for this visit", "এই সাক্ষাতের জন্য পরামর্শ")}</strong>}</label>)}
+              {bagItems[key][language === "en" ? 0 : 1]}{effectivePurpose && suggestedBag.includes(key) && <strong> · {t("suggested for this visit", "এই সাক্ষাতের জন্য পরামর্শ")}</strong>}</label>)}
             {legacyBag.length > 0 && <p className={styles.meta}>{t(`${legacyBag.length} earlier bag item(s) are still kept in your plan.`, `আগের ${num(legacyBag.length)}টি ব্যাগের জিনিস পরিকল্পনায় রাখা আছে।`)}</p>}
           </fieldset>
         </PlanSection>

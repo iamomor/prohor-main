@@ -8,6 +8,8 @@
  * the `provider` workspace role (providerKinds doctor/chw), so they share
  * this nav. Pure data so unit tests can assert the role filtering.
  */
+import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
+
 export type ShellRole = "mother" | "provider" | "supporter" | "member";
 
 export type ShellNavItem = {
@@ -192,6 +194,82 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
 export function shellNavFor(role: ShellRole): ShellNav {
   return SHELL_NAV[role];
 }
+
+/**
+ * Stage-aware mother nav: after a recorded birth (postpartum recovery /
+ * early motherhood) the Jibonrekha entry reads "My journey / আমার যাত্রা"
+ * instead of "My pregnancy / আমার গর্ভাবস্থা" — the destination holds her own
+ * recovery record alongside the baby's, so it is not labelled as the baby's
+ * alone (existing copy already says "Your journey after birth /
+ * জন্মের পরের যাত্রা"). Same href, icon and order; label text only. The
+ * mobile entry already reads "Journey / সফর" at every stage, so it is
+ * unchanged. Every other role, and a mother with no derived stage (or a
+ * suppressed one), gets the exact static nav above.
+ */
+export function shellNavForStage(
+  role: ShellRole,
+  stage: MotherhoodStage | null,
+  stageLoading = false,
+): ShellNav {
+  const nav = SHELL_NAV[role];
+  if (role !== "mother") return nav;
+  // While her stage is still loading, use the neutral journey label so an
+  // after-birth mother never sees a "My pregnancy" flash; the exact label
+  // returns as soon as the derived stage is known (or known to be none).
+  if (stage === null) {
+    if (!stageLoading) return nav;
+    return {
+      ...nav,
+      sections: nav.sections.map((section) => ({
+        ...section,
+        items: section.items.map((item) =>
+          item.href === "/app/jibonrekha"
+            ? { ...item, en: "My journey", bn: "আমার যাত্রা" }
+            : item,
+        ),
+      })),
+    };
+  }
+  const afterBirth =
+    stage === "postpartum_recovery" || stage === "early_motherhood";
+  const lead = EXPLORE_LEAD[stage];
+  if (!afterBirth && !lead) return nav;
+  return {
+    ...nav,
+    sections: nav.sections.map((section) => {
+      const items = section.items.map((item) =>
+        afterBirth && item.href === "/app/jibonrekha"
+          ? { ...item, en: "My journey", bn: "আমার যাত্রা" }
+          : item,
+      );
+      if (!lead || !items.some((item) => lead.includes(item.href))) {
+        return { ...section, items };
+      }
+      const rank = (href: string) => {
+        const index = lead.indexOf(href);
+        return index === -1 ? lead.length : index;
+      };
+      // Stable sort: lead items first in lead order, the rest keep theirs.
+      return {
+        ...section,
+        items: [...items].sort((a, b) => rank(a.href) - rank(b.href)),
+      };
+    }),
+  };
+}
+
+/** Explore-section order that surfaces what the stage needs first:
+ * birth preparation (S3) leads with Find care (Poth: birth place, transport,
+ * bag) then Warning signs; postpartum recovery (S4) leads with Warning
+ * signs (after-birth danger signs) then Find care. Reorder only — every
+ * item keeps its exact label, href and icon, nothing is renamed (calling
+ * Jibonrekha "Birth preparation" would hide her records behind a stage
+ * name) and nothing is removed. Mobile order is unchanged (muscle memory
+ * on the five fixed slots), as are all other stages and roles. */
+const EXPLORE_LEAD: Partial<Record<MotherhoodStage, string[]>> = {
+  birth_preparation: ["/app/poth", "/app/safety"],
+  postpartum_recovery: ["/app/safety", "/app/poth"],
+};
 
 /** All sidebar destinations for a role (for titles / tests). */
 export function shellNavItems(role: ShellRole): ShellNavItem[] {

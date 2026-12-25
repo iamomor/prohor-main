@@ -6,6 +6,8 @@ import { translations } from "@/i18n/translations";
 import styles from "./shonket.module.css";
 import { useSafetyBase } from "./safety-base";
 import { useLanguageSync } from "./care/CareFrame";
+import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 
 const categories = [
   { slug: "pregnancy", title: "pregnancy", description: "pregnancyDescription", Icon: Baby },
@@ -14,12 +16,36 @@ const categories = [
   { slug: "perinatal-mental-health", title: "mental", description: "mentalDescription", Icon: HeartPulse },
 ] as const;
 
+type CategorySlug = (typeof categories)[number]["slug"];
+
+/**
+ * Topic order by record-derived stage: the same four reviewed topics, most
+ * relevant first. No newborn topic exists, so early motherhood leads with
+ * postpartum and mental health rather than invented content.
+ */
+const stageCategoryOrder: Record<MotherhoodStage, readonly CategorySlug[]> = {
+  early_pregnancy: ["pregnancy", "labour-and-childbirth", "postpartum", "perinatal-mental-health"],
+  pregnancy_continuity: ["pregnancy", "labour-and-childbirth", "postpartum", "perinatal-mental-health"],
+  birth_preparation: ["labour-and-childbirth", "pregnancy", "postpartum", "perinatal-mental-health"],
+  postpartum_recovery: ["postpartum", "perinatal-mental-health", "pregnancy", "labour-and-childbirth"],
+  early_motherhood: ["postpartum", "perinatal-mental-health", "pregnancy", "labour-and-childbirth"],
+};
+
 export function WarningSigns() {
   useLanguageSync();
   const { language, t } = useLanguage();
   const copy = translations.shonket;
   const base = useSafetyBase();
   const bn = language === "bn";
+  // Stage ordering only inside the signed-in mother app (/app/safety).
+  // Public/marketing (/safety) and the account mount (every role) keep the
+  // current order and never fetch records; a failed fetch also keeps it.
+  const derivedStage = useMotherhoodStage(base.startsWith("/app/"))?.stage ?? null;
+  const orderedCategories = derivedStage
+    ? stageCategoryOrder[derivedStage].map(
+        (slug) => categories.find((category) => category.slug === slug)!,
+      )
+    : categories;
   return <div className={styles.sot} lang={language}>
     <nav className={styles.sotCrumb} aria-label={t(copy.nav.breadcrumb)}><Link href={base}>{t(copy.nav.shonketHome)}</Link><span aria-hidden="true">/</span><span aria-current="page">{t(copy.nav.safetyInformation)}</span></nav>
     <header>
@@ -34,7 +60,7 @@ export function WarningSigns() {
         : <Link href="/sign-in?next=/app/care/new">{t({ en: "Ask a person for help (sign-in needed)", bn: "কোনো মানুষের সাহায্য চান (সাইন ইন লাগবে)" })}</Link>}.</span>
     </aside>
     <div>
-      {categories.map(({ slug, title, description, Icon }, index) => (
+      {orderedCategories.map(({ slug, title, description, Icon }, index) => (
         <Link key={slug} href={`${base}/information/${slug}`} className={styles.sotTopic}>
           <span className={styles.sotPathNum}>{bn ? (index + 1).toLocaleString("bn-BD").padStart(2, "০") : String(index + 1).padStart(2, "0")}</span>
           <span className={styles.sotRowIc}><Icon size={27} aria-hidden="true" /></span>

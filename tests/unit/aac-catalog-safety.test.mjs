@@ -28,13 +28,17 @@ const NEW_IDS = ["please_wait", "say_again", "speak_slowly", "write_it", "show_m
   "understand", "pause_talk", "my_way", "privacy", "interpreter"];
 // Danger-sign symbols added to Symptoms after the Talking-with-me step.
 const DANGER_IDS = ["waters_broke", "fits_seizure", "cannot_breathe"];
+// Postpartum / baby communication phrases (five-stage Batch 3): symptoms appended
+// after the danger signs, requests appended after the original requests.
+const POSTPARTUM_SYMPTOM_IDS = ["stitches_pain", "baby_not_feeding", "baby_fever"];
+const POSTPARTUM_REQUEST_IDS = ["breastfeeding_help", "night_rest_help"];
 
-test("catalog holds the original 24, 3 danger signs and 12 Talking-with-me items; originals untouched", async () => {
+test("catalog holds the original 24, 3 danger signs, 5 postpartum and 12 Talking-with-me items; originals untouched", async () => {
   const ids = aac.AAC_CATALOG.flatMap(category => category.items.map(item => item.id));
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
-  assert.equal(ids.length, 39);
-  assert.deepEqual(ids, [...ORIGINAL_IDS.slice(0, 9), ...DANGER_IDS, ...ORIGINAL_IDS.slice(9), ...NEW_IDS], "existing order kept");
-  assert.deepEqual(aac.AAC_CATALOG.map(c => `${c.id}:${c.items.length}`), ["symptoms:12", "body-areas:6", "requests:6", "feelings:3", "talking:12"]);
+  assert.equal(ids.length, 44);
+  assert.deepEqual(ids, [...ORIGINAL_IDS.slice(0, 9), ...DANGER_IDS, ...POSTPARTUM_SYMPTOM_IDS, ...ORIGINAL_IDS.slice(9, 21), ...POSTPARTUM_REQUEST_IDS, ...ORIGINAL_IDS.slice(21), ...NEW_IDS], "existing order kept");
+  assert.deepEqual(aac.AAC_CATALOG.map(c => `${c.id}:${c.items.length}`), ["symptoms:15", "body-areas:6", "requests:8", "feelings:3", "talking:12"]);
   // Field-for-field comparison against the committed HEAD catalog.
   const head = await load(execFileSync("git", ["show", "HEAD:src/features/adapt/lib/aac-phrases.ts"], { encoding: "utf8" }));
   for (const before of head.AAC_CATALOG.flatMap(category => category.items)) {
@@ -43,14 +47,15 @@ test("catalog holds the original 24, 3 danger signs and 12 Talking-with-me items
 });
 
 test("every new item has words in both languages, never an emoji alone", () => {
-  for (const id of NEW_IDS) {
+  for (const id of [...NEW_IDS, ...POSTPARTUM_SYMPTOM_IDS, ...POSTPARTUM_REQUEST_IDS]) {
     const item = aac.AAC_ITEMS_BY_ID.get(id);
     for (const text of [item.labelEn, item.labelBn, item.enFragment, item.bnFragment]) {
       assert.match(text, /[A-Za-zঀ-৿]{2}/u, `${id}: "${text}"`);
     }
     assert.match(item.labelBn + item.bnFragment, /[ঀ-৿]/u, `${id} has Bangla`);
-    assert.equal(phrase([id], "en"), item.enFragment);
-    assert.equal(phrase([id], "bn"), item.bnFragment);
+    // Symptom fragments carry no full stop (existing style); the generator adds it.
+    assert.equal(phrase([id], "en"), item.enFragment.endsWith(".") ? item.enFragment : `${item.enFragment}.`);
+    assert.equal(phrase([id], "bn"), item.bnFragment.endsWith("।") ? item.bnFragment : `${item.bnFragment}।`);
   }
 });
 

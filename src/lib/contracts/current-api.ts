@@ -37,6 +37,7 @@ import {
   googleHealthConsentSchema, googleHealthDaysSchema, googleHealthWellbeingSchema,
 } from "./jibonrekha-current";
 import { phoneBatch, phoneLinkRequest, phoneMetric, phoneSecret, savedPhoneMetric, savedPhoneStep } from "./jibonrekha-phone";
+import { appointmentPurposes, appointmentStatuses } from "../appointments/appointments-core";
 
 // Derived from the existing feature schemas; no second domain validation system.
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -110,6 +111,47 @@ const googleHealthSchedulerResponses = {
   403: requestDenied,
   503: unavailable.extend({ attempted: count.optional() }),
 };
+// Planned appointments (Batch 5): the row mirrors the route's select list
+// exactly (no owner_user_id is ever returned to the mother). Until migration
+// 20261225101043 is applied every method answers the honest not-configured
+// 503 below instead of pretending the feature is on.
+const appointmentRowSchema = z.strictObject({
+  id: z.uuid(), subject: z.enum(["mother", "baby"]),
+  pregnancy_id: z.uuid().nullable(), baby_id: z.uuid().nullable(),
+  purpose: z.enum(appointmentPurposes),
+  scheduled_at: z.iso.datetime({ offset: true }),
+  place_note: z.string().nullable(), note: z.string().nullable(),
+  status: z.enum(appointmentStatuses),
+  remind_at: z.iso.datetime({ offset: true }).nullable(),
+  reminder_sent_at: z.iso.datetime({ offset: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }),
+});
+const appointmentNotConfigured = z.strictObject({
+  code: z.literal("not-configured"), configured: z.literal(false), message: nonEmptyText(500),
+});
+const appointmentUnavailable = z.union([appointmentNotConfigured, starterHealthResponseSchema]);
+// Mirrors the route's createSchema, including its subject/reminder/date
+// refinements; purpose/status enums come from appointments-core.
+const createAppointmentRequestSchema = z.strictObject({
+  subject: z.enum(["mother", "baby"]),
+  pregnancyId: z.uuid().nullable(),
+  babyId: z.uuid().nullable(),
+  purpose: z.enum(appointmentPurposes),
+  scheduledAt: z.iso.datetime({ offset: true }),
+  placeNote: z.string().trim().min(1).max(300).nullable(),
+  note: z.string().trim().min(1).max(2000).nullable(),
+  remindAt: z.iso.datetime({ offset: true }).nullable(),
+}).refine(value =>
+  (value.subject === "mother" && value.babyId === null)
+  || (value.subject === "baby" && value.pregnancyId === null && value.babyId !== null))
+  .refine(value => value.remindAt === null
+    || Date.parse(value.remindAt) <= Date.parse(value.scheduledAt))
+  .refine(value => {
+    const scheduled = Date.parse(value.scheduledAt);
+    const now = Date.now();
+    return scheduled >= now - 366 * 86_400_000 && scheduled <= now + 731 * 86_400_000;
+  });
 
 const feedbackItemSchema = z.strictObject({
   id: z.uuid(),
@@ -407,6 +449,101 @@ export const currentApiContracts = {
   "DELETE /api/google-health/wellbeing": {
     source: "src/app/api/google-health/wellbeing/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
     request: z.undefined(), responses: { 200: z.strictObject({ deleted: z.literal(true) }), ...googleHealthWriteErrors },
+  },
+  "POST /api/jibonrekha/consent": {
+    source: "src/app/api/jibonrekha/consent/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Print/share consent event only; no health values accepted or stored.
+    request: z.strictObject({ kind: z.enum(["print", "share"]), document: z.string().trim().min(1).max(80) }),
+    responses: {
+      200: z.strictObject({ recorded: z.boolean() }),
+      400: z.strictObject({ code: z.literal("invalid-input") }),
+      401: z.strictObject({ code: z.literal("session-required") }),
+      403: z.strictObject({ code: z.enum(["request-denied", "session-required"]) }),
+      429: z.strictObject({ code: z.literal("rate-limited") }),
+      503: unavailable,
+    },
+  },
+  "GET /api/jibonrekha/documents": {
+    source: "src/app/api/jibonrekha/documents/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Own files in the private jr-documents bucket, newest first, max 100.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ documents: z.array(z.strictObject({
+        path: z.string().min(1), name: z.string().min(1),
+        createdAt: z.string().nullable(), size: z.number().nullable(),
+      })).max(100) }),
+      401: starterHealthResponseSchema, 403: starterHealthResponseSchema,
+      503: z.union([starterHealthResponseSchema, z.strictObject({ code: z.literal("not-enabled"), message: z.string().min(1) })]),
+    },
+  },
+  "POST /api/jibonrekha/documents": {
+    source: "src/app/api/jibonrekha/documents/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Multipart file upload, PDF/photo <=10 MB, own folder only.
+    request: z.instanceof(FormData),
+    responses: {
+      201: z.strictObject({ saved: z.literal(true), path: z.string().min(1), name: z.string().min(1) }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema,
+      403: starterHealthResponseSchema,
+      503: z.union([starterHealthResponseSchema, z.strictObject({ code: z.literal("not-enabled"), message: z.string().min(1) })]),
+    },
+  },
+  "DELETE /api/jibonrekha/documents": {
+    source: "src/app/api/jibonrekha/documents/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Own-folder path only; storage RLS enforces the same rule.
+    request: z.strictObject({ path: z.string().min(1).max(300) }),
+    responses: {
+      200: z.strictObject({ deleted: z.literal(true) }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema,
+      403: starterHealthResponseSchema, 404: starterHealthResponseSchema,
+      503: z.union([starterHealthResponseSchema, z.strictObject({ code: z.literal("not-enabled"), message: z.string().min(1) })]),
+    },
+  },
+  "GET /api/appointments": {
+    source: "src/app/api/appointments/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Own planned appointments only (RLS), soonest first, at most 100;
+    // 503 not-configured until migration 20261225101043 is applied.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ configured: z.literal(true), appointments: z.array(appointmentRowSchema).max(100) }),
+      401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: appointmentUnavailable,
+    },
+  },
+  "POST /api/appointments": {
+    source: "src/app/api/appointments/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Same-origin JSON <=8 KiB; a saved plan is not a booking with any
+    // facility. At most 500 appointments per account (400 beyond that).
+    request: createAppointmentRequestSchema,
+    responses: {
+      201: z.strictObject({ configured: z.literal(true), saved: z.literal(true), appointment: appointmentRowSchema }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema,
+      403: starterHealthResponseSchema, 503: appointmentUnavailable,
+    },
+  },
+  "PATCH /api/appointments": {
+    source: "src/app/api/appointments/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "mother",
+    // Status only (planned -> done/missed/cancelled, or undo to planned);
+    // rescheduling is cancel + create anew. 409 when the transition is not
+    // possible or the row changed concurrently.
+    request: z.strictObject({ id: z.uuid(), status: z.enum(appointmentStatuses) }),
+    responses: {
+      200: z.strictObject({ configured: z.literal(true), saved: z.literal(true), appointment: appointmentRowSchema }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema,
+      403: starterHealthResponseSchema, 404: starterHealthResponseSchema,
+      409: starterHealthResponseSchema, 503: appointmentUnavailable,
+    },
+  },
+  "GET /api/reminders/dispatch": {
+    source: "src/app/api/reminders/dispatch/route.ts", status: "Limited", owners: ["Apurbo", "Omor"], auth: "scheduler-secret",
+    // Vercel Cron (daily 02:00 UTC) with Bearer CRON_SECRET, same scheduler
+    // auth as google-health. Counts only; configured:false with 200 while
+    // the appointments migration is pending, 503 when the service env is
+    // absent or the query fails.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ configured: z.boolean(), due: count, claimed: count, notified: count, released: count }),
+      403: requestDenied,
+      503: z.strictObject({ code: z.literal("unavailable"), configured: z.boolean() }),
+    },
   },
   "POST /api/reports/commit": {
     source: "src/app/api/reports/commit/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",

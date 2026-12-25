@@ -49,6 +49,19 @@ export const careStages: { value: string; label: Text }[] = [
   { value: "postpartum", label: { en: "After birth", bn: "সন্তান জন্মের পর" } },
   { value: "prefer_not_to_say", label: { en: "Prefer not to say", bn: "বলতে চাই না" } },
 ];
+/** Display labels for stored careStage values that are not (yet) offered
+ * in the profile select: a stored birth_preparation / early_motherhood
+ * value must read as itself, never "Not added". Display only — adding
+ * these to `careStages` would make the select send values the account
+ * RPC does not accept before the owner migration, so they stay out. */
+export const careStageDisplayLabels: { value: string; label: Text }[] = [
+  ...careStages,
+  { value: "early_pregnancy", label: { en: "Early pregnancy", bn: "প্রাথমিক গর্ভাবস্থা" } },
+  { value: "pregnancy_continuity", label: { en: "Pregnancy continuity", bn: "গর্ভাবস্থার ধারাবাহিকতা" } },
+  { value: "birth_preparation", label: { en: "Birth preparation", bn: "জন্মের প্রস্তুতি" } },
+  { value: "early_motherhood", label: { en: "Early motherhood", bn: "প্রাথমিক মাতৃত্ব" } },
+  { value: "postpartum_recovery", label: { en: "Postpartum recovery", bn: "প্রসব-পরবর্তী সুস্থতা" } },
+];
 /** Root stage truth: a dated pregnancy record or a born baby outranks a
  * stale self-reported stage ("Planning a pregnancy" beside Week 27).
  * prefer_not_to_say is a choice, never overridden. */

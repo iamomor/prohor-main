@@ -8,6 +8,7 @@ import { ui } from "../jibonrekha-ui";
 import { unitLabel, useL } from "../use-l";
 import { CarePrintDialog } from "./CarePrintDialog";
 import { buildSummary, emptyChoice, pregnancyLabelOf, provenanceOf, selectable, type Provenance, type VisitChoice } from "./visit-prep";
+import { glucoseContextLabel, glucoseContextSuffix } from "../glucose-context";
 
 export const provenanceCopy: Record<Provenance, [string, string]> = {
   self_reported: ["You entered", "আপনার লেখা"],
@@ -69,7 +70,7 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
     <><ul className="grid gap-1">{rows.slice(0, 30).map(o => { const p = provenanceOf(o); return <li key={o.id}>
       <label className="flex min-h-11 items-start gap-3 rounded-field px-2 py-1.5 hover:bg-pro-surface">
         <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--pro-primary)]" checked={choice.observations.includes(o.id)} onChange={() => toggle(o.id)} />
-        <span className="grid min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{kindLabel(o.kind)}: {o.value} {unitLabel(o.unit, t.bn)}</span>
+        <span className="grid min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{kindLabel(o.kind)}{glucoseContextSuffix(o, t.bn)}: {o.value} {unitLabel(o.unit, t.bn)}</span>
           <span className="text-sm text-pro-muted">{day.format(new Date(o.observed_at))} · <span className={p === "extracted_unverified" ? "font-semibold text-pro-warning" : ""}>{t(...provenanceCopy[p])}</span> · {pregnancyText(pregnancyLabelOf(records, o.pregnancy_id))}</span></span>
       </label></li>; })}</ul>
     {rows.length > 30 && <p className="text-sm text-pro-muted">{t(`Showing the latest 30 · ${n(rows.length)} in total`, `সাম্প্রতিক ${n(30)}টি · মোট ${n(rows.length)}টি`)}</p>}</>;
@@ -127,7 +128,7 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
         {[{ title: t("Measurements", "মাপ"), lines: summary.measurements }, { title: t("From reports", "রিপোর্ট থেকে"), lines: summary.reports }].map(group => group.lines.length > 0 && <div key={group.title} className="overflow-x-auto">
           <table className="w-full border-collapse text-left"><caption className="text-left font-semibold">{group.title}</caption>
             <thead><tr className="border-b border-pro-border"><th scope="col" className="p-1.5">{t("Item", "তথ্য")}</th><th scope="col" className="p-1.5">{t("Value", "মান")}</th><th scope="col" className="p-1.5">{t("Date", "তারিখ")}</th><th scope="col" className="p-1.5">{t("Source", "উৎস")}</th></tr></thead>
-            <tbody>{group.lines.map(l => <tr key={l.id} className="border-b border-pro-border"><td className="p-1.5">{kindLabel(l.kind)}</td><td className="p-1.5">{l.value} {unitLabel(l.unit, t.bn)}</td><td className="p-1.5">{day.format(new Date(l.observedAt))}</td><td className="p-1.5">{t(...provenanceCopy[l.provenance])} · {pregnancyText(l.pregnancyLabel)}</td></tr>)}</tbody></table></div>)}
+            <tbody>{group.lines.map(l => <tr key={l.id} className="border-b border-pro-border"><td className="p-1.5">{kindLabel(l.kind)}{l.glucoseContext ? ` · ${glucoseContextLabel(l.glucoseContext, t.bn)}` : ""}</td><td className="p-1.5">{l.value} {unitLabel(l.unit, t.bn)}</td><td className="p-1.5">{day.format(new Date(l.observedAt))}</td><td className="p-1.5">{t(...provenanceCopy[l.provenance])} · {pregnancyText(l.pregnancyLabel)}</td></tr>)}</tbody></table></div>)}
         {summary.symptoms && <p className="[overflow-wrap:anywhere] whitespace-pre-line"><strong>{t("Symptoms (my words)", "উপসর্গ (আমার কথায়)")}:</strong> {summary.symptoms}</p>}
         {summary.medicines && <p className="[overflow-wrap:anywhere] whitespace-pre-line"><strong>{t("Medicines (checked by me)", "ওষুধ (আমি দেখেছি)")}:</strong> {summary.medicines}</p>}
         {unconfirmedMedicines && <p className="font-semibold text-pro-warning">{t("You typed a medicines list but did not tick \u201cI checked\u201d — it will not be printed.", "ওষুধের তালিকা লেখা আছে কিন্তু 'দেখেছি' টিক দেওয়া হয়নি — প্রিন্টে যাবে না।")}</p>}

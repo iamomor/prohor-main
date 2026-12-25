@@ -16,6 +16,7 @@ import {
 import { BartaChatStarter } from "./BartaChatStarter";
 import { educationTopicIds } from "./education-topics";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
+import { motherhoodStageBadgeText, useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import styles from "./barta-workspace.module.css";
 
 type Tab = "chat" | "topics" | "visit" | "history" | "how";
@@ -134,6 +135,17 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const wallet = useWallet();
   const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
   const lang = language === "bn" ? "bn" : "en";
+  // Record-derived stage for the signed-in mother (shared fetch with the
+  // chat starters, so rail and starters can never disagree). Public Barta
+  // has no account and never fetches. Her wallet wins whenever she shared
+  // a stage, and a sensitivity mode (after loss / baby in hospital) always
+  // wins: the derived text only fills the wallet-off gap that used to say
+  // "Share your stage…" while starters were already sorted by her records.
+  const motherhood = useMotherhoodStage(Boolean(account));
+  const sensitive = wallet.lifeStage === "after_loss" || wallet.lifeStage === "baby_in_hospital";
+  const derivedStageText = !stage && !sensitive
+    ? motherhoodStageBadgeText(motherhood, lang)
+    : null;
   const railWeek = stage === "pregnant" && wallet.enabled.pregnancy_week ? wallet.pregnancyWeek : null;
   const railStage = stage
     ? `${stage === "pregnant" && lang === "bn" ? "গর্ভাবস্থা" : lifeStageNames[stage][lang]}${railWeek !== null ? ` · ${num(railWeek)} ${lang === "bn" ? "সপ্তাহ" : "weeks"}` : ""}`
@@ -156,7 +168,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           <p className={styles.lede}>{t.lede}</p>
         </div>
         <div className={styles.stage}>
-          <span>{stage ? railStage : t.stageOff}</span>
+          <span>{stage ? railStage : derivedStageText ? `${t.stageOn} ${derivedStageText}` : t.stageOff}</span>
           <Link className={styles.stageButton} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}>{stage ? t.stageChange : t.stageShare}</Link>
         </div>
       </header>
@@ -248,7 +260,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           {/* Phones hide the header pill, so this is their only way to share a stage; wider screens never show both. */}
           <section className={styles.stagePhone}>
             <h2 className={styles.railHead}>{lang === "bn" ? "আপনার ধাপ" : "Your stage"}</h2>
-            <Link className={styles.railLink} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.railLink} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{derivedStageText ? (lang === "bn" ? "আপনার ধাপ অনুযায়ী সাজানো" : "Sorted for your stage") : (lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions")}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : derivedStageText ?? railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
         </aside>
       </div>

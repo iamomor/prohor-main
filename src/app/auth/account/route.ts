@@ -4,6 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { accountAccessSchema, accountActionSchema, supporterConnectionSchema } from "@/lib/contracts/account";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { authDestination, readIdentity } from "@/lib/auth/access";
+import { saveSignupJourney } from "@/lib/auth/signup-journey-server";
 
 function respond(body: unknown, status = 200) {
   const response = jsonNoStore(body, status);
@@ -106,6 +107,12 @@ export async function POST(request: Request) {
       }
     }
     if (result.error) return failure(result.error);
+    if (action.action === "onboard") {
+      // Profile-pending retry / account setup: same silent, idempotent
+      // sign-up date save as the sign-up handler (stable key, no duplicates).
+      await saveSignupJourney(client, identity.profile.user_id, action.profile.purposes,
+        action.profile.details.careStage, action.profile.journey);
+    }
     if (action.action === "onboard" || action.action === "switch") {
       const account = accountAccessSchema.parse(result.data);
       if (account.userId !== identity.profile.user_id) return respond({ code: "unconfirmed" }, 503);

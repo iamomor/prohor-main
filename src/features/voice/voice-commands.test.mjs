@@ -172,3 +172,10 @@ test("just the account word (no verb) starts sign-up; her own account, its setti
   for (const said of ["আমার একাউন্ট", "my account", "account password", "অ্যাকাউন্টের তথ্য", "অ্যাকাউন্ট কী?"])
     assert.notDeepEqual(p(said), { type: "create_account" }, said);
 });
+
+test("stage-neutral journey and baby-record phrases open Jibonrekha, like my pregnancy always did", () => {
+  for (const said of ["open my journey", "my journey", "আমার যাত্রা খোলো", "আমার যাত্রা",
+    "open baby records", "my baby records", "শিশুর রেকর্ড খোলো", "বাচ্চার রেকর্ড দেখাও",
+    "open my pregnancy"])
+    assert.deepEqual(p(said), { type: "open", module: "jibonrekha" }, said);
+});

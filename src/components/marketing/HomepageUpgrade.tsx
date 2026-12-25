@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, BookOpen, Check, Eye, HeartHandshake, LockKeyhole, MonitorSmartphone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Baby, BookOpen, Check, ClipboardList, Eye, Flower2, HeartHandshake, LockKeyhole, MonitorSmartphone, Sprout } from "lucide-react";
 import { InclusiveJourney } from "./InclusiveJourney";
 import { SectionEyebrow } from "./SectionEyebrow";
 import { TeamCarousel } from "./TeamCarousel";
 import { useHome } from "./HomeContext";
-import { copy, type Copy } from "./home-content";
+import { copy, statusLabels, type CapabilityStatus, type Copy } from "./home-content";
 import { MotherWindow, ProviderWindow } from "./ProductScreens";
 import { moduleCatalog } from "./modules/module-catalog";
 
@@ -83,4 +83,62 @@ export function ResponsibleCards() {
     { icon: LockKeyhole, title: copy("Permission stays with you.", "অনুমতি থাকুক আপনারই।"), body: copy("Choose the person, purpose and records. Diary and AI conversations stay outside default sharing.", "প্রাপক, উদ্দেশ্য ও রেকর্ড বেছে নিন। ডায়েরি ও এআই কথোপকথন স্বাভাবিকভাবে শেয়ার হবে না।") },
   ];
   return <section id="responsible-ai" tabIndex={-1} className="upgrade-responsible story-section" aria-labelledby="responsible-title"><div className="home-container"><div className="story-section-heading"><div><SectionEyebrow>{t(copy("Thoughtful technology", "বিবেচনাপূর্ণ প্রযুক্তি"))}</SectionEyebrow><h2 id="responsible-title">{t(copy("AI helps explain. ", "এআই বুঝতে সাহায্য করে। "))}<em>{t(copy("People provide care.", "মানুষই যত্ন দেন।"))}</em></h2></div><p>{t(copy("Useful technology starts with clear boundaries. Keep evidence, human oversight and your permission in the picture.", "উপকারী প্রযুক্তির শুরু স্পষ্ট সীমায়। সঙ্গে থাকুক প্রমাণ, মানুষের তত্ত্বাবধান ও আপনার অনুমতি।"))}</p></div><div className="upgrade-responsible-cards">{cards.map(({ icon: Icon, title, body }) => <article key={title.en}><span className="story-screen-icon"><Icon size={31} aria-hidden="true" /></span><h3>{t(title)}</h3><p>{t(body)}</p><div className="upgrade-principle-chips">{[copy("Evidence", "প্রমাণ"), copy("Human review", "মানুষের পর্যালোচনা"), copy("No diagnosis", "রোগ নির্ণয় নয়")].map(text => <span key={text.en}>{t(text)}</span>)}</div></article>)}</div></div></section>;
+}
+
+/** Proposed plans only: no payment is taken today, and safety/accessibility are never paywalled. */
+export function PlansStory() {
+  const { t } = useHome();
+  const plans = [
+    { name: copy("Free", "ফ্রি"), price: copy("৳0", "০ টাকা"), per: copy("forever", "সবসময়"),
+      body: copy("For every mother, from the first day.", "প্রতিটি মায়ের জন্য, প্রথম দিন থেকেই।"),
+      points: [copy("Safety information & 999", "সুরক্ষার তথ্য ও ৯৯৯"), copy("All accessibility preferences", "সব ব্যবহার-পছন্দ"), copy("Pregnancy tracker & diary", "গর্ভকালীন যাত্রা ও ডায়েরি"), copy("Source-grounded education", "সূত্রসহ স্বাস্থ্যশিক্ষা")] },
+    { name: copy("Plus", "প্লাস"), price: copy("৳149", "১৪৯ টাকা"), per: copy("per month · proposed", "প্রতি মাসে · প্রস্তাবিত"),
+      body: copy("For mothers who want more room and reminders.", "যে মায়েরা আরও জায়গা ও মনে করিয়ে দেওয়া চান।"),
+      points: [copy("Everything in Free", "ফ্রির সবকিছু"), copy("More report history", "আরও বেশি রিপোর্টের ইতিহাস"), copy("Visit reminders", "সাক্ষাতের মনে করিয়ে দেওয়া"), copy("Family sharing extras", "পরিবারের সঙ্গে শেয়ারের বাড়তি সুবিধা")] },
+    { name: copy("Doctor Pro", "ডাক্তার প্রো"), price: copy("৳599", "৫৯৯ টাকা"), per: copy("per month · proposed", "প্রতি মাসে · প্রস্তাবিত"),
+      body: copy("For doctors and health workers supporting mothers.", "মায়েদের সহায়তাকারী ডাক্তার ও স্বাস্থ্যকর্মীদের জন্য।"),
+      points: [copy("Consented request queue", "সম্মতিভিত্তিক অনুরোধের তালিকা"), copy("Follow-up workspace", "ফলোআপের কর্মক্ষেত্র"), copy("Audit history", "কার্যকলাপের ইতিহাস"), copy("Accessibility-aware replies", "ব্যবহার-পছন্দ অনুযায়ী উত্তর")] },
+  ];
+  return <section id="plans" tabIndex={-1} className="upgrade-plans story-section" aria-labelledby="plans-title"><div className="home-container">
+    <div className="story-section-heading"><div><SectionEyebrow>{t(copy("Plans", "পরিকল্পনা"))}</SectionEyebrow><h2 id="plans-title">{t(copy("Free where it matters. ", "যেখানে দরকার, সেখানে ফ্রি। "))}<em>{t(copy("Honest about the rest.", "বাকিটা নিয়ে স্পষ্ট।"))}</em></h2></div><p>{t(copy("These are proposed prices for a future launch — no payment is taken today, and nothing here can be bought yet. Safety information and every accessibility preference stay free and are never paywalled.", "এগুলো ভবিষ্যৎ চালুর প্রস্তাবিত দাম — আজ কোনো টাকা নেওয়া হয় না, এখানে এখন কিছু কেনাও যায় না। সুরক্ষার তথ্য ও সব ব্যবহার-পছন্দ সবসময় ফ্রি থাকবে, কখনও পেওয়ালের পেছনে যাবে না।"))}</p></div>
+    <div className="upgrade-responsible-cards">{plans.map(plan => <article key={plan.name.en} aria-label={t(plan.name)}>
+      <span className="story-screen-icon"><HeartHandshake size={31} aria-hidden="true" /></span>
+      <h3>{t(plan.name)}</h3>
+      <p><strong>{t(plan.price)}</strong> · {t(plan.per)}</p>
+      <p>{t(plan.body)}</p>
+      <div className="upgrade-principle-chips">{plan.points.map(point => <span key={point.en}><Check size={16} aria-hidden="true" /> {t(point)}</span>)}</div>
+    </article>)}</div>
+  </div></section>;
+}
+
+/**
+ * The five motherhood stages on one account. Status chips reuse the roadmap
+ * vocabulary (Working / Limited / Future) and say plainly what is not live
+ * yet — visit reminders, for example, are future work, not a current service.
+ */
+export function MotherhoodStagesStory() {
+  const { t } = useHome();
+  const stages: { icon: typeof Sprout; title: Copy; body: Copy; status: CapabilityStatus; points: Copy[] }[] = [
+    { icon: Sprout, status: "Limited",
+      title: copy("Stage 1 · Early pregnancy", "পর্যায় ১ · প্রাথমিক গর্ভাবস্থা"),
+      body: copy("Learn what is changing, set up your health record, and prepare for your first appointments — in a form you can actually use.", "কী বদলাচ্ছে তা জানুন, স্বাস্থ্য রেকর্ড তৈরি করুন, আর প্রথম সাক্ষাতের প্রস্তুতি নিন — আপনার ব্যবহারের উপযোগীভাবে।"),
+      points: [copy("Education", "স্বাস্থ্যশিক্ষা"), copy("Health-record setup", "স্বাস্থ্য রেকর্ড তৈরি"), copy("Appointment preparation", "সাক্ষাতের প্রস্তুতি"), copy("Accessible information", "সবার জন্য ব্যবহারযোগ্য তথ্য")] },
+    { icon: HeartHandshake, status: "Working",
+      title: copy("Stage 2 · Pregnancy continuity", "পর্যায় ২ · গর্ভাবস্থার ধারাবাহিকতা"),
+      body: copy("Ask Barta, understand reports with Bujhi, and keep your Jibonrekha record and appointments together as pregnancy continues.", "বার্তাকে প্রশ্ন করুন, বুঝি দিয়ে রিপোর্ট বুঝুন, আর গর্ভকাল এগোনোর সঙ্গে জীবনরেখার রেকর্ড ও সাক্ষাৎ একসঙ্গে রাখুন।"),
+      points: [copy("Barta", "বার্তা"), copy("Bujhi", "বুঝি"), copy("Jibonrekha", "জীবনরেখা"), copy("Appointments", "সাক্ষাৎ"), copy("Direct consultations", "সরাসরি পরামর্শ")] },
+    { icon: ClipboardList, status: "Limited",
+      title: copy("Stage 3 · Birth preparation", "পর্যায় ৩ · জন্মের প্রস্তুতি"),
+      body: copy("Build a personal care plan, choose facilities, write your questions down, and keep support contacts close before the birth.", "জন্মের আগে ব্যক্তিগত যত্নের পরিকল্পনা করুন, প্রতিষ্ঠান বেছে নিন, প্রশ্ন লিখে রাখুন, আর সহায়তার যোগাযোগ কাছে রাখুন।"),
+      points: [copy("Personal care plan", "ব্যক্তিগত যত্নের পরিকল্পনা"), copy("Selected facilities", "বেছে নেওয়া প্রতিষ্ঠান"), copy("Questions", "প্রশ্ন"), copy("Support contacts", "সহায়তার যোগাযোগ")] },
+    { icon: Flower2, status: "Limited",
+      title: copy("Stage 4 · Postpartum recovery", "পর্যায় ৪ · প্রসব-পরবর্তী সুস্থতা"),
+      body: copy("Your own recovery stays in view after birth: maternal records, well-being, follow-up appointments and reviewed education.", "জন্মের পর আপনার নিজের সুস্থতাও চোখের সামনে থাকুক: মায়ের রেকর্ড, ভালো থাকা, ফলোআপ সাক্ষাৎ ও পর্যালোচিত শিক্ষা।"),
+      points: [copy("Maternal records", "মায়ের রেকর্ড"), copy("Well-being", "ভালো থাকা"), copy("Follow-up appointments", "ফলোআপ সাক্ষাৎ"), copy("Reviewed education", "পর্যালোচিত শিক্ষা")] },
+    { icon: Baby, status: "Limited",
+      title: copy("Stage 5 · Early motherhood", "পর্যায় ৫ · প্রাথমিক মাতৃত্ব"),
+      body: copy("Baby records and care organisation continue on the same account. Visit reminders are still coming — they are not live yet.", "একই অ্যাকাউন্টে শিশুর রেকর্ড ও যত্নের আয়োজন চলতে থাকে। সাক্ষাতের মনে করিয়ে দেওয়া এখনও আসছে — এখনও চালু হয়নি।"),
+      points: [copy("Baby records", "শিশুর রেকর্ড"), copy("Visit reminders · Future", "সাক্ষাতের মনে করিয়ে দেওয়া · ভবিষ্যৎ"), copy("Care organisation", "যত্নের আয়োজন"), copy("Access to appropriate professionals", "উপযোগী পেশাজীবীর কাছে পৌঁছানো")] },
+  ];
+  return <section id="motherhood-stages" tabIndex={-1} className="upgrade-responsible story-section" aria-labelledby="stages-title"><div className="home-container"><div className="story-section-heading"><div><SectionEyebrow>{t(copy("Five motherhood stages", "মাতৃত্বের পাঁচ পর্যায়"))}</SectionEyebrow><h2 id="stages-title">{t(copy("One account. ", "এক অ্যাকাউন্ট। "))}<em>{t(copy("Multiple motherhood stages.", "মাতৃত্বের একাধিক পর্যায়।"))}</em></h2></div><p>{t(copy("The same account follows you from early pregnancy to early motherhood — no new sign-up at each stage. The labels say honestly what works today and what is still limited in this prototype.", "একই অ্যাকাউন্ট প্রাথমিক গর্ভাবস্থা থেকে প্রাথমিক মাতৃত্ব পর্যন্ত আপনার সঙ্গে থাকে — প্রতিটি পর্যায়ে নতুন নিবন্ধন নয়। লেবেলগুলো সৎভাবে বলে আজ কী কাজ করে, আর এই প্রোটোটাইপে কী এখনও সীমিত।"))}</p></div><div className="upgrade-responsible-cards">{stages.map(({ icon: Icon, title, body, status, points }) => <article key={title.en}><span className="story-screen-icon"><Icon size={31} aria-hidden="true" /></span><h3>{t(title)}</h3><p>{t(body)}</p><div className="upgrade-principle-chips"><span>{t(statusLabels[status])}</span>{points.map(point => <span key={point.en}>{t(point)}</span>)}</div></article>)}</div></div></section>;
 }

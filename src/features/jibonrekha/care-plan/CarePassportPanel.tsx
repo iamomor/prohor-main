@@ -12,6 +12,7 @@ import { buildPassport, emptyPassportChoice, isEmptyPassport, passportSections, 
 import { CarePrintDialog } from "./CarePrintDialog";
 import { provenanceCopy } from "./VisitPrepPanel";
 import { pregnancyLabelOf, provenanceOf, selectable } from "./visit-prep";
+import { glucoseContextLabel, glucoseContextSuffix } from "../glucose-context";
 
 const sectionCopy: Record<PassportSection, [string, string]> = {
   profile: ["My name", "আমার নাম"], pregnancy: ["Pregnancy stage and dates", "গর্ভকাল ও তারিখ"],
@@ -63,14 +64,14 @@ export function CarePassportPanel({ records, pregnancyId, stage, kindLabel, acco
 
   const rows = (list: typeof pickable) => list.length === 0 ? <p className="ps-10 text-sm text-pro-muted">{t("Nothing recorded yet.", "এখনও কিছু লেখা নেই।")}</p>
     : <div className="grid ps-8">{list.slice(0, 30).map(o => <div key={o.id}>{check(choice.observations.includes(o.id), () => toggleIn("observations", o.id),
-      `${kindLabel(o.kind)}: ${o.value} ${unitLabel(o.unit, t.bn)}`, `${day.format(new Date(o.observed_at))} · ${t(...provenanceCopy[provenanceOf(o)])} · ${pregnancyText(pregnancyLabelOf(records, o.pregnancy_id))}`)}</div>)}
+      `${kindLabel(o.kind)}${glucoseContextSuffix(o, t.bn)}: ${o.value} ${unitLabel(o.unit, t.bn)}`, `${day.format(new Date(o.observed_at))} · ${t(...provenanceCopy[provenanceOf(o)])} · ${pregnancyText(pregnancyLabelOf(records, o.pregnancy_id))}`)}</div>)}
       {list.length > 30 && <p className="ps-2 text-sm text-pro-muted">{t(`Showing the latest 30 · ${n(list.length)} in total`, `সাম্প্রতিক ${n(30)}টি · মোট ${n(list.length)}টি`)}</p>}</div>;
 
   let review: React.ReactNode;
   if (reviewing && doc) {
     const table = (title: string, lines: typeof doc.measurements) => lines.length > 0 && <section className="grid gap-1"><h4 className="font-semibold">{title}</h4>
       <table className="w-full border-collapse text-left text-sm"><thead><tr className="border-b border-pro-text"><th scope="col" className="p-1.5">{t("Item", "তথ্য")}</th><th scope="col" className="p-1.5">{t("Value", "মান")}</th><th scope="col" className="p-1.5">{t("Date", "তারিখ")}</th><th scope="col" className="p-1.5">{t("Source", "উৎস")}</th></tr></thead>
-        <tbody>{lines.map(l => <tr key={l.id} className="border-b border-pro-border"><td className="p-1.5">{kindLabel(l.kind)}</td><td className="p-1.5">{l.value} {unitLabel(l.unit, t.bn)}</td><td className="p-1.5">{day.format(new Date(l.observedAt))}</td><td className="p-1.5">{t(...provenanceCopy[l.provenance])} · {pregnancyText(l.pregnancyLabel)}</td></tr>)}</tbody></table></section>;
+        <tbody>{lines.map(l => <tr key={l.id} className="border-b border-pro-border"><td className="p-1.5">{kindLabel(l.kind)}{l.glucoseContext ? ` · ${glucoseContextLabel(l.glucoseContext, t.bn)}` : ""}</td><td className="p-1.5">{l.value} {unitLabel(l.unit, t.bn)}</td><td className="p-1.5">{day.format(new Date(l.observedAt))}</td><td className="p-1.5">{t(...provenanceCopy[l.provenance])} · {pregnancyText(l.pregnancyLabel)}</td></tr>)}</tbody></table></section>;
     review = (
       <CarePrintDialog title={t("My care passport", "আমার যত্নের পাসপোর্ট")} canPrint={!isEmptyPassport(doc)} onClose={() => setReviewing(false)}>
           <header className="grid gap-1 border-b border-pro-border pb-3">

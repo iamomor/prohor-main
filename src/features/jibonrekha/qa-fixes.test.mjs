@@ -35,3 +35,36 @@ test("M28: overdue mother keeps her week until 42 weeks, then journey ends", () 
   assert.deepEqual(accountJourney(pregnancy, "2026-11-26")?.weeks, 41);
   assert.equal(accountJourney(pregnancy, "2026-12-10"), null);
 });
+
+// --- Round 2 slice A: glucose context, observation delete copy ---
+import { glucoseContextLabel, glucoseContextNote, glucoseContextOf, glucoseContextSuffix } from "./glucose-context.ts";
+import { observationDeleteError } from "./observation-delete.ts";
+
+test("glucose context round-trips through the source_note marker", () => {
+  assert.equal(glucoseContextNote("fasting"), "glucose-context:fasting");
+  assert.equal(glucoseContextNote(""), null);
+  assert.equal(glucoseContextNote("bogus"), null);
+  assert.equal(glucoseContextOf({ kind: "glucose", source_note: "glucose-context:after_meal" }), "after_meal");
+  assert.equal(glucoseContextOf({ kind: "glucose", source_note: "Corrected by record owner" }), null);
+  assert.equal(glucoseContextOf({ kind: "weight", source_note: "glucose-context:fasting" }), null);
+  assert.equal(glucoseContextLabel("fasting", true), "খালি পেটে");
+  assert.equal(glucoseContextSuffix({ kind: "glucose", source_note: "glucose-context:random" }, true), " · যেকোনো সময়");
+  assert.equal(glucoseContextSuffix({ kind: "glucose", source_note: null }, true), "");
+});
+
+test("glucose context reaches the printable visit-prep summary", () => {
+  const records = {
+    observations: [{ id: "g1", subject: "mother", kind: "glucose", value: "5.4", unit: "mmol/L", observed_at: "2026-12-20T00:00:00+06:00", source: "self_reported", verification: "self_reported", pregnancy_id: "p1", source_note: "glucose-context:fasting" }],
+    corrections: [], pregnancies: [{ id: "p1", label: "Current" }],
+  };
+  const summary = buildSummary(records, { ...emptyChoice(), observations: ["g1"] }, { visitDate: null, stage: null });
+  assert.equal(summary.measurements[0].glucoseContext, "fasting");
+});
+
+test("delete failure copy is honest and never claims success", () => {
+  for (const reason of ["not-enabled", "linked", "not-found", "failed"]) {
+    const bn = observationDeleteError(reason, true);
+    assert.match(bn, /মোছা হয়নি|সরানো হয়নি|কিছু মোছা হয়নি/);
+  }
+  assert.match(observationDeleteError("not-enabled", true), /চালু হয়নি/);
+});

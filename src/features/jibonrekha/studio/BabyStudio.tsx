@@ -37,7 +37,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
   const asset = assetFor(developmentAssets, week);
   const care = careForWeek(week).sort((a,b) => b.firstWeek - a.firstWeek);
   const practicalCare = (week < 14 ? [["Take medicines as your doctor directed", "ডাক্তারের দেওয়া ওষুধ সময়মতো নিন"], ["Arrange your first visit", "প্রথম ভিজিটের তারিখ ঠিক করুন"], ["Keep questions for your visit", "কিছু জানতে চাইলে প্রশ্নের তালিকায় লিখে রাখুন"]] : week < 28 ? [["Bring earlier reports to your visit", "ভিজিটে আগের রিপোর্ট সঙ্গে নিন"], ["Record blood pressure when measured", "রক্তচাপ মাপা হলে এখানে লিখে রাখুন"], ["Note any new symptoms", "শরীরে নতুন কিছু লাগলে নোট লিখুন"]] : [["Pack your hospital bag", "হাসপাতালের ব্যাগ গুছিয়ে রাখুন"], ["Choose who will accompany you", "কে সঙ্গে যাবেন, ঠিক করে রাখুন"], ["Read or listen to warning signs", "বিপদচিহ্নগুলো একবার শুনে নিন"]]).map(([en,bn]) => t(en,bn));
-  const question = care[0] ? `${care[0].title} নিয়ে জানতে চাই` : null;
+  const question = care[0] ? t(`I want to know about ${care[0].titleEn}`, `${care[0].title} নিয়ে জানতে চাই`) : null;
   const questionAdded = question !== null && questions.includes(question);
   const nextContact = whoModelContactWeeks.find(value => value >= week) ?? null;
   const go = (next: number) => onExplore(explore(currentWeek, next));
@@ -75,7 +75,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
       <button ref={inDialog ? fullScreenPickerTrigger : pickerTrigger} type="button" aria-haspopup="true" aria-controls={`${pickerId}-${inDialog ? "dialog" : "page"}`} aria-expanded={pickerOpen} onClick={() => setPickerOpen(open => !open)}
         className="jr-week-picker-trigger flex min-w-0 flex-1 items-center justify-between gap-1 border border-pro-control-border bg-pro-elevated text-start focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
         onKeyDown={event => { if (event.key === "Escape" && pickerOpen) { event.preventDefault(); closePicker(inDialog); } }}>
-        <span className="grid min-w-0 [overflow-wrap:anywhere]"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b>{!inDialog && isCurrent && <span className="jr-week-current">আপনার সপ্তাহ</span>}</span><span aria-hidden="true">▾</span>
+        <span className="grid min-w-0 [overflow-wrap:anywhere]"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b>{!inDialog && isCurrent && <span className="jr-week-current">{t("Your week", "আপনার সপ্তাহ")}</span>}</span><span aria-hidden="true">▾</span>
       </button>
       <button type="button" className={roundBtn} disabled={week >= guideWeekRange.last} onClick={() => go(week + 1)}><ChevronRight className="size-5" aria-hidden="true" /><span className="sr-only">{t("Next week", "পরের সপ্তাহ")}</span></button>
       {pickerOpen && <div id={`${pickerId}-${inDialog ? "dialog" : "page"}`} role="group" aria-label={t("Choose a week", "সপ্তাহ বাছুন")} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); closePicker(inDialog); } }}
@@ -108,7 +108,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
       <div className="jr-viewer grid gap-4">
         <div className="jr-viewer-stage">
           <BabyStage week={week} current={isCurrent} active={!expanded} actionsAfterControls action={<>
-            <button type="button" onClick={event => openLarger(event, true)}><Maximize2 size={18} aria-hidden="true" />পুরো পর্দা</button>
+            <button type="button" onClick={event => openLarger(event, true)}><Maximize2 size={18} aria-hidden="true" />{t("Full screen", "পুরো পর্দা")}</button>
 
           </>} />
         </div>
@@ -121,16 +121,16 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
           <div className="jr-week-cards">
             <div className="jr-viewer-card"><h3><Baby size={20} aria-hidden="true" />{t("Baby now", "শিশু এখন")}</h3><p>{asset ? t(asset.description.en, asset.description.bn) : ""}</p></div>
             <div className="jr-viewer-card"><h3><Heart size={20} aria-hidden="true" />{t("Your care", "আপনার যত্ন")}{!isCurrent && t(" · general information", " · সাধারণ তথ্য")}</h3><ul>{practicalCare.map(text => <li key={text}>{text}</li>)}</ul></div>
-            <div className="jr-viewer-card"><h3><Stethoscope size={20} aria-hidden="true" />{t("Discuss with your doctor", "ডাক্তারের সঙ্গে আলোচনা")}</h3>{care[0] && <p>{care[0].title}</p>}
+            <div className="jr-viewer-card"><h3><Stethoscope size={20} aria-hidden="true" />{t("Discuss with your doctor", "ডাক্তারের সঙ্গে আলোচনা")}</h3>{care[0] && <p>{t.bn ? care[0].title : care[0].titleEn}</p>}
               {question && <button type="button" aria-disabled={questionAdded || questions.length >= 15} className={ui.link} onClick={() => { if (!questionAdded && questions.length < 15) onAddQuestion(question); }}><Plus size={20} aria-hidden="true" />{t("Add to question list", "প্রশ্নের তালিকায় রাখুন")}</button>}
               <p role="status" className="text-sm text-pro-muted">{questionAdded ? t("Added to visit preparation", "ভিজিটের প্রস্তুতিতে যোগ হয়েছে") : questions.length >= 15 ? t("The list has 15 questions", "তালিকায় ১৫টি প্রশ্ন আছে") : ""}</p>
             </div>
           </div>
           <div className="jr-week-source text-sm text-pro-muted"><FileText size={18} aria-hidden="true" />{t("Source: ", "উৎস: ")}<a href={careGuideSources.who.url} target="_blank" rel="noopener noreferrer">{t("WHO antenatal care guideline", "WHO প্রসবপূর্ব যত্নের নির্দেশিকা")}</a> · {t("Clinician and Bangla translation review pending", "চিকিৎসক ও বাংলা অনুবাদের পর্যালোচনা বাকি")} <ReadAloudButton compact text={(asset ? t(asset.description.en, asset.description.bn) : "") + "। " + practicalCare.join("। ")} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} /></div>
-          <details className="jr-week-more"><summary className="min-h-11 cursor-pointer text-pro-primary">এই সপ্তাহের আরও তথ্য ও দেখার উপায়</summary><div className="grid gap-3">
-            {care.map(item => <div key={item.id}><b>{item.title}</b><p>{item.why}</p><a href={careGuideSources[item.source].url} target="_blank" rel="noopener noreferrer" className={ui.link}>{careGuideSources[item.source].label}<ArrowUpRight size={16} aria-hidden="true" /></a></div>)}
+          <details className="jr-week-more"><summary className="min-h-11 cursor-pointer text-pro-primary">{t("More information about this week and ways to see it", "এই সপ্তাহের আরও তথ্য ও দেখার উপায়")}</summary><div className="grid gap-3">
+            {care.map(item => <div key={item.id}><b>{t.bn ? item.title : item.titleEn}</b><p>{t.bn ? item.why : item.whyEn}</p><a href={careGuideSources[item.source].url} target="_blank" rel="noopener noreferrer" className={ui.link}>{careGuideSources[item.source].label}<ArrowUpRight size={16} aria-hidden="true" /></a></div>)}
             {nextContact && <p className="text-sm text-pro-muted">{t("In the WHO model, the next antenatal contact is usually around week " + nextContact + ". Your own plan may differ.", "ডব্লিউএইচও-র মডেলে পরের যোগাযোগ সাধারণত " + number.format(nextContact) + " সপ্তাহের কাছাকাছি। আপনার নিজের পরিকল্পনা আলাদা হতে পারে।")}</p>}
-            <div className="jr-viewer-actions flex flex-wrap gap-3"><button type="button" onClick={onOpenGuide} className={ui.primary}>এই সপ্তাহে কী করবেন</button>{onWriteNote && <button type="button" onClick={onWriteNote} className={ui.secondary}>এ নিয়ে কিছু লিখে রাখুন</button>}<button type="button" onClick={event => openLarger(event)} className={ui.secondary}>বড় করে দেখুন</button></div>
+            <div className="jr-viewer-actions flex flex-wrap gap-3"><button type="button" onClick={onOpenGuide} className={ui.primary}>{t("What to do this week", "এই সপ্তাহে কী করবেন")}</button>{onWriteNote && <button type="button" onClick={onWriteNote} className={ui.secondary}>{t("Write something about this", "এ নিয়ে কিছু লিখে রাখুন")}</button>}<button type="button" onClick={event => openLarger(event)} className={ui.secondary}>{t("See it bigger", "বড় করে দেখুন")}</button></div>
           </div></details>
 
         </div>
