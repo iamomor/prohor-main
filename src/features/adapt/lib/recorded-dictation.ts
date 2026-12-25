@@ -220,7 +220,7 @@ export async function startRecordedDictation(options: RecordedDictation) {
   let noiseFloor = 0.01;
   // The server accepts pieces of up to 30 s; explicit mode waits for a real pause and cuts by 25 s.
   const pauseSamples = rate * (options.explicit ? 1.2 : 0.7);
-  const minSegmentSamples = rate * (options.explicit ? 8 : 1.5);
+  const minSegmentSamples = rate * (options.explicit ? 8 : 1);
   const maxSegmentSamples = rate * (options.explicit ? 25 : 20);
 
   type Result = { text?: string; error?: string };
@@ -247,6 +247,7 @@ export async function startRecordedDictation(options: RecordedDictation) {
         headers: { "Content-Type": "audio/wav" },
         body: encodeWav(samples),
         cache: "no-store",
+        signal: AbortSignal.timeout(15_000), // a stuck service must not hold her turn forever
       });
       const data = (await response.json().catch(() => ({}))) as { text?: string; code?: string };
       results[index] = response.ok

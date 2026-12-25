@@ -21,7 +21,7 @@ export function whisperOn(fetchImpl: typeof fetch = fetch, fresh = false): Promi
 }
 
 /** Longer than this and the browser's own words run: she should not wait on a slow service. */
-const WHISPER_WAIT_MS = 6_000;
+const WHISPER_WAIT_MS = 2_800;
 
 /** Her recorded turn written by Whisper, or null (busy, offline, nothing heard): the browser's words are used. */
 export async function transcribeTurn(clip: Blob, language: "bn" | "en", fetchImpl: typeof fetch = fetch): Promise<string | null> {
