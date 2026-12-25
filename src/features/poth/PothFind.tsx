@@ -181,8 +181,8 @@ type AreaDraft = { division: string; area: string; lat: string; lon: string };
 type FilterDraft = { access: string[]; verified: boolean; h24: boolean; emerg: boolean; kind: string; src: string; radius: number };
 type LocationStatus = "waiting" | "denied" | "unavailable" | "timeout" | "outside" | "unsupported" | null;
 
-export function PothFind({ params, update, t, language, visible, saved, onSave, onOpen, onVoiceNeeds, mapKey }: {
-  params: URLSearchParams; update: UpdatePothUrl; t: PothCopy; language: "bn" | "en"; visible: boolean; mapKey: string;
+export function PothFind({ params, update, t, language, afterBirth = false, visible, saved, onSave, onOpen, onVoiceNeeds, mapKey }: {
+  params: URLSearchParams; update: UpdatePothUrl; t: PothCopy; language: "bn" | "en"; afterBirth?: boolean; visible: boolean; mapKey: string;
   saved: readonly ResultPlace[]; onSave: (place: ResultPlace) => void;
   onOpen: (place: ResultPlace, trigger: HTMLElement) => void;
   onVoiceNeeds: (needs: PothNeed[], reveal?: boolean) => void;
@@ -234,6 +234,18 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const needs = readNeeds(get("need"));
   const verified = get("verified") === "1";
   const intent = get("intent");
+  // After birth, Find starts on "After birth & baby" instead of
+  // "Everything" — once, and only when she has not already chosen a
+  // filter or typed a search. Tapping "Everything" afterwards sticks:
+  // the ref never lets this re-apply.
+  const stageDefaultApplied = useRef(false);
+  useEffect(() => {
+    if (!afterBirth || stageDefaultApplied.current) return;
+    stageDefaultApplied.current = true;
+    if (privateFilters || intent || kind || needs.length || q) return;
+    update({ intent: "after", kinds: "maternity", need: "newborn", page: "" }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time stage default; later choices are hers
+  }, [afterBirth]);
   const order = get("sort");
   // Every district (and each division, via its namesake district town) has a map centre.
   const city = area || division ? centreFor(area || division) : null;

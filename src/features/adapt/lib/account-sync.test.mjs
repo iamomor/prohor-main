@@ -189,3 +189,16 @@ test("one transient signed-out answer does not restore backup or flip language m
   await h.controller.refresh();
   assert.equal(h.session(), null);
 });
+
+test("language chosen on the sign-in page survives sign-in (no BN to EN flip)", async () => {
+  const h = harness();
+  h.signIn("b"); await h.controller.refresh(); h.controller.useAccount();
+  assert.equal(h.device().access.language, "en");
+  h.signIn(null); await h.controller.refresh();
+  // She chooses Bangla on the sign-in page, then signs in as mother A:
+  // the identity transition must not restore a stale backup language.
+  h.deps.writeDevice({ ...h.device(), access: { ...h.device().access, language: "bn" } });
+  h.controller.deviceChanged();
+  h.signIn("a"); await h.controller.refresh();
+  assert.equal(h.device().access.language, "bn");
+});

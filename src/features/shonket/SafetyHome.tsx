@@ -46,6 +46,12 @@ export function SafetyHome() {
         : derivedStage === "early_pregnancy" || derivedStage === "pregnancy_continuity"
           ? "pregnancy"
           : null;
+  // Danger panel follows her stage topic (postpartum signs first for
+  // S4/S5, pregnancy/labour danger signs before birth); existing reviewed
+  // groups only, reordered — no new clinical content. Unknown/planning
+  // keeps the previous pregnancy panel.
+  const dangerTopic = topicContent[warningTopic ?? "pregnancy"];
+  const dangerGroup = dangerTopic.groups.find((group) => group.urgency === "now") ?? dangerTopic.groups[0];
   const toolsHref = base === "/app/safety" ? "/app/accessibility" : "/accessibility";
   const [chapter, setChapter] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -99,9 +105,9 @@ export function SafetyHome() {
 
       <section aria-labelledby="shonket-danger-now" className={styles.sotPanel}>
         <p className={styles.sotEyebrow}>{t({ en: "Danger signs — act now", bn: "বিপদের লক্ষণ — এখনই ব্যবস্থা নিন" })}</p>
-        <h2 id="shonket-danger-now" className={styles.sotH2}>{t(topicContent.pregnancy.groups[0].title)}</h2>
+        <h2 id="shonket-danger-now" className={styles.sotH2}>{t(dangerGroup.title)}</h2>
         <ul>
-          {topicContent.pregnancy.groups[0].items.map(item => <li key={item.en}>{t(item)}</li>)}
+          {dangerGroup.items.map(item => <li key={item.en}>{t(item)}</li>)}
         </ul>
         <p><a className="pro-btn pro-btn-primary" href="tel:999">{t({ en: "Call 999 now", bn: "এখনই ৯৯৯-এ কল করুন" })}</a>{" "}
         <Link href={warningTopic ? `${base}/information/${warningTopic}` : `${base}/information`}>{t({ en: "All warning signs and sources", bn: "সব সতর্কতার লক্ষণ ও উৎস" })}</Link></p>

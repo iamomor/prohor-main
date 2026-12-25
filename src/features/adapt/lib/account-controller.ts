@@ -53,6 +53,10 @@ export class PreferenceSyncController {
       const { surfaces, feedbackSeconds, highlightControl, largeControls } = this.deps.readDevice().access;
       this.writeDevice({
         ...this.session.backup,
+        // Language restores from the pre-sign-in backup here: preserving the
+        // current device language would leak one account's language to the
+        // anonymous/next account. A toggle on the sign-in page updates that
+        // backup first (deviceChanged), so her Bangla choice still survives.
         access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls },
       });
       this.session = null;
@@ -66,7 +70,10 @@ export class PreferenceSyncController {
     if (this.applying) return;
     // An explicit EN/BN toggle is a device choice: keep it in the
     // pre-sign-in backup too, so a later identity refresh/sign-out
-    // restore never flips the language back.
+    // restore never flips the language back. Load the stored session
+    // first: a toggle on the sign-in page can land before the first
+    // identity refresh has populated it.
+    this.session ??= this.deps.readSession();
     if (this.session) {
       const language = this.deps.readDevice().access.language;
       if (this.session.backup.access.language !== language) {

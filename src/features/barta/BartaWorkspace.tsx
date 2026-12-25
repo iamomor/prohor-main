@@ -137,13 +137,14 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const lang = language === "bn" ? "bn" : "en";
   // Record-derived stage for the signed-in mother (shared fetch with the
   // chat starters, so rail and starters can never disagree). Public Barta
-  // has no account and never fetches. Her wallet wins whenever she shared
-  // a stage, and a sensitivity mode (after loss / baby in hospital) always
-  // wins: the derived text only fills the wallet-off gap that used to say
-  // "Share your stage…" while starters were already sorted by her records.
+  // has no account and never fetches. The derived five-stage text wins
+  // over the wallet's coarse label ("Pregnancy · 38 weeks" beside
+  // birth-preparation starters was two stage languages on one screen);
+  // a sensitivity mode (after loss / baby in hospital) always wins, and
+  // the wallet label remains the fallback while records load or fail.
   const motherhood = useMotherhoodStage(Boolean(account));
   const sensitive = wallet.lifeStage === "after_loss" || wallet.lifeStage === "baby_in_hospital";
-  const derivedStageText = !stage && !sensitive
+  const derivedStageText = !sensitive
     ? motherhoodStageBadgeText(motherhood, lang)
     : null;
   const railWeek = stage === "pregnant" && wallet.enabled.pregnancy_week ? wallet.pregnancyWeek : null;
@@ -168,7 +169,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           <p className={styles.lede}>{t.lede}</p>
         </div>
         <div className={styles.stage}>
-          <span>{stage ? railStage : derivedStageText ? `${t.stageOn} ${derivedStageText}` : t.stageOff}</span>
+          <span>{derivedStageText ? `${t.stageOn} ${derivedStageText}` : stage ? railStage : t.stageOff}</span>
           <Link className={styles.stageButton} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}>{stage ? t.stageChange : t.stageShare}</Link>
         </div>
       </header>

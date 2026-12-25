@@ -24,7 +24,7 @@ const PILLARS = [
     desc: "Your medical data belongs strictly to you. PROHOR does not sell personal health records, display commercial advertisements, or share identifying information with pharmaceutical third parties.",
     details: [
       "All medical records and diary notes are encrypted at rest and in transit.",
-      "Export your full longitudinal health history anytime in accessible PDF or JSON.",
+      "Print or save a selected visit pack as PDF today; a full longitudinal history export (PDF or JSON) is not available yet.",
       "Permanently delete your profile and all associated data with one click.",
     ],
   },
@@ -186,12 +186,13 @@ export default function TrustPage() {
 
             <div className="rounded-xl border border-pro-border bg-pro-elevated p-5 space-y-2">
               <span className="font-bold text-sm text-pro-text block">
-                4. Bangladesh National EPI Schedule
+                4. Bangladesh National EPI Schedule · Pending verification
               </span>
               <p className="text-pro-muted leading-relaxed">
-                Expanded Programme on Immunization (EPI) timetable for infant
-                vaccinations against tuberculosis, polio, hepatitis B, measles,
-                and rubella.
+                The Expanded Programme on Immunization (EPI) timetable is a
+                planned source, not a live one: it has not yet been verified
+                against an official DGHS/EPI source, so PROHOR does not
+                calculate vaccine due dates from it.
               </p>
             </div>
           </div>

@@ -248,8 +248,8 @@ function localDate(value: string | null | undefined, language: "bn" | "en") {
     : date.toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
-export function PlaceDetail({ place, t, language, evidence, needs, plan, account, onSetRole, onSave, onQuestion }: Labels & {
-  place: ResultPlace; evidence?: PlaceEvidence; needs: PothNeed[]; plan: PothPlanData; account?: string;
+export function PlaceDetail({ place, t, language, evidence, needs, plan, account, afterBirth = false, onSetRole, onSave, onQuestion }: Labels & {
+  place: ResultPlace; evidence?: PlaceEvidence; needs: PothNeed[]; plan: PothPlanData; account?: string; afterBirth?: boolean;
   onSetRole: (role: PlanRole) => void; onSave: () => void; onQuestion: (question: string) => boolean | "duplicate";
 }) {
   const { prefs } = useAdaptPreferences();
@@ -315,7 +315,7 @@ export function PlaceDetail({ place, t, language, evidence, needs, plan, account
       </div>)}</dl>
     </section>}
     <p className={styles.detailNote}>{t("Only what the source lists is shown. Confirm services and the entrance by phone before you travel.", "উৎসে যা আছে শুধু তা-ই দেখানো হলো। যাওয়ার আগে সেবা ও প্রবেশপথ ফোনে নিশ্চিত করুন।")}</p>
-    <RoleActions place={place} plan={plan} t={t} onSetRole={role => onSetRole(role)} />
+    <RoleActions place={place} plan={plan} t={t} afterBirth={afterBirth} onSetRole={role => onSetRole(role)} />
     <CallScript places={[place]} t={t} language={language} evidence={{ [place.id]: evidence ?? {} }} needs={needs} account={account} existingQuestions={plan.questions} onQuestion={onQuestion} />
   </>;
 }
@@ -327,8 +327,8 @@ const roleHints: Record<PlanRole, readonly [string, string]> = {
   backup: ["Where to go if the first place cannot help", "প্রথম জায়গায় না হলে যেখানে যাবেন"],
 };
 
-export function RoleActions({ place, plan, t, onSetRole }: {
-  place: ResultPlace; plan: PothPlanData; t: PothCopy; onSetRole: (role: PlanRole) => void;
+export function RoleActions({ place, plan, t, afterBirth = false, onSetRole }: {
+  place: ResultPlace; plan: PothPlanData; t: PothCopy; afterBirth?: boolean; onSetRole: (role: PlanRole) => void;
 }) {
   return <div className={styles.roleGrid} role="group" aria-label={t("Use this place for", "এই জায়গা কিসের জন্য")}>
     {roles.map(role => {
@@ -339,7 +339,9 @@ export function RoleActions({ place, plan, t, onSetRole }: {
         <span className={styles.roleTitle}>{t(roleNames[role][0], roleNames[role][1])}<Check size={16} aria-hidden="true" className={styles.roleCheck} /></span>
         <span className={styles.roleHint} id={hintId}>{holder
           ? t(`Now: ${holder.name} · tap to switch`, `এখন: ${holder.nameBn ?? holder.name} · বদলাতে চাপুন`)
-          : t(roleHints[role][0], roleHints[role][1])}</span>
+          : afterBirth && role === "birth"
+            ? t("Where you gave birth", "যেখানে প্রসব করেছেন")
+            : t(roleHints[role][0], roleHints[role][1])}</span>
       </button>;
     })}
   </div>;

@@ -112,7 +112,10 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const duplicateQuestions = plan.questions.length - planOnlyQuestions.length;
   const displayName = (place: ResultPlace) => placeName(place, language).trim() || place.name;
   const num = (value: number) => value.toLocaleString(language === "bn" ? "bn-BD" : "en");
-  const roleLabel = (role: PlanRole) => roleNames[role][language === "en" ? 0 : 1];
+  const afterBirth = motherhood?.stage === "postpartum_recovery" || motherhood?.stage === "early_motherhood";
+  const roleLabel = (role: PlanRole) => afterBirth && role === "birth"
+    ? (language === "en" ? "Birth place (before birth)" : "প্রসবের স্থান (জন্মের আগে)")
+    : roleNames[role][language === "en" ? 0 : 1];
   // Toggles compute from the latest plan, not a stale render closure, so a
   // fast double-tap really toggles twice. The count is derived from the plan
   // itself, never from a child effect, so it cannot flash a wrong value.

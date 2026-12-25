@@ -49,11 +49,16 @@ export const careStages: { value: string; label: Text }[] = [
   { value: "postpartum", label: { en: "After birth", bn: "সন্তান জন্মের পর" } },
   { value: "prefer_not_to_say", label: { en: "Prefer not to say", bn: "বলতে চাই না" } },
 ];
-/** Display labels for stored careStage values that are not (yet) offered
- * in the profile select: a stored birth_preparation / early_motherhood
- * value must read as itself, never "Not added". Display only — adding
- * these to `careStages` would make the select send values the account
- * RPC does not accept before the owner migration, so they stay out. */
+/** Display labels for every careStage value that can be derived from
+ * records or stored: a derived/stored five-stage value must read as
+ * itself, never "Not added" or a blank select. The profile select offers
+ * the coarse `careStages` plus the mother's current derived value (so it
+ * always shows what is selected); `careStageForSave` below maps the
+ * five-stage values the account RPC whitelist does not accept yet
+ * (early_pregnancy / pregnancy_continuity / postpartum_recovery) to
+ * their coarse equivalents before saving, so edit-save works at every
+ * stage. birth_preparation / early_motherhood are already whitelisted
+ * in both RPCs (migration 20261225101043) and are saved as themselves. */
 export const careStageDisplayLabels: { value: string; label: Text }[] = [
   ...careStages,
   { value: "early_pregnancy", label: { en: "Early pregnancy", bn: "প্রাথমিক গর্ভাবস্থা" } },
@@ -62,6 +67,12 @@ export const careStageDisplayLabels: { value: string; label: Text }[] = [
   { value: "early_motherhood", label: { en: "Early motherhood", bn: "প্রাথমিক মাতৃত্ব" } },
   { value: "postpartum_recovery", label: { en: "Postpartum recovery", bn: "প্রসব-পরবর্তী সুস্থতা" } },
 ];
+/** Value actually sent to the account RPC for a selected careStage. */
+export function careStageForSave(value: string): string {
+  if (value === "early_pregnancy" || value === "pregnancy_continuity") return "pregnant";
+  if (value === "postpartum_recovery") return "postpartum";
+  return value;
+}
 /** Root stage truth: a dated pregnancy record or a born baby outranks a
  * stale self-reported stage ("Planning a pregnancy" beside Week 27).
  * prefer_not_to_say is a choice, never overridden. */

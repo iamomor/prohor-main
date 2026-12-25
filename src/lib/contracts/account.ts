@@ -24,6 +24,11 @@ export const emptyRoleDetails: RoleDetails = { phone: "", district: "", careStag
 const phone = z.string().trim().max(32).regex(/^[0-9০-৯+() -]*$/);
 export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 // Signup keeps the narrower roleDetailsSchema; these extra self-reported fields are edited after setup.
+// careStage stays the RPC-whitelisted set: the profile UI shows the derived
+// five-stage value in its select but maps early_pregnancy /
+// pregnancy_continuity / postpartum_recovery to the coarse values below
+// before saving (careStageForSave in account-copy.ts), so edit-save works
+// at every stage without sending a value the contract/RPC would reject.
 export const profileDetailsSchema = roleDetailsSchema.extend({
   area: z.string().trim().max(120).default(""),
   dateOfBirth: z.union([z.literal(""), z.iso.date()]).default(""),

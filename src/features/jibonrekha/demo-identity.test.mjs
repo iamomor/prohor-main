@@ -54,3 +54,25 @@ test("summary/print pregnancy label carries the demo mark", () => {
   assert.equal(pregnancyLabelOf(records, "p2"), "আমার গর্ভকাল");
   assert.equal(pregnancyLabelOf(records, null), null);
 });
+
+test("after a recorded birth, a seeded current pregnancy reads as before birth, demo mark kept", async () => {
+  const { pregnancyDisplayLabel, pregnancyEndedByBirth } = await import("./demo-identity.ts");
+  const pregnancy = { id: "p1", label: "Current pregnancy (demo)", estimated_due_date: "2027-03-21", last_menstrual_period_date: null };
+  const babies = [{ pregnancy_id: null, birth_date: "2026-12-14" }];
+  assert.equal(pregnancyEndedByBirth(pregnancy, babies, "2026-12-25"), true);
+  assert.equal(
+    pregnancyDisplayLabel(pregnancy.label, false, { demo: true, ended: true }),
+    "Pregnancy before birth (demo)",
+  );
+  assert.equal(
+    pregnancyDisplayLabel(pregnancy.label, true, { demo: true, ended: true }),
+    "জন্মের আগের গর্ভকাল (demo) · নমুনা",
+  );
+  // A new pregnancy begun after that birth is still current.
+  const next = { id: "p2", label: "Current pregnancy (demo)", estimated_due_date: "2027-11-01", last_menstrual_period_date: "2027-01-25" };
+  assert.equal(pregnancyEndedByBirth(next, babies, "2027-03-01"), false);
+  // Her own label wording is never rewritten.
+  assert.equal(pregnancyDisplayLabel("আমার গর্ভকাল", true, { demo: false, ended: true }), "আমার গর্ভকাল");
+  const records = { observations: [], pregnancies: [pregnancy], babies };
+  assert.equal(pregnancyLabelOf(records, "p1"), "জন্মের আগের গর্ভকাল (demo) · নমুনা");
+});

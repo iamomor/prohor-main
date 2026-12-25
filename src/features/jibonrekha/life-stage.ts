@@ -15,7 +15,12 @@
 export type LifeStage = "before_pregnancy" | "pregnancy" | "after_birth";
 
 export type StageRecords = {
-    pregnancies: { id: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[];
+    pregnancies: { id: string; estimated_due_date: string | null; last_menstrual_period_date: string | null;
+        /** Batch 5 outcome columns (migration 20261225101043). Optional:
+         * pre-migration API responses omit them, which reads as ongoing —
+         * an outcome is only ever taken from the mother's own record,
+         * never assumed from dates. */
+        status?: string | null; outcome?: string | null; ended_on?: string | null }[];
     babies: { id: string; pregnancy_id: string | null; birth_date: string | null }[];
 };
 
@@ -28,6 +33,11 @@ export type StageResult = {
     weeksSinceBirth: number | null;
     /** The entered due date has passed and no baby record exists: we ask, never assume. */
     dueDatePassedWithoutBirthRecord: boolean;
+    /** The most recent pregnancy ended without a birth (loss / termination /
+     * other / unknown outcome) and nothing newer covers today: week counting
+     * has stopped and stage framing must be suppressed, never replaced by an
+     * older child's after-birth stage. */
+    endedWithoutBirth?: boolean;
 };
 
 const dayMs = 86_400_000;
@@ -51,12 +61,19 @@ export function stageOn(date: string, records: StageRecords, preferredPregnancyI
         const start = end === null ? null : end - 280 * dayMs;
         const birth = records.babies.filter(baby => baby.pregnancy_id === item.id).map(baby => day(baby.birth_date))
             .filter((time): time is number => time !== null).sort((a, b) => a - b)[0] ?? null;
-        return { id: item.id, start, end, birth };
-    }).filter(item => item.start !== null) as { id: string; start: number; end: number; birth: number | null }[];
+        // A recorded outcome ends the pregnancy on ended_on (or, when no end
+        // date was recorded, ends it outright: the status is the mother's own
+        // record and week counting must not continue past it).
+        const ended = item.status === "ended" || (item.outcome !== null && item.outcome !== undefined && item.outcome !== "");
+        return { id: item.id, start, end, birth, ended, outcome: item.outcome ?? null, endedOn: day(item.ended_on ?? null) };
+    }).filter(item => item.start !== null) as { id: string; start: number; end: number; birth: number | null;
+        ended: boolean; outcome: string | null; endedOn: number | null }[];
 
-    // A pregnancy whose start is on or before this day and whose birth (if recorded) is after it.
+    // A pregnancy whose start is on or before this day, whose birth (if
+    // recorded) is after it, and which had not already ended by this day.
     // When several overlap (for example the one chosen on the page), the chosen one wins.
-    const covering = pregnancies.filter(item => item.start <= on && (item.birth === null || on < item.birth));
+    const covering = pregnancies.filter(item => item.start <= on && (item.birth === null || on < item.birth)
+        && !(item.ended && (item.endedOn === null || on >= item.endedOn)));
     const current = covering.find(item => item.id === preferredPregnancyId) ?? covering.sort((a, b) => b.start - a.start)[0];
     if (current) {
         const elapsed = Math.floor((on - current.start) / dayMs);
@@ -67,9 +84,25 @@ export function stageOn(date: string, records: StageRecords, preferredPregnancyI
         return { ...empty, stage: "pregnancy", pregnancyId: current.id, week: Math.floor(elapsed / 7) };
     }
 
-    const births = records.babies.map(baby => ({ pregnancyId: baby.pregnancy_id, time: day(baby.birth_date) }))
-        .filter((item): item is { pregnancyId: string | null; time: number } => item.time !== null && item.time <= on)
+    const births = [
+        ...records.babies.map(baby => ({ pregnancyId: baby.pregnancy_id, time: day(baby.birth_date) })),
+        // A pregnancy recorded as ended in birth counts from its ended_on
+        // even when no separate baby record carries the date yet.
+        ...pregnancies.filter(item => item.ended && item.outcome === "birth")
+            .map(item => ({ pregnancyId: item.id, time: item.endedOn })),
+    ].filter((item): item is { pregnancyId: string | null; time: number } => item.time !== null && item.time <= on)
         .sort((a, b) => b.time - a.time);
+    // A pregnancy that ended without a birth, with no birth after it and no
+    // newer covering pregnancy (checked above), suppresses stage framing:
+    // never keep counting its weeks, and never fall back to an older
+    // child's after-birth stage as if nothing happened.
+    const endedWithoutBirth = pregnancies
+        .filter(item => item.ended && item.outcome !== "birth" && item.start <= on
+            && (item.endedOn === null || item.endedOn <= on))
+        .sort((a, b) => (b.endedOn ?? b.start) - (a.endedOn ?? a.start))[0];
+    if (endedWithoutBirth && !(births[0] && births[0].time > (endedWithoutBirth.endedOn ?? endedWithoutBirth.start))) {
+        return { ...empty, pregnancyId: endedWithoutBirth.id, endedWithoutBirth: true };
+    }
     if (births[0]) {
         return { ...empty, stage: "after_birth", pregnancyId: births[0].pregnancyId, weeksSinceBirth: Math.floor((on - births[0].time) / dayMs / 7) };
     }
