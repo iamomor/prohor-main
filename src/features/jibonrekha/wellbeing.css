@@ -75,7 +75,7 @@
 .jr-watch-trace { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; margin-block: .8rem; }
 .jr-watch-trace strong { display: block; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; }
 .jr-watch-trace em { font-size: 1rem; font-style: normal; }
-.jr-watch-trace svg { width: 100%; height: 64px; fill: none; stroke: var(--pro-jibonrekha-watch-trace); stroke-width: 2.5; }
+.jr-watch-trace-note { display: flex; align-items: center; min-height: 64px; margin: 0; font-size: .85rem; opacity: .85; }
 .jr-watch-live footer button { min-height: 42px; padding-inline: 1rem; border: 2px solid var(--pro-primary); border-radius: var(--pro-radius-pill); background: var(--pro-elevated); color: var(--pro-primary); font-weight: 700; }
 .jr-health-destination .jr-health-latest { margin-block: 0 1.2rem; }
 .jr-health-destination :is(.jr-health-latest, .jr-health-trends-header, .jr-health-notes) h2 { font-size: 1.25rem; font-weight: 700; }
@@ -323,20 +323,13 @@ dialog.jr-health-entry-dialog .jr-tracker-earlier > span { flex: 1 1 12rem; }
   dialog:is(.jr-health-entry-dialog, .jr-health-filter-dialog, .jr-health-guide-dialog, .jr-health-trend-dialog), .jr-health-destination dialog.jr-measurement-dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 92dvh; margin: 0; border-radius: 26px 26px 0 0; padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); }
   .jr-health-destination .jr-measurement-dialog-layout { max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
 }
-@keyframes jr-watch-beat { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes jr-health-fade { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]):not([data-motion="reduced"]) .jr-watch-trace path { stroke-dasharray: 100; animation: jr-watch-beat 3s linear infinite; }
   :root:not([data-motion="reduce"]):not([data-motion="reduced"]) .jr-health-destination :is(.jr-health-chart-pair, .jr-health-baby, .jr-health-connection-list, .jr-watch-live, .jr-day-history, .jr-record-browser, .jr-health-journal) { animation: jr-health-fade 180ms ease-out; }
   :root:not([data-motion="reduce"]):not([data-motion="reduced"]) dialog:is(.jr-health-entry-dialog, .jr-health-filter-dialog, .jr-health-guide-dialog, .jr-health-trend-dialog, .jr-measurement-dialog)[open] { animation: jr-health-fade 180ms ease-out; }
   :root:not([data-motion="reduce"]):not([data-motion="reduced"]) .jr-health-destination :is(button, a, summary) { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .jr-watch-trace path { animation: none; stroke-dasharray: none; }
-}
-:root:is([data-motion="reduce"], [data-motion="reduced"]) .jr-watch-trace path { animation: none; stroke-dasharray: none; }
 @media (forced-colors: active) {
   .jr-watch-live { border: 1px solid CanvasText; }
-  .jr-watch-trace svg { stroke: CanvasText; }
   .jr-health-destination :is(.jr-health-subject, .jr-health-quick-range, .jr-daystrip) [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

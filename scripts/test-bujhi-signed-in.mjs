@@ -22,7 +22,8 @@ try {
   if (signed.error) throw signed.error;
   const profile = await client.rpc("prohor_save_role_profile", { p_name: "Bujhi synthetic QA", p_purposes: ["mother"], p_organization: "", p_registration: "", p_details: {} });
   if (profile.error) throw profile.error;
-  const pregnancy = await client.from("pregnancy_records").insert({ label: "Synthetic Bujhi verification" }).select("id").single();
+  const pregnancy = await client.rpc("jr_save", { p_action: "pregnancy",
+    p_data: { label: "Synthetic Bujhi verification", due: null, period: null }, p_key: randomUUID() });
   if (pregnancy.error) throw pregnancy.error;
   for (let i=0;i<80;i++) { try { if ((await fetch(origin+"/sign-in")).ok) break; } catch {} await new Promise(resolve=>setTimeout(resolve,1000)); }
   browser = await chromium.launch({ channel: "msedge" });
@@ -41,7 +42,7 @@ try {
   await page.getByLabel(/I checked the value, unit and date/).check();
   await page.getByRole("button", { name: "Save reviewed hemoglobin", exact: true }).click();
   await page.getByRole("link", { name: "See it in Jibonrekha" }).waitFor({timeout:30000});
-  const stored = await client.from("health_observations").select("id,value,unit,kind").eq("pregnancy_id",pregnancy.data.id);
+  const stored = await client.from("health_observations").select("id,value,unit,kind").eq("pregnancy_id",pregnancy.data);
   if(stored.error || stored.data?.length !== 1) throw Error("Expected one saved synthetic observation");
   await page.getByRole("link", { name: "See it in Jibonrekha" }).click();
   await page.waitForURL("**/app/jibonrekha**");

@@ -230,7 +230,7 @@ export function AuthShell({
   // Document title follows the UI language (no EN title in BN UI, never empty).
   useEffect(() => {
     if (!nav || !pathname) return;
-    const roleNav = shellNavForStage(nav, motherhoodStage);
+    const roleNav = shellNavForStage(nav, motherhoodStage, nav === "mother" && motherhoodStage === null);
     const roleItems = roleNav.sections.flatMap((section) => section.items);
     const items = [
       ...roleItems.filter((item) => !item.exact),
@@ -362,7 +362,7 @@ export function AuthShell({
   }
 
   if (nav) {
-    const roleNav = shellNavForStage(nav, motherhoodStage);
+    const roleNav = shellNavForStage(nav, motherhoodStage, nav === "mother" && motherhood === null);
     const roleItems = roleNav.sections.flatMap((section) => section.items);
     const mother = nav === "mother";
     // Stage badge for the sidebar identity card (mother only; null while
@@ -449,7 +449,7 @@ export function AuthShell({
                 {stageBadge && (
                   // Same chip class string as this file's module pill below;
                   // mt-1/w-fit only place it under the name in the card grid.
-                  <span className="mt-1 inline-flex w-fit max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">{stageBadge}</span>
+                  <span title={stageBadge} className="mt-1 block max-w-full break-words rounded-field border border-pro-border bg-pro-surface px-2 py-1 text-xs font-semibold leading-snug text-pro-primary">{stageBadge}</span>
                 )}
                 <span className="sr-only">
                   {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}

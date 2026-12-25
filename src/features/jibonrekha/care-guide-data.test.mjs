@@ -17,3 +17,17 @@ test("all weeks from the source guide through post-date planning resolve to cont
   assert.throws(() => careForWeek(42), RangeError);
   assert.equal(new Set(careGuideItems.map(item => item.id)).size, careGuideItems.length);
 });
+
+const banglaScript = /[\u0980-\u09FF]/u;
+const digitsOf = (text) => [...text.replace(/[০-৯]/gu, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).matchAll(/\d+(?:[./-]\d+)*/gu)].map((m) => m[0]);
+
+test("every care guide item has faithful English fields with no Bangla script and identical numbers", () => {
+  for (const item of careGuideItems) {
+    for (const field of ["titleEn", "whyEn", "detailEn"]) {
+      assert.ok(item[field]?.trim(), `${item.id}.${field} missing`);
+      assert.doesNotMatch(item[field], banglaScript, `${item.id}.${field} contains Bangla script`);
+    }
+    assert.deepEqual(digitsOf(item.detailEn), digitsOf(item.detail), `${item.id} detail numbers differ`);
+    assert.deepEqual(digitsOf(item.whyEn), digitsOf(item.why), `${item.id} why numbers differ`);
+  }
+});

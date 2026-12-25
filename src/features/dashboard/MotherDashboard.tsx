@@ -31,7 +31,12 @@ import {
 } from "@/features/jibonrekha/motherhood-stage";
 import { motherhoodStageBadgeText } from "@/features/jibonrekha/use-motherhood-stage";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
-import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
+import { stageOn } from "@/features/jibonrekha/life-stage";
+import {
+  dhakaDateOf,
+  dhakaTodayMs,
+  visitOnOrAfterDhakaToday,
+} from "./dashboard-dates";
 import {
   useCallback,
   useEffect,
@@ -96,12 +101,6 @@ async function getJson<T>(url: string): Promise<T> {
   }
 }
 
-/** Today's calendar date in Bangladesh as UTC midnight, so day counts never drift with time zones. */
-function dhakaToday(): number {
-  return Date.parse(
-    `${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date())}T00:00:00Z`,
-  );
-}
 const dhakaHour = () =>
   Number(
     new Intl.DateTimeFormat("en-GB", {
@@ -142,7 +141,7 @@ function datePregnancy(
   if (!dueDate) return { kind: "no-date" };
   const due = dateOnly(dueDate);
   if (today > due) return { kind: "past-due", due };
-  const journey = accountJourney(record, new Date(today).toISOString().slice(0, 10));
+  const journey = accountJourney(record, dhakaDateOf(today));
   if (!journey) return { kind: "no-date" };
   return {
     kind: "dated",
@@ -227,7 +226,7 @@ export function MotherDashboard({
   const [birthPlanDone, setBirthPlanDone] = useState<number | null>(null);
   const [declaredStage, setDeclaredStage] = useState<string | null>(null);
   const hour = useSyncExternalStore(subscribeNever, dhakaHour, () => null);
-  const today = useSyncExternalStore(subscribeNever, dhakaToday, () => null);
+  const today = useSyncExternalStore(subscribeNever, dhakaTodayMs, () => null);
 
   const locale = language === "bn" ? "bn-BD" : "en-GB";
   const num = (value: number) => new Intl.NumberFormat(locale).format(value);
@@ -321,7 +320,7 @@ export function MotherDashboard({
       : null;
   const motherhood =
     records.state === "ready" && today !== null
-      ? deriveStageOn(new Date(today).toISOString().slice(0, 10), {
+      ? deriveStageOn(dhakaDateOf(today), {
           pregnancies: records.data.pregnancies.map((item) => ({
             id: item.id,
             estimated_due_date: item.estimated_due_date ?? null,
@@ -363,7 +362,7 @@ export function MotherDashboard({
   const nextVisit =
     records.state === "ready" && today !== null
       ? (records.data.visits ?? [])
-          .filter((visit) => Date.parse(visit.occurred_at) >= today)
+          .filter((visit) => visitOnOrAfterDhakaToday(visit.occurred_at, today))
           .sort((a, b) => a.occurred_at.localeCompare(b.occurred_at))[0]
       : undefined;
 
@@ -893,7 +892,9 @@ function JourneyCard({
       <JourneyArt />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="dash-journey" className="text-sm font-semibold text-pro-text">
-          {suppressed
+          {records.state === "loading"
+            ? t({ en: "Your journey", bn: "আপনার যাত্রা" })
+            : suppressed
             ? t({ en: "Your records", bn: "আপনার রেকর্ড" })
             : afterBirth ||
                 (dating?.kind === "none" &&
@@ -1229,10 +1230,13 @@ function JourneyArt() {
 }
 
 function currentPregnancy(data: Records, today: number | null): Pregnancy | undefined {
-  if (!today) return data.pregnancies[0];
-  return currentAccountPregnancy(
-    data.pregnancies.map((item) => ({ ...item, label: item.label ?? "", estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null })),
-    data.babies.map((baby) => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
-    new Date(today).toISOString().slice(0, 10),
-  );
+  const list = data.pregnancies;
+  const pick = (id: string | null) => (id ? list.find((item) => item.id === id) : undefined);
+  const covering = today
+    ? stageOn(dhakaDateOf(today), {
+        pregnancies: list.map((item) => ({ id: item.id, estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null })),
+        babies: data.babies.map((baby) => ({ id: baby.id, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
+      }).pregnancyId
+    : null;
+  return pick(covering) ?? list.find((item) => item.estimated_due_date || item.last_menstrual_period_date) ?? list[0];
 }

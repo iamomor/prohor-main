@@ -209,9 +209,27 @@ export function shellNavFor(role: ShellRole): ShellNav {
 export function shellNavForStage(
   role: ShellRole,
   stage: MotherhoodStage | null,
+  stageLoading = false,
 ): ShellNav {
   const nav = SHELL_NAV[role];
-  if (role !== "mother" || stage === null) return nav;
+  if (role !== "mother") return nav;
+  // While her stage is still loading, use the neutral journey label so an
+  // after-birth mother never sees a "My pregnancy" flash; the exact label
+  // returns as soon as the derived stage is known (or known to be none).
+  if (stage === null) {
+    if (!stageLoading) return nav;
+    return {
+      ...nav,
+      sections: nav.sections.map((section) => ({
+        ...section,
+        items: section.items.map((item) =>
+          item.href === "/app/jibonrekha"
+            ? { ...item, en: "My journey", bn: "আমার যাত্রা" }
+            : item,
+        ),
+      })),
+    };
+  }
   const afterBirth =
     stage === "postpartum_recovery" || stage === "early_motherhood";
   const lead = EXPLORE_LEAD[stage];

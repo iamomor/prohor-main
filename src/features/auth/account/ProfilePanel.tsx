@@ -75,10 +75,24 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
     </div>
   );
   const pregnancyRecord = family?.pregnancies.length ? currentAccountPregnancy(family.pregnancies, family.babies.map(baby => ({ pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })), dhakaToday()) : undefined;
-  const derivedStage = effectiveCareStage(d.careStage, {
-    pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
-    babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
-  });
+  const { lifeStage: walletLifeStage } = useWallet();
+  const sensitivity: StageSensitivity | null =
+    walletLifeStage === "after_loss" || walletLifeStage === "baby_in_hospital" ? walletLifeStage : null;
+  // Record-derived five-stage truth outranks a stale self-reported
+  // careStage, so "Where you are now" can never say Pregnant beside a
+  // Stage 4 of 5 chip. prefer_not_to_say stays her choice.
+  const motherhood = family
+    ? deriveStageOn(dhakaToday(), {
+        pregnancies: family.pregnancies,
+        babies: family.babies.map((baby) => ({ id: baby.label, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date })),
+      }, { preferredPregnancyId: pregnancyRecord?.id ?? null, sensitivity })
+    : null;
+  const derivedStage = d.careStage === "prefer_not_to_say"
+    ? d.careStage
+    : motherhood?.stage ?? effectiveCareStage(d.careStage, {
+        pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
+        babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
+      });
   const careStage = careStageDisplayLabels.find((s) => s.value === derivedStage);
   const supporterType = supporterTypes.find((s) => s.value === d.supporterType);
 
