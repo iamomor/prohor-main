@@ -32,10 +32,27 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
   useEffect(() => {
     if (!isMother) return;
     const controller = new AbortController();
-    fetch("/api/jibonrekha", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))))
-      .then((body: Family) => setFamily({ pregnancies: body.pregnancies ?? [], babies: body.babies ?? [] }))
-      .catch(() => { if (!controller.signal.aborted) setFamilyFailed(true); });
+    // First entry can race session/record readiness; retry briefly and
+    // stay on the neutral loading value below until records arrive, so a
+    // stale self-reported careStage (e.g. "planning") never flashes.
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const r = await fetch("/api/jibonrekha", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) });
+        if (!r.ok) throw new Error("unavailable");
+        const body: Family = await r.json();
+        if (!controller.signal.aborted) setFamily({ pregnancies: body.pregnancies ?? [], babies: body.babies ?? [] });
+      } catch {
+        if (controller.signal.aborted) return;
+        if (attempt < 3) {
+          await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
+          if (!controller.signal.aborted) return load(attempt + 1);
+        } else {
+          setFamilyFailed(true);
+        }
+        // After retries, stay on neutral loading rather than stale stage.
+      }
+    };
+    void load(1);
     return () => controller.abort();
   }, [isMother]);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -89,10 +106,10 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
     : null;
   const derivedStage = d.careStage === "prefer_not_to_say"
     ? d.careStage
-    : motherhood?.stage ?? effectiveCareStage(d.careStage, {
+    : motherhood?.stage ?? (family ? effectiveCareStage(d.careStage, {
         pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
-        babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
-      });
+        babyBorn: Boolean(family.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
+      }) : "");
   const careStage = careStageDisplayLabels.find((s) => s.value === derivedStage);
   const supporterType = supporterTypes.find((s) => s.value === d.supporterType);
 
@@ -123,7 +140,7 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
               {isMother && fact(CalendarDays, t({ en: "Date of birth", bn: "জন্ম তারিখ" }), d.dateOfBirth
                 ? `${date(d.dateOfBirth)} · ${t({ en: `${age(d.dateOfBirth)} years`, bn: `${number(age(d.dateOfBirth))} বছর` })}` : notAdded)}
               {isMother && fact(Droplet, t({ en: "Blood group", bn: "রক্তের গ্রুপ" }), d.bloodGroup ? <span lang="en">{d.bloodGroup}</span> : notAdded)}
-              {isMother && fact(HeartPulse, t({ en: "Where you are now", bn: "এখন আপনি কোন পর্যায়ে" }), !family && !familyFailed ? <span className="acct-empty-value">{t({ en: "Loading…", bn: "আনা হচ্ছে…" })}</span> : careStage ? t(careStage.label) : notAdded)}
+              {isMother && fact(HeartPulse, t({ en: "Where you are now", bn: "এখন আপনি কোন পর্যায়ে" }), !family ? <span className="acct-empty-value">{t({ en: "Loading…", bn: "আনা হচ্ছে…" })}</span> : careStage ? t(careStage.label) : notAdded)}
               {isSupporter && fact(UserRound, t({ en: "How you support", bn: "আপনি কীভাবে সহায়তা করেন" }), supporterType ? t(supporterType.label) : notAdded)}
               {account.provider && fact(Stethoscope, t({ en: "Qualification and specialty", bn: "যোগ্যতা ও বিশেষত্ব" }), [d.qualification, d.specialty].filter(Boolean).join(" · ") || notAdded)}
               {account.provider && fact(MapPin, t({ en: "Service area", bn: "সেবার এলাকা" }), d.serviceArea || notAdded)}

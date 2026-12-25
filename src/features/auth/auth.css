@@ -1214,6 +1214,11 @@ html[data-large-controls="true"] .side-user-card {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 0.75rem; color: var(--pro-muted);
 }
+/* Role line wraps in full (EN "Mother · My account & roles" must not
+   ellipsise); email line above keeps its single-line ellipsis. */
+.side-user-card-role {
+  overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word;
+}
 .side-user-card-signout {
   display: grid; place-items: center; flex: none;
   width: 2.75rem; height: 2.75rem; margin-inline-end: -0.25rem;
