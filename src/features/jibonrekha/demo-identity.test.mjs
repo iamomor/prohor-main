@@ -6,14 +6,14 @@ import { smartwatchEnabledFrom } from "./feature-gates.ts";
 import { isDemoBaby, isDemoPregnancy, isDemoSourceNote, withDemoMark } from "./demo-identity.ts";
 import { pregnancyLabelOf } from "./care-plan/visit-prep.ts";
 
-test("smartwatch is OFF unless the env flag is exactly 'true'", () => {
-  assert.equal(smartwatchEnabledFrom(undefined), false);
-  assert.equal(smartwatchEnabledFrom(""), false);
-  assert.equal(smartwatchEnabledFrom("false"), false);
-  assert.equal(smartwatchEnabledFrom("1"), false);
-  assert.equal(smartwatchEnabledFrom("yes"), false);
-  assert.equal(smartwatchEnabledFrom("TRUE"), false);
+test("smartwatch connect is ON by default; only explicit 'false' hides it", () => {
+  // Restored 2026-12-26: an unset env var must never make the feature vanish.
+  assert.equal(smartwatchEnabledFrom(undefined), true);
+  assert.equal(smartwatchEnabledFrom(""), true);
   assert.equal(smartwatchEnabledFrom("true"), true);
+  assert.equal(smartwatchEnabledFrom("1"), true);
+  assert.equal(smartwatchEnabledFrom("yes"), true);
+  assert.equal(smartwatchEnabledFrom("false"), false);
 });
 
 test("seeded pregnancies/babies are detected from the markers seeders write", () => {

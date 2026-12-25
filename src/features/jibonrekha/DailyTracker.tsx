@@ -401,7 +401,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
         const saved = formatter.format(new Date(point.savedAt));
         const measured = point.measuredAt && formatter.format(new Date(point.measuredAt));
         const synthetic = point.origin === "test.prohor_sync" || point.origin === "test.wifi_acceptance";
-        return [synthetic ? t("Synthetic phone test", "ফোন সিঙ্কের নমুনা পরীক্ষা") : t("Phone · Health Connect", "ফোন · হেলথ কানেক্ট"),
+        return [synthetic ? t("Synthetic smartwatch test", "ঘড়ির নমুনা পরীক্ষা") : t("Smartwatch · Health Connect", "ঘড়ি · হেলথ কানেক্ট"),
             measured && t(`Measured ${measured}`, `মাপ নেওয়া হয়েছে ${measured}`), t(`Saved ${saved}`, `সংরক্ষিত ${saved}`)].filter(Boolean).join(" · ");
     };
     function change(row: DailyRow) {
@@ -442,7 +442,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 content: row.values.length ? row.values.map((point, index) => <div className="jr-health-record-value" key={index}>
                     <strong>{amount(row.key, point.value, point.unit)}</strong>
                     <span>{point.source === "phone" ? (point.origin === "test.prohor_sync" || point.origin === "test.wifi_acceptance"
-                        ? t("Synthetic demo · Health Connect", "নমুনা তথ্য · Health Connect") : t("Phone (Health Connect)", "ফোন (Health Connect)")) : sourceLabel(point)}
+                        ? t("Synthetic demo · Health Connect", "নমুনা তথ্য · Health Connect") : t("Smartwatch (Health Connect)", "ঘড়ি (Health Connect)")) : sourceLabel(point)}
                         {point.source === "phone" && point.measuredAt && <> ? <time dateTime={point.measuredAt}>{timestamp.format(new Date(point.measuredAt))}</time></>}</span>
                     {savedDetails(point)}
                 </div>) : manual === null ? t("Loading…", "তথ্য আসছে…") : loadFailed ? t("Could not load entries", "লেখা আনা যায়নি") : absent,
