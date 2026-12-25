@@ -2045,15 +2045,10 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   <h2 id="jr-manual-source" tabIndex={-1}><PenLine size={20} aria-hidden="true" />{L("Manual entry", "নিজে লেখা")} <small>{L("Always on", "সব সময় চালু")}</small></h2>
                   <p>{L("No connection needed. A correction keeps the earlier value.", "কোনো সংযোগ লাগে না। সংশোধন করলে আগের মান থাকে।")}</p>
                 </section>}
+                {area === "wellbeing" && showConnections && <p className="jr-connections-foot"><span className="jr-connections-chip">{L("Experimental", "পরীক্ষামূলক")}</span> {L("Only write sample data. This is not a diagnosis. A blank means no data arrived, not zero.", "শুধু নমুনা তথ্য লিখুন। এটা রোগনির্ণয় নয়। ফাঁকা মানে তথ্য আসেনি, শূন্য নয়।")}</p>}
               </div>}
               {maternalOverview && <div className={task === "observation" ? "hidden" : "jr-area-stack"}>
 
-              {shellStage === "pre" && <div className="jr-health-pre">
-                <button type="button" onClick={() => openTask("pregnancy")}>{L("Add pregnancy dates", "গর্ভকালের তারিখ যোগ করুন")}</button>
-                <button type="button" onClick={() => { setNoteKind("symptom"); setNoteStart(L("Period: ", "মাসিক: ")); openTask("note"); }}>{L("Period note", "মাসিকের নোট")}</button>
-                <button type="button" onClick={addMedicine}>{L("Medication and vitamins", "ওষুধ ও ভিটামিন")}</button>
-                <button type="button" onClick={() => { setNoteKind("condition"); setNoteStart(""); openTask("note"); }}>{L("Previous health history", "আগের স্বাস্থ্য ইতিহাস")}</button>
-              </div>}
               <HealthHistory latest={<RecentMeasures readings={maternalMeasures}
                 onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} onAdd={addMaternalReading} onPressure={() => addBloodPressure(deviceDay)} onWeight={() => addWeightOn(deviceDay)} />}
                 key={selectedPregnancy?.id ?? "none"} accountId={accountId} pregnancy={selectedPregnancy ?? undefined}
@@ -2091,6 +2086,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 </div>
                 {afterBirth && <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => openPreparation("visit")} />}
                 <button type="button" className="jr-health-guide" onClick={event => { setHealthGuideWeek(Math.max(1, Math.min(41, journey?.weeks ?? 12))); setHealthGuideTrigger(event.currentTarget); }}><CalendarPlus size={20} aria-hidden="true" /><span><b>{L("Care guide", "যত্নের গাইড")}</b><small>{L("Visits and tests", "ভিজিট ও পরীক্ষার বিষয়")}</small></span><ChevronRight size={17} aria-hidden="true" /></button>
+              {shellStage === "pre" && <div className="jr-health-pre">
+                <button type="button" onClick={() => openTask("pregnancy")}>{L("Add pregnancy dates", "গর্ভকালের তারিখ যোগ করুন")}</button>
+                <button type="button" onClick={() => { setNoteKind("symptom"); setNoteStart(L("Period: ", "মাসিক: ")); openTask("note"); }}>{L("Period note", "মাসিকের নোট")}</button>
+                <button type="button" onClick={addMedicine}>{L("Medication and vitamins", "ওষুধ ও ভিটামিন")}</button>
+                <button type="button" onClick={() => { setNoteKind("condition"); setNoteStart(""); openTask("note"); }}>{L("Previous health history", "আগের স্বাস্থ্য ইতিহাস")}</button>
+              </div>}
               </div>}
               {area === "wellbeing" && !showConnections && isBabyHealth && (task === "home" || healthTaskDialog) &&
                 <section className="jr-health-baby" tabIndex={-1} aria-label={L("Baby’s health", "শিশুর স্বাস্থ্য")}>
