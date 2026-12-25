@@ -10,6 +10,10 @@
     {
       "path": "/api/google-health/scheduler",
       "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/reminders/dispatch",
+      "schedule": "0 2 * * *"
     }
   ]
 }

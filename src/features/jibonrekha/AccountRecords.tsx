@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { adoptLegacyVisitQuestions, parseVisitQuestions, readVisitQuestionSnapshot, removeVisitQuestion, saveVisitQuestion, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
 import { deleteDiaryEntry, loadDiaryEntriesPage } from "@/features/shusthota/api";
-import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smartphone, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
+import { Accessibility, Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smartphone, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { Watch as HealthWatch, Activity as HealthPulse, Phone as HealthPhone, Edit as HealthEdit, Heart as HealthHeart, Baby as HealthBaby, Syringe as HealthSyringe } from "./studio/PrototypeIcons";
@@ -27,6 +27,8 @@ import { babyDay, rowsFor } from "./newborn";
 import { localDateIn } from "./day-status";
 import { recoveryNoteStart, type RecoveryTopicId } from "./postpartum";
 import { stageOn } from "./life-stage";
+import { deriveStageOn, type StageSensitivity } from "./motherhood-stage";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { careForWeek, careGuideItems } from "./care-guide-data";
 
 import { PregnancyHero } from "./PregnancyHero";
@@ -233,6 +235,7 @@ function provenanceClass(item: Observation) {
 
 export function AccountRecords({ accountId, connectedWellbeing, userName, phoneSyncEnabled = false }: { accountId: string; connectedWellbeing?: { automatic: boolean; initialResult?: string }; userName?: string; phoneSyncEnabled?: boolean }) {
   const L = useL();
+  const { lifeStage: walletLifeStage } = useWallet();
   const setupKey = `prohor:jibonrekha:setup:${accountId}`;
   const [resumedSetup] = useState(() => {
     if (typeof window === "undefined" || !new URLSearchParams(window.location.search).has("googleHealth")) return false;
@@ -737,6 +740,22 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
   const stageNow = records ? stageOn(deviceDay, { pregnancies: records.pregnancies, babies: records.babies }, selectedPregnancy?.id ?? null) : null;
   const afterBirth = stageNow?.stage === "after_birth";
+  // Five-stage derivation from the same records, with her wallet sensitivity
+  // mode applied: suppressed stage framing shows no stage-based ordering or
+  // early-pregnancy checklist.
+  const stageSensitivity: StageSensitivity | null =
+    walletLifeStage === "after_loss" || walletLifeStage === "baby_in_hospital" ? walletLifeStage : null;
+  const motherhoodStage = records
+    ? deriveStageOn(deviceDay, { pregnancies: records.pregnancies, babies: records.babies },
+        { preferredPregnancyId: selectedPregnancy?.id ?? null, sensitivity: stageSensitivity })
+    : null;
+  // S4: her recovery panel comes before the baby's today section.
+  // S5 (and every other state): today's existing order, baby first.
+  const recoveryFirst = motherhoodStage?.stage === "postpartum_recovery";
+  // S1 checklist, or the no-record early setup. Never after birth, never
+  // when stage framing is suppressed.
+  const showEarlyChecklist = Boolean(records) && !afterBirth && !stageSensitivity &&
+    (motherhoodStage?.stage === "early_pregnancy" || (!records?.pregnancies.length && !records?.babies.length));
   const latestBaby = records ? [...records.babies].filter((item) => item.birth_date).sort((a, b) => (b.birth_date ?? "").localeCompare(a.birth_date ?? ""))[0] ?? null : null;
   const recoveryBabyDay = afterBirth && latestBaby ? babyDay(activeObservations, latestBaby.id, deviceDay) : null;
   const journeyBirthDate = afterBirth && selectedPregnancy && records
@@ -1261,6 +1280,22 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openMaternalVisit() : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
     weights={maternalMeasures.filter((item) => item.kind === "weight")} />;
 
+  const babyTodaySection = recoveryBabyDay && latestBaby ? <section key="baby-today" className="grid min-w-0 gap-3">
+                    <h2 className="font-semibold [overflow-wrap:anywhere]">শিশুর আজ — {latestBaby.label}</h2>
+                    <div className="jr-track-grid">
+                      {([
+                        ["feeding-min", "খাওয়ানো", recoveryBabyDay.feedings?.entries ?? null, "বার"],
+                        ["sleep", "ঘুম", recoveryBabyDay.sleepMinutes, "মিনিট"],
+                        ["diaper_wet", "ভেজা ডায়াপার", recoveryBabyDay.wet, "টি"],
+                        ["diaper_dirty", "ময়লা ডায়াপার", recoveryBabyDay.dirty, "টি"],
+                      ] as const).map(([log, label, value, unit]) => <button key={log} type="button" className={`jr-track-tile ${value === null ? "" : "has"}`} onClick={() => switchRecord(latestBaby.id, log)}>
+                        <b>{label}</b><span>{value === null ? "লেখা হয়নি" : `${bengaliNumber(value)} ${unit}`}</span><span className="jr-track-add">+ লিখুন</span>
+                      </button>)}
+                    </div>
+                    <button type="button" onClick={() => { switchRecord(latestBaby.id); requestAnimationFrame(() => homeHeading.current?.focus()); }} className={`${ui.link} w-fit`}>শিশুর তথ্যে যান →</button>
+                  </section> : null;
+  const recoveryPanelSection = records ? <RecoveryPanel key="recovery" notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel> : null;
+
   const dailyLog = records && dailyEntry && <AppDialog open labelledBy="jr-daily-entry-title" returnFocusTo={dailyEntry.trigger} onClose={() => setDailyEntry(null)} className="jr-health-entry-dialog">
     <header><h2 id="jr-daily-entry-title">{dailyEntry.metric === "sleep" ? L("Sleep", "ঘুম") : dailyEntry.metric === "steps" ? L("Steps", "পদক্ষেপ") : dailyEntry.metric === "active_minutes" ? L("Active minutes", "সক্রিয় মিনিট") : L("Pulse", "নাড়ি")}</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} onClick={() => setDailyEntry(null)}><X size={20} aria-hidden="true" /></button></header>
                   <DailyTracker editorOnly key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} initialDate={dailyEntry.date} accountId={accountId} onGoogleConnect={reconnectGoogle} googleConfigured={googleConfigured} googleReadRevision={googleReadRevision} onAddWeight={addWeightOn} onWeekProgress={setWeekProgress}
@@ -1702,22 +1737,20 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       </label>
                       : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>} />}
                     </>}
+                {showEarlyChecklist && <section className="grid min-w-0 gap-3" aria-labelledby="jr-early-checklist">
+                  <h2 id="jr-early-checklist" className="font-semibold [overflow-wrap:anywhere]">{L("Getting started", "শুরু করার ধাপ")}</h2>
+                  <div className="jr-tiles">
+                    <ActionTile onClick={() => openTask("pregnancy")} icon={<CalendarPlus className="size-5" />} title={L("Add or check your pregnancy dates", "গর্ভকালের তারিখ যোগ করুন বা দেখুন")} hint={L("Due date or last period — your week is worked out from it", "সম্ভাব্য তারিখ বা শেষ মাসিক — এখান থেকে সপ্তাহ হিসাব হয়")} />
+                    <ActionTile onClick={() => openPreparation("visit")} icon={<Stethoscope className="size-5" />} title={L("Prepare for your first ANC visit", "প্রথম ANC সাক্ষাতের প্রস্তুতি")} hint={L("Questions and papers to take with you", "সঙ্গে নেওয়ার প্রশ্ন ও কাগজ")} />
+                    <ActionTile href="/app/bujhi" external icon={<FileText className="size-5" />} title={L("Understand your first report (Bujhi)", "প্রথম রিপোর্ট বুঝুন (বুঝি)")} hint={L("Check what was read against your paper", "কাগজের সঙ্গে মিলিয়ে দেখুন")} />
+                    <ActionTile href="/app/accessibility" external icon={<Accessibility className="size-5" />} title={L("Set up how you use PROHOR (Adapt)", "প্রহর ব্যবহারের ধরন ঠিক করুন (অ্যাডাপ্ট)")} hint={L("Text size, language, voice and communication", "লেখার আকার, ভাষা, কণ্ঠ ও যোগাযোগ")} />
+                  </div>
+                </section>}
                 {afterBirth ? <div className="jr-v4-today">
-                  {recoveryBabyDay && latestBaby && <section className="grid min-w-0 gap-3">
-                    <h2 className="font-semibold [overflow-wrap:anywhere]">শিশুর আজ — {latestBaby.label}</h2>
-                    <div className="jr-track-grid">
-                      {([
-                        ["feeding-min", "খাওয়ানো", recoveryBabyDay.feedings?.entries ?? null, "বার"],
-                        ["sleep", "ঘুম", recoveryBabyDay.sleepMinutes, "মিনিট"],
-                        ["diaper_wet", "ভেজা ডায়াপার", recoveryBabyDay.wet, "টি"],
-                        ["diaper_dirty", "ময়লা ডায়াপার", recoveryBabyDay.dirty, "টি"],
-                      ] as const).map(([log, label, value, unit]) => <button key={log} type="button" className={`jr-track-tile ${value === null ? "" : "has"}`} onClick={() => switchRecord(latestBaby.id, log)}>
-                        <b>{label}</b><span>{value === null ? "লেখা হয়নি" : `${bengaliNumber(value)} ${unit}`}</span><span className="jr-track-add">+ লিখুন</span>
-                      </button>)}
-                    </div>
-                    <button type="button" onClick={() => { switchRecord(latestBaby.id); requestAnimationFrame(() => homeHeading.current?.focus()); }} className={`${ui.link} w-fit`}>শিশুর তথ্যে যান →</button>
-                  </section>}
-                  <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
+                  {/* Same two panels, same classes, keyed so reordering
+                      never remounts them: S4 puts her recovery first,
+                      S5 keeps the baby's today section first. */}
+                  {recoveryFirst ? [recoveryPanelSection, babyTodaySection] : [babyTodaySection, recoveryPanelSection]}
                 </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
                 {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={handleFeelingSaved} />}
                 <div className="grid gap-3">

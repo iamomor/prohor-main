@@ -3,10 +3,18 @@
 import { useEffect, useState } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { stageOn } from "@/features/jibonrekha/life-stage";
+import { deriveStageOn, type MotherhoodStageResult } from "@/features/jibonrekha/motherhood-stage";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { accountJourney } from "@/features/jibonrekha/account-journey";
 import type { FoodStage } from "./nutrition";
 
-export type StageInfo = { stage: FoodStage; fromRecords: boolean; week: number | null; loaded: boolean };
+export type StageInfo = {
+  stage: FoodStage; fromRecords: boolean; week: number | null; loaded: boolean;
+  /** Five-stage label from her records (display only; food/content keyed
+   * on `stage` above is unchanged). Null when no stage is derivable or her
+   * wallet sensitivity mode suppresses stage framing. */
+  motherhoodLabel: { en: string; bn: string } | null;
+};
 
 /**
  * Her life stage from her own Jibonrekha dates, read once. Signed out or unavailable: she picks it herself, and "during pregnancy" is the page default.
@@ -17,7 +25,9 @@ export type StageInfo = { stage: FoodStage; fromRecords: boolean; week: number |
  * across refreshes, so a re-read never blanks a stage already on screen.
  */
 export function useLifeStage(refreshVersion = 0): StageInfo {
-  const [info, setInfo] = useState<StageInfo>({ stage: "pregnancy", fromRecords: false, week: null, loaded: false });
+  const { lifeStage } = useWallet();
+  const [info, setInfo] = useState<StageInfo>({ stage: "pregnancy", fromRecords: false, week: null, loaded: false, motherhoodLabel: null });
+  const [motherhood, setMotherhood] = useState<MotherhoodStageResult | null>(null);
   useEffect(() => {
     let active = true;
     void fetch("/api/jibonrekha", { cache: "no-store", signal: AbortSignal.timeout(15_000) })
@@ -29,7 +39,8 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
           // but it is now a settled state, not a loading one. A previous
           // account's week/stage must not survive an account switch, so the
           // record-derived fields reset instead of being kept.
-          setInfo({ stage: "pregnancy", fromRecords: false, week: null, loaded: true });
+          setMotherhood(null);
+          setInfo({ stage: "pregnancy", fromRecords: false, week: null, loaded: true, motherhoodLabel: null });
           return;
         }
         const today = localDateIn(Date.now());
@@ -51,15 +62,20 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
         // Same completed-weeks count as Jibonrekha/Home (accountJourney),
         // from the entered due date first, then LMP — never a +1 variant.
         const week = stage === "pregnancy" && current ? accountJourney(current, today)?.weeks ?? null : null;
-        setInfo({ stage, fromRecords, week: week !== null && week >= 1 && week <= 42 ? week : null, loaded: true });
+        setMotherhood(hasRecords ? deriveStageOn(today, { pregnancies: body.pregnancies, babies: body.babies }) : null);
+        setInfo({ stage, fromRecords, week: week !== null && week >= 1 && week <= 42 ? week : null, loaded: true, motherhoodLabel: null });
       })
       .catch(() => {
         // Unavailable: she chooses. Mark settled so the neutral loading
         // state does not stick forever, and drop any record-derived week
         // that can no longer be verified.
-        if (active) setInfo(previous => ({ ...previous, week: null, fromRecords: false, loaded: true }));
+        if (active) { setMotherhood(null); setInfo(previous => ({ ...previous, week: null, fromRecords: false, loaded: true, motherhoodLabel: null })); }
       });
     return () => { active = false; };
   }, [refreshVersion]);
-  return info;
+  // Sensitivity overlay at read time, so switching the wallet mode hides
+  // the five-stage label immediately; the generic stage chip she already
+  // had is untouched.
+  const suppressed = lifeStage === "after_loss" || lifeStage === "baby_in_hospital";
+  return { ...info, motherhoodLabel: suppressed ? null : motherhood?.label ?? null };
 }

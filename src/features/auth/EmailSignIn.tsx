@@ -53,8 +53,8 @@ export function EmailSignIn({
       bn: "পাসওয়ার্ড দুটি মেলেনি। দুটি ঘরই যাচাই করুন।",
     },
     "invalid-profile": {
-      en: "Enter your name, select at least one role and complete the professional fields if shown.",
-      bn: "আপনার নাম দিন, অন্তত একটি পরিচয় বেছে নিন এবং পেশাগত ঘরগুলো দেখালে পূরণ করুন।",
+      en: "Enter your name, select at least one role, complete the professional fields if shown, and check the optional date if you entered one — or leave it blank and add it later.",
+      bn: "আপনার নাম দিন, অন্তত একটি পরিচয় বেছে নিন, পেশাগত ঘরগুলো দেখালে পূরণ করুন, আর ঐচ্ছিক তারিখ দিয়ে থাকলে তা যাচাই করুন — অথবা ফাঁকা রেখে পরে যোগ করুন।",
     },
     "roles-unavailable": {
       en: "Account role setup is not available yet. Your account has not been created. Please try again after setup is complete.",

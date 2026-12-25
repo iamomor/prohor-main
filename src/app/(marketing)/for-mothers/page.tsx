@@ -8,6 +8,9 @@ import {
   Baby,
   ArrowRight,
   Sparkles,
+  Sprout,
+  ClipboardList,
+  Flower2,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -41,6 +44,47 @@ const MOTHER_EXPERIENCE = [
     icon: Baby,
     title: "Postpartum Care That Remembers You",
     desc: "After delivery, conventional apps forget the mother. PROHOR continues tracking your physical recovery, mental wellness, and your baby's vaccination schedule side-by-side.",
+  },
+];
+
+/* One account across the five motherhood stages. Status labels use the same
+   Working / Limited / Future vocabulary as the homepage roadmap and say
+   plainly what is not live yet — visit reminders are future work. */
+const MOTHERHOOD_STAGES = [
+  {
+    icon: Sprout,
+    title: "Stage 1 · Early pregnancy",
+    status: "Limited",
+    desc: "Learn what is changing, set up your health record, and prepare for your first appointments — in a form you can actually use.",
+    points: ["Education", "Health-record setup", "Appointment preparation", "Accessible information"],
+  },
+  {
+    icon: Heart,
+    title: "Stage 2 · Pregnancy continuity",
+    status: "Working",
+    desc: "Ask Barta, understand reports with Bujhi, and keep your Jibonrekha record and appointments together as pregnancy continues.",
+    points: ["Barta", "Bujhi", "Jibonrekha", "Appointments", "Direct consultations"],
+  },
+  {
+    icon: ClipboardList,
+    title: "Stage 3 · Birth preparation",
+    status: "Limited",
+    desc: "Build a personal care plan, choose facilities, write your questions down, and keep support contacts close before the birth.",
+    points: ["Personal care plan", "Selected facilities", "Questions", "Support contacts"],
+  },
+  {
+    icon: Flower2,
+    title: "Stage 4 · Postpartum recovery",
+    status: "Limited",
+    desc: "Your own recovery stays in view after birth: maternal records, well-being, follow-up appointments and reviewed education.",
+    points: ["Maternal records", "Well-being", "Follow-up appointments", "Reviewed education"],
+  },
+  {
+    icon: Baby,
+    title: "Stage 5 · Early motherhood",
+    status: "Limited",
+    desc: "Baby records and care organisation continue on the same account. Visit reminders are still coming — they are not live yet.",
+    points: ["Baby records", "Visit reminders · Future", "Care organisation", "Access to appropriate professionals"],
   },
 ];
 
@@ -88,6 +132,45 @@ export default function ForMothersPage() {
                   </div>
                   <h3 className="font-bold text-base text-pro-text">{exp.title}</h3>
                   <p className="text-xs text-pro-muted leading-relaxed">{exp.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* One account, five motherhood stages */}
+      <section className="border-b border-pro-border bg-pro-bg py-16 md:py-20">
+        <div className="pro-shell max-w-4xl space-y-10">
+          <div className="space-y-3">
+            <span className="pro-eyebrow text-xs">Five Motherhood Stages</span>
+            <h2 className="text-2xl font-bold tracking-tight text-pro-text sm:text-3xl">
+              One account. Multiple motherhood stages.
+            </h2>
+            <p className="text-xs text-pro-muted leading-relaxed">
+              The same account follows you from early pregnancy to early motherhood — no new sign-up at each stage. The labels say honestly what works today and what is still limited in this prototype.
+            </p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            {MOTHERHOOD_STAGES.map((stage) => {
+              const Icon = stage.icon;
+              return (
+                <div
+                  key={stage.title}
+                  className="rounded-2xl border border-pro-border bg-pro-elevated p-6 shadow-xs space-y-3"
+                >
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-pro-surface text-pro-primary">
+                    <Icon size={22} />
+                  </div>
+                  <h3 className="font-bold text-base text-pro-text">{stage.title}</h3>
+                  <p className="text-xs text-pro-muted leading-relaxed">{stage.desc}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <span className="rounded-full bg-pro-surface px-3 py-1 text-xs font-semibold text-pro-primary">{stage.status}</span>
+                    {stage.points.map((point) => (
+                      <span key={point} className="rounded-full bg-pro-surface px-3 py-1 text-xs font-semibold text-pro-primary">{point}</span>
+                    ))}
+                  </div>
                 </div>
               );
             })}

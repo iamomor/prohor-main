@@ -72,6 +72,8 @@ import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import { detectBartaLanguage } from "./chat-language";
 import { educationTopicIds, educationTopics, stageMoreTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
+import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
+import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import { useBartaAudio } from "./use-barta-audio";
 import { useBartaReplyAudio } from "./use-barta-reply-audio";
 
@@ -109,6 +111,30 @@ const stageStarters: Partial<Record<string, readonly EducationTopic[]>> = {
   pregnant: ["anc", "balancedMeals", "warningSigns"],
   after_birth: ["postnatal", "breastfeeding", "newborn"],
   baby_in_hospital: ["newborn", "breastfeeding", "mentalWellbeing"],
+};
+
+/**
+ * Welcome starters by record-derived five-stage value (motherhood-stage.ts),
+ * used when her own records show a stage — including when wallet sharing is
+ * off. Every id already exists in education-topics.ts; S2 keeps the current
+ * pregnant set exactly. After-loss never reaches this map: its starters and
+ * hidden topics stay exactly as before.
+ */
+const derivedStageStarters: Record<MotherhoodStage, readonly EducationTopic[]> = {
+  early_pregnancy: ["firstCheckup", "pregnancyTest", "anc"],
+  pregnancy_continuity: ["anc", "balancedMeals", "warningSigns"],
+  birth_preparation: ["birthPlan", "birthCompanion", "warningSigns"],
+  postpartum_recovery: ["postnatal", "postnatalVisits", "breastfeeding"],
+  early_motherhood: ["newborn", "babySleep", "babyPlay"],
+};
+
+/** "আরও প্রশ্ন" order by derived stage, same existing topics only. */
+const derivedStageMoreTopics: Record<MotherhoodStage, readonly EducationTopic[]> = {
+  early_pregnancy: ["ancVisits", "ironFolate", "morningSickness", "nutrition", "ultrasound", "pregnancyBasics", "foodSafety", "ancCard"],
+  pregnancy_continuity: stageMoreTopics.pregnant ?? [],
+  birth_preparation: ["warningSigns", "birthPlan", "birthCompanion", "fetalMovement", "accessBirthPlan", "postnatal", "postnatalVisits", "pregnancySleep"],
+  postpartum_recovery: stageMoreTopics.after_birth ?? [],
+  early_motherhood: ["babyCrying", "babySleep", "milkSupply", "breastfeedingPosition", "babyPlay", "homeSafety", "mentalWellbeing", "everydayWellbeing"],
 };
 
 const accessTopics = educationTopicIds.filter((topic) => topic.startsWith("access"));
@@ -610,7 +636,10 @@ export function BartaEducationChat({
   const copy = educationCopy[formLanguage];
   // Adapt life-stage mode: topics that would hurt are hidden, never asked about.
   const { lifeStage, pregnancyWeek, enabled } = useWallet();
-  // Only a stage she chose to share in Adapt's Context Wallet shapes the suggestions; nothing is fetched or sent.
+  // Record-derived stage for signed-in mothers (shared shell fetch, silent
+  // fallback). Public chat has no account and never fetches records.
+  const derivedStage = useMotherhoodStage(Boolean(account))?.stage ?? null;
+  // A stage she chose to share in Adapt's Context Wallet shapes the suggestions when her records show none.
   const sharedStage = enabled.life_stage ? lifeStage : null;
   const phoneStage = sharedStage && [
     lifeStageNames[sharedStage][formLanguage],
@@ -718,12 +747,26 @@ export function BartaEducationChat({
       topic, { ...label, Icon: starterIcons[topic as EducationTopic] ?? BookOpen },
     ]));
   const defaultTopics: EducationTopic[] = ["anc", "balancedMeals", "fetalMovement", "breastfeeding"];
-  const welcomeTopics: readonly EducationTopic[] = sharedStage || lifeStage === "after_loss" ? shownStarters : defaultTopics.filter(topic => !hiddenTopics.has(topic));
-  // "আরও প্রশ্ন": the first four topics relevant to her shared stage
-  // (general order when no stage is shared), never ones already shown
-  // as welcome chips or hidden for her stage.
+  // After-loss starters stay exactly as before, whatever her records show.
+  // Otherwise her record-derived stage wins (it is more specific than the
+  // wallet's three values and works with sharing off); with no derived
+  // stage, the shared wallet stage, then the general starters, as before.
+  const welcomeTopics: readonly EducationTopic[] = lifeStage === "after_loss"
+    ? shownStarters
+    : derivedStage
+      ? derivedStageStarters[derivedStage].filter(topic => !hiddenTopics.has(topic))
+      : sharedStage
+        ? shownStarters
+        : defaultTopics.filter(topic => !hiddenTopics.has(topic));
+  // "আরও প্রশ্ন": the first four topics relevant to her derived stage, else
+  // her shared stage (general order when neither), never ones already shown
+  // as welcome chips or hidden for her stage. Sensitive wallet modes keep
+  // their exact previous ordering.
+  const sensitiveStage = lifeStage === "after_loss" || lifeStage === "baby_in_hospital";
   const moreTopics = [...new Set<EducationTopic>([
-    ...(stageMoreTopics[sharedStage ?? lifeStage ?? ""] ?? []),
+    ...(derivedStage && !sensitiveStage
+      ? derivedStageMoreTopics[derivedStage]
+      : stageMoreTopics[sharedStage ?? lifeStage ?? ""] ?? []),
     ...shownGroups.flatMap(group => group.topics),
     "accessVisit", "accessCommunication",
   ])].filter(topic => !hiddenTopics.has(topic) && !welcomeTopics.includes(topic)).slice(0, 4);

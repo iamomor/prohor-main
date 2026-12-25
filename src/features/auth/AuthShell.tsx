@@ -45,7 +45,8 @@ import {
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
 import { SendFeedbackButton } from "@/features/feedback/SendFeedbackButton";
-import { shellNavFor, shellNavItems, shellRoleLabel, type ShellNavItem, type ShellRole } from "./shell-nav";
+import { shellNavForStage, shellRoleLabel, type ShellNavItem, type ShellRole } from "./shell-nav";
+import { motherhoodStageBadgeText, useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -120,6 +121,11 @@ export function AuthShell({
   const drawer = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [urgentTrigger, setUrgentTrigger] = useState<HTMLAnchorElement | null>(null);
+  // Mother-only stage derivation for the sidebar badge + nav label. Other
+  // roles (and the signed-out/entry shell) never fetch records and render
+  // exactly as before; a failed fetch also leaves the shell unchanged.
+  const motherhood = useMotherhoodStage(nav === "mother");
+  const motherhoodStage = motherhood?.stage ?? null;
 
   useEffect(() => {
     applyPreferences(readLocalPreferences());
@@ -224,21 +230,22 @@ export function AuthShell({
   // Document title follows the UI language (no EN title in BN UI, never empty).
   useEffect(() => {
     if (!nav || !pathname) return;
-    const roleNav = shellNavFor(nav);
+    const roleNav = shellNavForStage(nav, motherhoodStage);
+    const roleItems = roleNav.sections.flatMap((section) => section.items);
     const items = [
-      ...shellNavItems(nav).filter((item) => !item.exact),
+      ...roleItems.filter((item) => !item.exact),
       { href: roleNav.accountHref, en: "Account", bn: "অ্যাকাউন্ট" },
       { href: "/account/barta", en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" },
       { href: "/account/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
       { href: "/app/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
     ];
-    const homeItem = shellNavItems(nav).find((item) => item.href === roleNav.home);
+    const homeItem = roleItems.find((item) => item.href === roleNav.home);
     const current = pathname === roleNav.home
       ? (nav === "mother" ? { en: "Home", bn: "প্রথম পাতা" } : homeItem ?? { en: "Home", bn: "প্রথম পাতা" })
       : items.filter((item) => pathname.startsWith(item.href))
           .sort((a, b) => b.href.length - a.href.length)[0] ?? { en: "Home", bn: "প্রথম পাতা" };
     document.title = `${t(current)} | ${language === "bn" ? "প্রহর" : "PROHOR"}`;
-  }, [nav, pathname, language, t]);
+  }, [nav, pathname, language, t, motherhoodStage]);
   function trapFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
       event.stopPropagation();
@@ -355,8 +362,12 @@ export function AuthShell({
   }
 
   if (nav) {
-    const roleNav = shellNavFor(nav);
+    const roleNav = shellNavForStage(nav, motherhoodStage);
+    const roleItems = roleNav.sections.flatMap((section) => section.items);
     const mother = nav === "mother";
+    // Stage badge for the sidebar identity card (mother only; null while
+    // loading, on fetch failure, with no covering record, or suppressed).
+    const stageBadge = mother ? motherhoodStageBadgeText(motherhood, language) : null;
     const jibonrekha = pathname === "/app/jibonrekha";
     const adaptPage = pathname === "/app/accessibility" || pathname === "/app/adapt";
     const eyebrow =
@@ -435,6 +446,11 @@ export function AuthShell({
               <span className="side-user-card-text">
                 <span className="side-user-card-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
                 <span className="side-user-card-sub" title={userEmail?.trim() || undefined}>{userEmail?.trim() || t(roleLabel ?? shellRoleLabel(nav))}</span>
+                {stageBadge && (
+                  // Same chip class string as this file's module pill below;
+                  // mt-1/w-fit only place it under the name in the card grid.
+                  <span className="mt-1 inline-flex w-fit max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">{stageBadge}</span>
+                )}
                 <span className="sr-only">
                   {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}
                   {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
@@ -451,7 +467,7 @@ export function AuthShell({
     );
 
     const titleItems = [
-      ...shellNavItems(nav).filter((item) => !item.exact),
+      ...roleItems.filter((item) => !item.exact),
       { href: roleNav.accountHref, en: "Account", bn: "অ্যাকাউন্ট" },
       // Orphan-but-intentional routes get real header titles (longest match
       // wins, so review beats poth and barta beats account).
@@ -461,7 +477,7 @@ export function AuthShell({
       { href: "/app/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
       ...(mother ? [{ href: "/app/adapt", en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি" }] : []),
     ];
-    const homeItem = shellNavItems(nav).find((item) => item.href === roleNav.home);
+    const homeItem = roleItems.find((item) => item.href === roleNav.home);
     const current =
       pathname === roleNav.home
         ? (mother ? { en: "Home", bn: "প্রথম পাতা" } : homeItem ?? { en: "Home", bn: "প্রথম পাতা" })
@@ -483,7 +499,7 @@ export function AuthShell({
             : undefined;
     const moduleItem = accountModule ?? (!mother || pathname === "/app"
         ? undefined
-        : shellNavItems(nav).find(
+        : roleItems.find(
             (item) =>
               item.module &&
               (isCurrent(pathname, item.href) ||
