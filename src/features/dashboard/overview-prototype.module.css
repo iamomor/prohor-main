@@ -1,0 +1,174 @@
+/*
+ * Overview prototype (PROHOR_home__redesigned_-_Main.html), exact tokens.
+ * Every size is the prototype's px value in rem so the app's text-scale
+ * setting (root font-size) still applies; at 100% these are pixel-identical.
+ * Colours are the prototype's own; the high-contrast setting strengthens
+ * borders/muted text below. Sidebar/topbar are untouched by this file.
+ */
+.root {
+  --ov-teal: #065a66;
+  --ov-ink: #12363b;
+  --ov-muted: #5b7478;
+  --ov-border: #dde8e8;
+  --ov-danger: #a9473a;
+  --ov-focus: #e08a3c;
+  max-width: 67.5rem; /* 1080px */
+  margin: 0 auto;
+  color: var(--ov-ink);
+  font-family: var(--font-hind-siliguri, "Hind Siliguri"), sans-serif;
+}
+.root a { color: var(--ov-teal); text-decoration: none; }
+.root h1,
+.root h2 { font-family: inherit; font-weight: 700; }
+.root a.moduleCard { color: var(--ov-ink); }
+.root a:hover { text-decoration: underline; }
+.root button { font: inherit; cursor: pointer; }
+.root button:focus-visible,
+.root a:focus-visible,
+.root input:focus-visible {
+  outline: 0.1875rem solid var(--ov-focus);
+  outline-offset: 0.125rem;
+}
+:global(html[data-contrast="more"]) .root {
+  --ov-muted: #12363b;
+  --ov-border: #5b7478;
+}
+
+/* Card: prototype .c */
+.card {
+  background: #fff;
+  border: 1px solid var(--ov-border);
+  border-radius: 1.5rem; /* 24px */
+  padding: 1.25rem; /* 20px */
+  box-sizing: border-box;
+}
+.card h2 { margin: 0 0 0.625rem; font-size: 1.125rem; } /* 18px */
+
+/* Pill button: prototype .b */
+.pill {
+  min-height: 2.75rem; /* 44px */
+  padding: 0 1.125rem; /* 18px */
+  border-radius: 999px;
+  border: 0.09375rem solid var(--ov-teal); /* 1.5px */
+  background: #fff;
+  color: var(--ov-teal);
+}
+.pill[aria-pressed="true"] { background: var(--ov-teal); color: #fff; }
+.pill:disabled { opacity: 0.55; cursor: wait; }
+
+/* Hero band */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem; /* 24px */
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(120deg, #063f49, #0b6b73 60%, #b9735a);
+  color: #fff;
+  border-radius: 2rem; /* 32px */
+  padding: 1.75rem; /* 28px */
+  box-sizing: border-box;
+}
+.heroText { flex: 1 1 16.25rem; min-width: 0; } /* 260px */
+.root .heroText h1 { margin: 0; font-size: 2rem; line-height: 1.25; overflow-wrap: break-word; } /* 32px */
+.heroText p { margin: 0.5rem 0 1rem; font-size: 1.125rem; line-height: 1.5; } /* 18px */
+.root .heroCta {
+  display: inline-block;
+  background: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6875rem 1.375rem; /* 11px 22px */
+  font-weight: 700;
+  color: var(--ov-teal);
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+.root .heroCta:hover { text-decoration: underline; }
+.root .heroCtaSecondary {
+  display: inline-block;
+  margin-left: 0.5rem;
+  background: transparent;
+  border: 0.09375rem solid #fff;
+  border-radius: 999px;
+  padding: 0.625rem 1.25rem;
+  font-weight: 700;
+  color: #fff;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+.ring {
+  width: 10.625rem; /* 170px */
+  height: 10.625rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ringInner {
+  width: 8.625rem; /* 138px */
+  height: 8.625rem;
+  border-radius: 50%;
+  background: #084c56;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+.ringInner b { font-size: 2.625rem; line-height: 1.1; } /* 42px */
+
+/* Stat row + lower grid: prototype flex rows */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem; /* 14px */
+  margin-top: 0.875rem;
+}
+.stat { flex: 1 1 10.625rem; min-width: 0; } /* 170px */
+.stat small { color: var(--ov-muted); }
+.stat b {
+  font-size: 1.75rem; /* 28px */
+  color: var(--ov-ink);
+  overflow-wrap: break-word;
+}
+.moodCard { flex: 1 1 20rem; min-width: 0; } /* 320px */
+.questionsCard { flex: 1 1 20rem; min-width: 0; }
+.moduleCard { flex: 1 1 15rem; min-width: 0; color: var(--ov-ink); } /* 240px */
+.moduleCard small { color: var(--ov-teal); font-weight: 700; }
+.moduleCard b { font-size: 1.125rem; } /* 18px */
+.moduleCard span { color: var(--ov-muted); }
+
+.moodPills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.water { margin: 1rem 0 0; }
+.water b { font-size: 1.5rem; } /* 24px */
+.water button { background: #fff; color: var(--ov-teal); margin-left: 0.5rem; }
+.status { margin: 0.625rem 0 0; font-size: 0.875rem; color: var(--ov-muted); }
+.statusError { margin: 0.625rem 0 0; font-size: 0.875rem; color: var(--ov-danger); }
+
+.question {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-height: 2.5rem; /* 40px */
+  cursor: pointer;
+}
+.question input {
+  width: 1.125rem; /* 18px */
+  height: 1.125rem;
+  accent-color: var(--ov-teal);
+  flex: none;
+}
+
+.footer { text-align: center; margin: 1.25rem 0 0; }
+.footer a { font-weight: 700; }
+.footer .call { color: var(--ov-danger); }
+
+.skeleton {
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.25);
+  min-height: 2.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: ov-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes ov-pulse { 50% { opacity: 0.55; } }

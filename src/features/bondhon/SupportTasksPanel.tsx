@@ -9,6 +9,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { bn } from "react-day-picker/locale";
 import { CalendarDays, Car, Check, ClipboardList, Clock, Hand, House, Lock, ShoppingBag, X, type LucideIcon } from "lucide-react";
 import styles from "./bondhon.module.css";
+import {
+  OverviewFooter,
+  OverviewHero,
+  OverviewModuleCards,
+  OverviewRoot,
+  OverviewRow,
+  OverviewStats,
+} from "@/features/dashboard/OverviewPrototype";
 import { supporterConnectionSchema, type SupporterConnection } from "@/lib/contracts/account";
 import { digits, formatWhen } from "./bondhon-view";
 import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib/contracts/support-tasks";
@@ -380,7 +388,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   </div>;
   return (
     <section aria-labelledby={`${id}-title`} className={`${styles.familySection} ${role === "supporter" ? "jr-role-prototype" : ""}`} lang={language}>
-      {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={eligible} now={now} />}
+      {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={connections.filter(c => c.status === "active")} now={now} anchorId={`${id}-title`} />}
       <header className={styles.familyHead}>
         <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
         {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => { setMessage(null); setEditing(null); resetAskForm(); setAsking(true); }}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
@@ -595,21 +603,47 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   );
 }
 
-function SupporterHeader({ tasks, connections, now }: { tasks: SupportTask[]; connections: SupporterConnection[]; now: number }) {
+function SupporterHeader({ tasks, connections, now, anchorId }: { tasks: SupportTask[]; connections: SupporterConnection[]; now: number; anchorId: string }) {
   const { t, language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const num = (value: number) => new Intl.NumberFormat(locale).format(value);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Asia/Dhaka" });
   const newest = tasks.filter(task => task.status === "assigned" && task.connectionActive).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const isNew = newest ? now - Date.parse(newest.createdAt) < 24 * 3600_000 : false;
-  return <header className={styles.supporterHeader}>
-    <p className={styles.eyebrow}>{t({ en: "Supporter · Bondhon", bn: "সহায়ক · বন্ধন" })}</p>
-    <h2>{t({ en: "Your tasks", bn: "আপনার দায়িত্বের কাজ" })}</h2>
-    <p>{t({ en: "See the tasks and notes the mother chose to share with you.", bn: "মা যে কাজ ও নোট আপনাকে দেখাতে বেছে নিয়েছেন, শুধু সেগুলো এখানে।" })}</p>
-    {connections.length > 0 && <div className={styles.supporterMeta}>{connections.map(connection =>
+  const open = tasks.filter(task => (task.status === "assigned" || task.status === "acknowledged") && task.connectionActive && !task.archivedAt);
+  const count = (status: SupportTask["status"]) => tasks.filter(task => task.status === status && !task.archivedAt).length;
+  const total = tasks.filter(task => !task.archivedAt).length;
+  // Overview design (user prototype) with her real tasks; every existing
+  // task feature below is unchanged. Connection expiry and the newest-task
+  // notice from the old header stay, under the cards.
+  return <OverviewRoot>
+    <OverviewHero
+      title={t({ en: "Your tasks", bn: "আপনার দায়িত্বের কাজ" })}
+      sub={t({ en: "See the tasks and notes the mother chose to share with you.", bn: "মা যে কাজ ও নোট আপনাকে দেখাতে বেছে নিয়েছেন, শুধু সেগুলো এখানে।" })}
+      cta={{ label: t({ en: "See your tasks", bn: "কাজগুলো দেখুন" }), href: `#${anchorId}` }}
+      ringNum={num(open.length)}
+      ringUnit={t({ en: "tasks left", bn: "বাকি কাজ" })}
+      ringPct={total ? (count("completed") / total) * 100 : 0}
+    />
+    <OverviewStats stats={[
+      { label: t({ en: "New for you", bn: "আপনার জন্য নতুন" }), value: num(count("assigned")), note: t({ en: "Not seen yet", bn: "এখনও দেখেননি" }), href: `#${anchorId}` },
+      { label: t({ en: "Seen", bn: "দেখেছেন" }), value: num(count("acknowledged")), note: t({ en: "Still to do", bn: "এখনও বাকি" }), href: `#${anchorId}` },
+      { label: t({ en: "Done", bn: "সম্পন্ন" }), value: num(count("completed")), note: t({ en: "Marked done by you", bn: "আপনি সম্পন্ন বলেছেন" }), href: `#${anchorId}` },
+      { label: t({ en: "Mothers connected", bn: "যুক্ত মা" }), value: num(connections.length), note: connections[0] ? connections[0].motherName : t({ en: "None yet", bn: "এখনও কেউ নন" }), href: "/account" },
+    ]} />
+    <OverviewRow>
+      <OverviewModuleCards cards={[
+        { mod: "Poth", main: t({ en: "Find care", bn: "সেবা খুঁজুন" }), note: t({ en: "Prepare before you go", bn: "যাওয়ার আগে প্রস্তুতি" }), href: "/account/poth" },
+        { mod: "Bondhon", main: t({ en: "Your account", bn: "আপনার অ্যাকাউন্ট" }), note: t({ en: "Connections and sign-out", bn: "সংযোগ ও সাইন আউট" }), href: "/account" },
+        { mod: "Adapt", main: t({ en: "Make it yours", bn: "নিজের মতো সাজান" }), note: t({ en: "Language, larger text, read aloud", bn: "ভাষা, বড় লেখা, পড়ে শোনানো" }), href: "/accessibility" },
+      ]} />
+    </OverviewRow>
+    {connections.length > 0 && <div className={styles.supporterMeta} style={{ marginTop: "1rem" }}>{connections.map(connection =>
       <p key={connection.id}><strong>{connection.motherName}</strong> · {t({ en: "Access ends", bn: "অনুমতি শেষ" })} <time dateTime={connection.expiresAt}>{date.format(new Date(connection.expiresAt))}</time></p>
     )}</div>}
-    {newest && <p className={styles.supporterNotice}>
+    {newest && <p className={styles.supporterNotice} style={{ marginTop: "1rem" }}>
       <strong>{t(isNew ? { en: "New task", bn: "নতুন কাজ" } : { en: "Waiting task", bn: "অপেক্ষমাণ কাজ" })}:</strong> {t(kindWords[newest.kind])} · <time dateTime={newest.createdAt}>{date.format(new Date(newest.createdAt))}</time>
     </p>}
-  </header>;
+    <OverviewFooter safetyHref="/account/safety" />
+  </OverviewRoot>;
 }
