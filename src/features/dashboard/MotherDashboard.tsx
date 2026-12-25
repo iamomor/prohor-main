@@ -731,7 +731,7 @@ function JourneyCard({
                       en: babyDays === 1 ? "day since birth" : "days since birth",
                       bn: "জন্মের পর দিন",
                     })
-                  : t({ en: "weeks since birth", bn: "জন্মের পর সপ্তাহ" })}
+                  : t({ en: weeks === 1 ? "week since birth" : "weeks since birth", bn: "জন্মের পর সপ্তাহ" })}
                 {weeks >= 1 && days > 0 && (
                   <span className="font-normal text-pro-muted">
                     {" "}

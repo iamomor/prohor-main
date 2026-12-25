@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import {
   canTransitionAppointment,
+  defaultAppointmentPurpose,
   isMissingAppointmentsTable,
   isReminderDue,
   reminderClaimAction,
@@ -130,4 +131,25 @@ test("appointment transitions and missing-table detection", () => {
     assert.equal(isMissingAppointmentsTable(code), true, code);
   for (const code of ["42501", "23514", null, undefined])
     assert.equal(isMissingAppointmentsTable(code), false, String(code));
+});
+
+test("residual: appointment form starts at her stage's visit type", () => {
+  assert.equal(defaultAppointmentPurpose("postpartum_recovery"), "pnc");
+  assert.equal(defaultAppointmentPurpose("early_motherhood"), "baby_checkup");
+  assert.equal(defaultAppointmentPurpose("early_pregnancy"), "anc");
+  assert.equal(defaultAppointmentPurpose("pregnancy_continuity"), "anc");
+  assert.equal(defaultAppointmentPurpose("birth_preparation"), "anc");
+  assert.equal(defaultAppointmentPurpose(null), "anc");
+  assert.equal(defaultAppointmentPurpose(undefined), "anc");
+});
+
+test("residual: account mother label and Bondhon prompt use stage truth", () => {
+  const profile = readFileSync(new URL("../../src/features/auth/account/ProfilePanel.tsx", import.meta.url), "utf8");
+  assert.match(profile, /pregnancyDisplayLabel\(pregnancy\.label, bn/);
+  assert.doesNotMatch(profile, /· \{pregnancy\.label\}/);
+  const bondhon = readFileSync(new URL("../../src/features/bondhon/SupportTasksPanel.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(bondhon, /baby is already here, but birth-preparation tasks are still open\. If your stage has changed/);
+  assert.match(bondhon, /Your baby is here, and some birth-preparation tasks are still open below/);
+  const records = readFileSync(new URL("../../src/features/jibonrekha/AccountRecords.tsx", import.meta.url), "utf8");
+  assert.match(records, /afterBirth\s*\? \[visitTab, passTab, packTab, birthTab, bagTab\]/);
 });
