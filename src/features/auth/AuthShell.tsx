@@ -381,7 +381,7 @@ export function AuthShell({
           href={item.href}
           aria-current={current ? "page" : undefined}
           onClick={onNavigate ? () => onNavigate(item.href) : undefined}
-          className={`${jibonrekha ? "jr-shell-nav-link" : ""} flex min-h-11 items-center gap-3 rounded-field px-3 text-[0.95rem] transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${
+          className={`${jibonrekha ? "jr-shell-nav-link" : ""} flex w-full min-h-11 items-center gap-3 rounded-field px-3 text-[0.95rem] transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${
             current
               ? "bg-pro-surface font-semibold text-pro-primary"
               : "font-medium text-pro-text hover:bg-pro-surface/60"
@@ -425,7 +425,7 @@ export function AuthShell({
             <h2 className={eyebrow}>{t(section)}</h2>
             <ul className="grid gap-0.5">
               {section.items.map((item) => (
-                <li key={item.href}>{navLink(item, onNavigate)}</li>
+                <li key={item.href} className="w-full">{navLink(item, onNavigate)}</li>
               ))}
             </ul>
           </div>

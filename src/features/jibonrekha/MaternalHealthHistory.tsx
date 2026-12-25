@@ -362,9 +362,9 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             <span className="jr-bpm-chip">{t("Experimental", "পরীক্ষামূলক")}</span>
         </div>
         {bpmLatest ? <>
+            <small className="jr-bpm-label">{t("Latest heart rate", "শেষ হৃদস্পন্দন")} · {provider(bpmLatest)} · {compactDate(bpmLatest.date)}</small>
             <div className="jr-bpm-live">
-                <div><small>{t("Latest heart rate", "শেষ হৃদস্পন্দন")} · {provider(bpmLatest)} · {compactDate(bpmLatest.date)}</small>
-                    <strong>{number(Math.round(bpmLatest.value))}<em> bpm</em></strong></div>
+                <strong>{number(Math.round(bpmLatest.value))}<em> bpm</em></strong>
                 <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 32H40l8-6 8 6h16l7-24 9 44 8-20h30l10-8 10 8h38l7-24 9 44 8-20h30l10-8 10 8h44" /></svg>
             </div>
             <div className="jr-bpm-foot">

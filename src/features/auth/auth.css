@@ -1292,3 +1292,7 @@ html[data-text-scale="huge"] #auth-menu-drawer [data-shell-nav] { gap: 18px; }
 html[data-text-scale="huge"] #auth-menu-drawer [data-shell-nav] a { padding-inline: 10px; gap: 10px; overflow-wrap: anywhere; }
 html[data-text-scale="huge"] #auth-menu-drawer .shell-nav-module { display: none; }
 html[data-text-scale="huge"] .side-user-card { flex-wrap: wrap; }
+
+/* Sidebar nav: active pill fills the full sidebar width for every item/role */
+[data-shell-nav] ul, [data-shell-nav] li { width: 100%; }
+[data-shell-nav] li > a { width: 100%; box-sizing: border-box; }

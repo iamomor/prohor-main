@@ -737,10 +737,11 @@ body:has(.jr-health-destination) .prohor-voice:not(:has(.prohor-voice-fab[aria-e
 .jr-bpm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
 .jr-bpm-head b svg { display: inline; vertical-align: -3px; }
 .jr-bpm-chip { background: #ffffff22; color: #fff; border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; font-weight: 700; }
-.jr-bpm-live { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin: .8rem 0; }
+.jr-bpm-label { display: block; margin-top: .8rem; }
+.jr-bpm-live { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1rem; align-items: center; margin: .2rem 0 .8rem; }
 .jr-bpm-live strong { font-size: 3.4rem; line-height: 1.1; display: block; }
 .jr-bpm-live em { font-size: 1rem; font-style: normal; }
-.jr-bpm-live svg { width: 100%; height: 64px; fill: none; stroke: #f3b3a6; stroke-width: 2.5; }
+.jr-bpm-live svg { width: 100%; min-width: 0; height: 64px; fill: none; stroke: #f3b3a6; stroke-width: 2.5; }
 .jr-bpm-live path { stroke-dasharray: 100; animation: jr-bpm-beat 3s linear infinite; }
 @keyframes jr-bpm-beat { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .jr-bpm-live path { animation: none; } }
