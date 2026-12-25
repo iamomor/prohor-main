@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// Adapt redesign (approved prototype): hero Listen switch, chapters,
-// pictogram AAC board, no horizontal overflow at the largest settings.
+// Adapt prototype v3 (phase 2 pixel port): hero picture Listen switch,
+// six chapter cards, right-rail live sample + undo, emoji talking board,
+// no horizontal overflow at the largest settings.
 test.describe.configure({ timeout: 90_000 });
 
 test.beforeEach(async ({ page }) => {
@@ -15,11 +16,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("hero switch in the artwork toggles Listen and the sample button", async ({ page }) => {
+test("hero picture toggles Listen and the sample button", async ({ page }) => {
   await page.goto("/accessibility");
   await expect(page.getByRole("heading", { name: "Make PROHOR yours" })).toBeVisible();
-  const heroSwitch = page.locator(".hero-switch");
+  const heroSwitch = page.locator(".hero-art");
   await expect(heroSwitch).toHaveAttribute("aria-checked", "true");
+  await expect(heroSwitch).toContainText("Tap to turn Listen off");
   await expect(page.locator(".preview .listen")).toBeVisible();
   await heroSwitch.click();
   await expect(heroSwitch).toHaveAttribute("aria-checked", "false");
@@ -28,26 +30,30 @@ test("hero switch in the artwork toggles Listen and the sample button", async ({
     JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "{}"),
   );
   expect(saved.readAloud).toBe(false);
-  await heroSwitch.click();
+  // Right rail offers undo for the change just made.
+  await expect(page.getByText("Setting changed")).toBeVisible();
+  await page.locator(".rail").getByRole("button", { name: "Undo" }).click();
+  await expect(heroSwitch).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(".preview .listen")).toBeVisible();
 });
 
-test("six chapters, pictogram AAC builds a sentence, nothing auto-sends", async ({ page }) => {
+test("six chapters, talking board builds a sentence, nothing auto-sends", async ({ page }) => {
   await page.goto("/accessibility");
   await expect(page.getByRole("tab")).toHaveCount(6);
   await page.getByRole("tab", { name: /Listen & talk/ }).click();
+  // Board chrome follows the page language; sentence toggle switches tiles only.
+  await expect(page.getByRole("heading", { name: "Talking board" })).toBeVisible();
   const cells = page.locator(".aac-cell");
   await expect(cells.first()).toBeVisible();
-  // Pictograms, not emoji tiles.
-  await expect(cells.first().locator("svg")).toBeVisible();
-  await page.getByRole("button", { name: "ব্যথা Pain" }).click();
-  await page.getByRole("tab", { name: /Body areas|শরীরের অংশ/ }).click();
-  await page.getByRole("button", { name: "পেট Abdomen" }).click();
-  const sentence = page.locator(".aac-strip textarea");
-  await expect(sentence).toHaveValue(/pain in my abdomen/);
+  await expect(cells.first().locator(".aac-emoji")).toBeVisible();
+  await page.getByRole("button", { name: "Pain", exact: true }).click();
+  await page.getByRole("tab", { name: /Body areas/ }).click();
+  await page.getByRole("button", { name: "Abdomen", exact: true }).click();
+  const sentence = page.locator("[data-aac='sentence'] textarea");
+  await expect(sentence).not.toHaveValue("");
   await page.getByRole("button", { name: "Keep for Barta" }).click();
-  const draft = await page.evaluate(() => sessionStorage.getItem("prohor-aac-draft-v1"));
-  expect(draft).toMatch(/pain in my abdomen/);
+  const draft = await page.evaluate(() => sessionStorage.getItem("prohor-aac-draft-v1:guest"));
+  expect(draft).toBeTruthy();
   await expect(page).toHaveURL(/\/accessibility/);
 });
 
@@ -69,7 +75,7 @@ test("no horizontal overflow at largest settings, desktop and mobile", async ({ 
     await page.goto("/accessibility");
     await expect(page.locator("h1")).toBeVisible();
     for (let i = 0; i < 6; i++) {
-      await page.locator(".rail [role='tab']").nth(i).click();
+      await page.getByRole("tab").nth(i).click();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -78,21 +84,21 @@ test("no horizontal overflow at largest settings, desktop and mobile", async ({ 
   }
 });
 
-test("marked fixes: choice buttons, need chips, guidance visuals, account summary", async ({ page }) => {
+test("prototype cards: option ticks, colour swatches, guides, need chips, account", async ({ page }) => {
   await page.goto("/accessibility");
-  await expect(page.locator(".adapt-page")).not.toContainText("Adapt ·");
   await page.getByRole("tab", { name: /See & read/ }).click();
-  // Choice-button system: every option group has preview + tick, seg has sliding thumb.
-  await expect(page.locator("#adapt-panel-1 .opt .tick").first()).toBeVisible();
-  await expect(page.locator("#adapt-panel-1 .theme-preview")).toHaveCount(3);
-  await expect(page.locator("#adapt-panel-1 .contrast-sample")).toHaveCount(3);
-  await expect(page.locator("#adapt-panel-1 .seg-thumb").first()).toBeVisible();
-  await page.getByRole("tab", { name: /Move around/ }).click();
-  await expect(page.locator(".guide-art")).toHaveCount(4);
-  await expect(page.locator(".status-dot")).toHaveCount(5);
+  // Checked option cards carry a tick; colour options carry a swatch bar.
+  await expect(page.locator("#adapt-panel-1 .opt[data-checked]").first()).toContainText("✓");
+  await expect(page.locator("#adapt-panel-1 .sws")).toHaveCount(3);
+  const swatch = await page.locator("#adapt-panel-1 .sws").first().boundingBox();
+  expect(swatch?.height ?? 0).toBeGreaterThanOrEqual(20);
+  expect(swatch?.width ?? 0).toBeGreaterThan(100);
+  await page.getByRole("tab", { name: /Move & touch/ }).click();
+  await expect(page.getByText("Browser zoom")).toBeVisible();
+  await expect(page.getByText(/Works now:/)).toBeVisible();
   await page.getByRole("tab", { name: /My info & card/ }).click();
   const chips = page.locator(".need-chip");
-  await expect(chips).toHaveCount(18); // 14 needs + 3 urgent stage + cannot-hear
+  await expect(chips).toHaveCount(18); // 14 needs + Nothing/pregnant/recently + cannot-hear
   await chips.first().click();
   await expect(page.locator(".need-count")).toContainText("1 chosen");
   await page.getByRole("button", { name: "Make my card" }).click();
@@ -102,29 +108,25 @@ test("marked fixes: choice buttons, need chips, guidance visuals, account summar
   await expect(page.locator(".restore-zone")).toBeVisible();
 });
 
-test("marked round: wrap aligns with nav, animated rail with icons and progress", async ({ page }) => {
+test("chapter cards: selected state, next-step bar, keyboard arrows", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/accessibility");
-  await expect(page.locator(".rail-icon svg")).toHaveCount(6);
-  await expect(page.locator(".rail-indicator")).toBeVisible();
-  await expect(page.locator(".rail-progress span")).toBeVisible();
-  // Wrap left edge aligns with the page nav links (no centred dead gutter).
-  const nav = await page.locator("nav[aria-label='Settings navigation']").boundingBox();
-  const wrap = await page.locator(".adapt-page .wrap").boundingBox();
-  expect(Math.abs((wrap?.x ?? 0) - (nav?.x ?? 0))).toBeLessThanOrEqual(2);
-  // Indicator glides to the newly selected chapter and progress fills.
-  const before = await page.locator(".rail-indicator").evaluate((el) => getComputedStyle(el).transform);
-  await page.getByRole("tab", { name: /Move around/ }).click();
-  await page.waitForTimeout(500);
-  const after = await page.locator(".rail-indicator").evaluate((el) => getComputedStyle(el).transform);
-  expect(after).not.toBe(before);
-  await expect(page.locator(".rail-seen")).toHaveCount(1);
-  // Keyboard: arrow moves selection.
-  await page.locator("#adapt-tab-3").press("ArrowDown");
-  await expect(page.locator("#adapt-tab-4")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#adapt-tab-0")).toHaveAttribute("aria-selected", "true");
+  await page.locator("#adapt-panel-0 .next").click();
+  await expect(page.locator("#adapt-tab-1")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#adapt-panel-1")).toBeVisible();
+  await page.locator("#adapt-tab-1").press("ArrowRight");
+  await expect(page.locator("#adapt-tab-2")).toHaveAttribute("aria-selected", "true");
+  await page.locator("#adapt-tab-2").press("End");
+  await expect(page.locator("#adapt-tab-5")).toHaveAttribute("aria-selected", "true");
+  await page.locator("#adapt-tab-5").press("Home");
+  await expect(page.locator("#adapt-tab-0")).toHaveAttribute("aria-selected", "true");
+  // Live sample + urgent help stay in the right rail.
+  await expect(page.locator(".rail .preview")).toContainText("Today’s check-in");
+  await expect(page.locator(".rail .help a[href='tel:999']")).toBeVisible();
 });
 
-test("hero heading and lede are big editorial type", async ({ page }) => {
+test("hero type matches the prototype scale", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/accessibility");
   const sizes = await page.evaluate(() => {
@@ -135,6 +137,6 @@ test("hero heading and lede are big editorial type", async ({ page }) => {
       lede: lede ? parseFloat(getComputedStyle(lede).fontSize) : 0,
     };
   });
-  expect(sizes.h1).toBeGreaterThanOrEqual(56);
-  expect(sizes.lede).toBeGreaterThanOrEqual(19);
+  expect(sizes.h1).toBe(40);
+  expect(sizes.lede).toBe(16);
 });

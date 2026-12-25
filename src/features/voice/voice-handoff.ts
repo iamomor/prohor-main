@@ -70,6 +70,11 @@ export function bartaRelay(reply: string, source: string, lang: "en" | "bn") {
 export const VOICE_START_EVENT = "prohor-voice-start";
 /** Focus reached the start link: fetch the greeting audio early so Enter plays it at once. */
 export const VOICE_WARM_EVENT = "prohor-voice-warm";
+/** Adapt asks the voice panel to open (its settings, or ready to talk). */
+export const VOICE_OPEN_EVENT = "prohor-voice-open";
+export function openVoicePanel(settings = false) {
+  window.dispatchEvent(new CustomEvent(VOICE_OPEN_EVENT, { detail: { settings } }));
+}
 
 const plain = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 /** The microphone caught the end of PROHOR's own reply ("কাছাকাছি যা"): not her words. A short yes or no always counts. */

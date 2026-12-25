@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Switch / segmented / option-row controls for the Adapt redesign.
- * Markup and classes ported exactly from the approved prototype
- * (adapt.css); behaviour is wired by callers to the real preference store.
+ * Switch / option-card / segmented controls for the Adapt page.
+ * Markup and classes ported from prohor-adapt-redesign-v3.html
+ * (adapt.css); behaviour is wired by callers to the real preference
+ * store, semantics (switch / radio) unchanged.
  */
 import type { ReactNode } from "react";
 import { useLanguage } from "@/i18n/use-language";
@@ -27,11 +28,13 @@ export function AdaptSwitch({
     <div className="ctlrow">
       <div>
         <h3 lang={language}>{label}</h3>
-        {help ? <p lang={language}>{help}</p> : null}
-        {deviceOnly ? (
-          <span className="devonly" lang={language}>
-            {bn ? "শুধু এই ডিভাইসে থাকে" : "Stays on this device only"}
-          </span>
+        {help || deviceOnly ? (
+          <p lang={language}>
+            {help}{" "}
+            {deviceOnly ? (
+              <span className="dev">{bn ? "শুধু এই ডিভাইসে" : "This device only"}</span>
+            ) : null}
+          </p>
         ) : null}
       </div>
       <button
@@ -42,8 +45,10 @@ export function AdaptSwitch({
         aria-label={label}
         onClick={() => onToggle(!checked)}
       >
-        <span className="st">{checked ? (bn ? "চালু" : "On") : bn ? "বন্ধ" : "Off"}</span>
-        <span className="knob" />
+        <span aria-hidden="true">{checked ? (bn ? "চালু" : "On") : bn ? "বন্ধ" : "Off"}</span>
+        <span className="track" aria-hidden="true">
+          <span className="knob" />
+        </span>
       </button>
     </div>
   );
@@ -64,30 +69,25 @@ export function AdaptSeg<T extends string>({
 }) {
   const { language } = useLanguage();
   return (
-    <div className="ctlrow">
-      <div>
-        <h3 lang={language}>{label}</h3>
-        {help ? <p lang={language}>{help}</p> : null}
-      </div>
-      <div className="seg" role="radiogroup" aria-label={label}>
-        <span
-          className="seg-thumb"
-          aria-hidden="true"
-          style={{
-            width: `calc(${100 / options.length}% - 0.5rem)`,
-            transform: `translateX(calc(${Math.max(0, options.findIndex((o) => o.value === value)) * 100}% + ${Math.max(0, options.findIndex((o) => o.value === value)) * 0.5}rem))`,
-          }}
-        />
+    <div>
+      <span className="seg-label" lang={language}>{label}</span>
+      {help ? <p className="seg-help" lang={language}>{help}</p> : null}
+      <div className="opts" role="radiogroup" aria-label={label}>
         {options.map((option) => (
           <button
             key={option.value}
             type="button"
             role="radio"
             aria-checked={value === option.value}
+            data-checked={value === option.value || undefined}
+            className="opt"
             lang={language}
             onClick={() => onChange(option.value)}
           >
-            {option.label}
+            <span className="opt-title">
+              {option.label}
+              {value === option.value ? <span aria-hidden="true"> ✓</span> : null}
+            </span>
           </button>
         ))}
       </div>
@@ -123,14 +123,12 @@ export function AdaptOpt({
         checked={checked}
         onChange={onSelect}
       />
-      {leading}
-      <span className="opt-copy" lang={language}>
-        <span className="opt-title">{title}</span>
-        {sub ? <small>{sub}</small> : null}
+      {leading ? <span className="opt-icon" aria-hidden="true">{leading}</span> : null}
+      <span className="opt-title" lang={language}>
+        {title}
+        {checked ? <span aria-hidden="true"> ✓</span> : null}
       </span>
-      <span className="tick" aria-hidden="true">
-        ✓
-      </span>
+      {sub ? <small lang={language}>{sub}</small> : null}
     </label>
   );
 }

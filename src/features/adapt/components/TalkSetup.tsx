@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { InlineLiveRegion } from "@/components/accessibility/LiveRegion";
 import { useLanguage } from "@/i18n/use-language";
 import { readLocalPreferences } from "@/lib/access-preferences";
+import { openVoicePanel } from "@/features/voice/voice-handoff";
 import { proposeAccessPatch, type AccessChange } from "../lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "../lib/apply-access-changes";
 
@@ -12,6 +13,7 @@ export function TalkSetup() {
   const { language } = useLanguage();
   const bn = language === "bn";
   const id = useId();
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [changes, setChanges] = useState<AccessChange[] | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -25,7 +27,7 @@ export function TalkSetup() {
     restoreSavedAccess();
     setMessage(next.length
       ? (bn ? `${next.length}টি পরিবর্তনের প্রস্তাব। প্রতিটি বেছে নিন, তারপর প্রয়োগ করুন।` : `${next.length} suggested ${next.length === 1 ? "change" : "changes"}. Choose each one, then apply.`)
-      : (bn ? "কোনো সেটিং বুঝতে পারিনি। নিচের তালিকা থেকে বেছে নিন।" : "I could not match a setting. Choose from the list below."));
+      : (bn ? "কোনো সেটিং বুঝতে পারিনি। অন্য ধাপগুলো দেখুন।" : "No matching setting. Try the other steps."));
   };
   const toggle = (key: string, on: boolean) => {
     const next = new Set(chosen);
@@ -50,43 +52,53 @@ export function TalkSetup() {
   };
 
   return (
-    <section className="blk" aria-label={bn ? "নিজের ভাষায় বলুন" : "Set up by talking"}>
-      <h2 id={`${id}-title`} lang={language}>{bn ? "নিজের ভাষায় বলুন" : "Say it in your own words"}</h2>
-      <p className="sub" lang={language}>
+    <details
+      className="own"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary lang={language}>
+        {bn ? "✎ কোনোটাই মিলছে না? নিজের কথায় বলুন" : "✎ None of these fit? Describe it in your own words"}
+      </summary>
+      <p lang={language}>
         {bn
-          ? "কীভাবে ব্যবহার করতে চান লিখুন। নিয়ম মেনে প্রস্তাব হয়, এআই নয়। আপনি বেছে না নেওয়া পর্যন্ত কিছু বদলায় না। কোনো কারণ বা অবস্থা রাখা হয় না।"
-          : "Write how you like to use PROHOR. Suggestions come from fixed rules, not AI. Nothing changes until you choose. No reasons or conditions are stored."}
+          ? "কী কষ্ট হচ্ছে লিখুন। নির্দিষ্ট নিয়মে (এআই নয়) সেটিংসের প্রস্তাব হয়, প্রতিটি আপনি বেছে নিন। আপনার কথা ও কারণ সংরক্ষণ হয় না।"
+          : "Write what is hard. Fixed rules (not AI) suggest settings, and you choose each one. Your words and reasons are not saved."}
       </p>
       <form onSubmit={propose}>
-        <label className="f" htmlFor={`${id}-text`} lang={language}>{bn ? "আপনার কথা" : "Your words"}</label>
+        <label className="sr-only" htmlFor={`${id}-text`} lang={language}>{bn ? "আপনার কথা" : "Your words"}</label>
         <textarea
           id={`${id}-text`}
           value={text}
           maxLength={400}
-          rows={2}
           onChange={(event) => { setText(event.target.value); if (changes) { restoreSavedAccess(); setChanges(null); setChosen(new Set()); } }}
-          placeholder={bn ? "যেমন: আমি ছোট লেখা পড়তে পারি না, আর পড়ে শোনালে ভালো হয়" : "e.g. I can't read small text, and reading aloud would help"}
+          placeholder={bn ? "যেমন: আমি ছোট লেখা পড়তে পারি না" : "For example: I can’t read small text"}
         />
-        <div className="row-actions">
-          <button type="submit" disabled={!text.trim()} className="btn" lang={language}>{bn ? "প্রস্তাব দেখুন" : "Suggest changes"}</button>
+        <div className="acts">
+          <button type="submit" disabled={!text.trim()} className="btn" lang={language}>{bn ? "সেটিংসের প্রস্তাব দেখুন" : "Suggest settings"}</button>
+          <button type="button" className="btn ghost" onClick={() => openVoicePanel(false)} lang={language}>
+            {bn ? "🎙 কথা বলে সাজান" : "🎙 Set up by talking"}
+          </button>
         </div>
       </form>
       {changes && changes.length > 0 && (
-        <div className="diff">
-          <b lang={language}>{bn ? "প্রস্তাবিত পরিবর্তন — বেছে নিলে নমুনায় দেখাবে" : "Suggested changes — tick to preview"}</b>
+        <div>
           {changes.map((change) => (
-            <label key={change.key} className="check">
+            <label key={change.key} className="chk">
               <input type="checkbox" checked={chosen.has(change.key)} onChange={(event) => toggle(change.key, event.target.checked)} />
               <span lang={language}>{bn ? change.label.bn : change.label.en}</span>
             </label>
           ))}
-          <div className="row-actions">
-            <button type="button" onClick={apply} className="btn" lang={language}>{bn ? "বেছে নেওয়াগুলো প্রয়োগ করুন" : "Apply chosen changes"}</button>
-            <button type="button" onClick={cancel} className="btn plain" lang={language}>{bn ? "বাতিল" : "Cancel"}</button>
+          <div className="acts">
+            <button type="button" onClick={apply} className="btn" lang={language}>{bn ? "বেছে নেওয়াগুলো চালু করুন" : "Apply chosen"}</button>
+            <button type="button" onClick={cancel} className="btn ghost" lang={language}>{bn ? "বাতিল" : "Cancel"}</button>
           </div>
         </div>
       )}
+      {changes && changes.length === 0 && (
+        <p role="status" lang={language}>{bn ? "কোনো সেটিং বুঝতে পারিনি। অন্য ধাপগুলো দেখুন।" : "No matching setting. Try the other steps."}</p>
+      )}
       <InlineLiveRegion message={message} />
-    </section>
+    </details>
   );
 }

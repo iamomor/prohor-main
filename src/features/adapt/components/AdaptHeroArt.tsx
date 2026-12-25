@@ -1,7 +1,6 @@
 "use client";
-/** Cartoon hero illustration ported exactly from the approved Adapt
- * prototype: a mother arranging PROHOR her way. The switch in the art is
- * the real Listen preference. Colours come from theme tokens via adapt.css. */
+/** Hero illustration from the Adapt prototype (v3): tapping the picture
+ * toggles the real Listen preference. Colours come from theme tokens. */
 import { useLanguage } from "@/i18n/use-language";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
 
@@ -10,15 +9,19 @@ export function AdaptHeroArt() {
   const bn = language === "bn";
   const { prefs, updatePref } = useAdaptPreferences();
   const listen = prefs.readAloud !== false;
+  const caption = bn
+    ? listen ? "শোনা বন্ধ করতে ছুঁয়ে দিন" : "শোনা চালু করতে ছুঁয়ে দিন"
+    : listen ? "Tap to turn Listen off" : "Tap to turn Listen on";
   return (
-    <figure className="hero-art">
-      <svg viewBox="0 0 560 400" role="img" aria-labelledby="adapt-hero-title adapt-hero-desc" focusable="false">
-        <title id="adapt-hero-title">{bn ? "প্রহর নিজের মতো সাজানো মা" : "A mother arranging PROHOR her way"}</title>
-        <desc id="adapt-hero-desc">
-          {bn
-            ? "একজন মা শাড়ি পরে শিশুকে কাছে নিয়ে হাসিমুখে প্রহরের পাতার বড় সুইচ টিপছেন। পাতায় বড় বাংলা অক্ষর অ আ, পাশে ছবির বক্তব্য-বুদবুদ, শোনার শব্দ-ঢেউ আর সূর্য।"
-            : "A mother in a sari, her baby close by, smiling as she taps a big switch on her PROHOR page. The page shows big Bangla letters, a picture speech bubble, sound waves and the sun."}
-        </desc>
+    <button
+      type="button"
+      className="hero-art"
+      role="switch"
+      aria-checked={listen}
+      aria-label={caption}
+      onClick={() => updatePref("readAloud", !listen)}
+    >
+      <svg viewBox="0 0 560 400" aria-hidden="true" focusable="false">
 
 
 
@@ -92,24 +95,14 @@ export function AdaptHeroArt() {
 <path className="art-primary-stroke" d="M52 392q60-14 128-4M392 392q58-12 112-2"/>
 <path className="art-primary-stroke" d="M66 386q-4-20 8-32M84 388q2-18 16-26M486 386q4-20-8-32"/>
 </g>
+<g aria-hidden="true">
+<rect x="338" y="248" width="112" height="56" rx="28" fill={listen ? "var(--p)" : "#7d9086"} />
+<circle cx={listen ? 422 : 366} cy="276" r="21" fill="#fff" />
+<text x={listen ? 356 : 392} y="282" fontSize="17" fontWeight="700" fill="#fff">{listen ? "On" : "Off"}</text>
+</g>
 </g>
       </svg>
-      <button
-        type="button"
-        className="switch hero-switch"
-        role="switch"
-        aria-checked={listen}
-        aria-label={bn ? "শুনুন বোতাম দেখানো" : "Show Listen buttons"}
-        onClick={() => updatePref("readAloud", !listen)}
-      >
-        <span className="st">{listen ? (bn ? "চালু" : "On") : bn ? "বন্ধ" : "Off"}</span>
-        <span className="knob" />
-      </button>
-      <figcaption lang={language}>
-        {bn
-          ? "ছবির সুইচটা ছুঁয়ে দেখুন — নমুনায় শুনুন বোতাম আসবে-যাবে।"
-          : "Tap the switch in the picture — the Listen button comes and goes in the sample."}
-      </figcaption>
-    </figure>
+      <span lang={language}>{caption}</span>
+    </button>
   );
 }

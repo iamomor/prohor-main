@@ -86,11 +86,68 @@ function BulletList({ items }: { items: Copy[] }) {
  * /app/help inside the signed-in mother workspace, /help everywhere else
  * (public, no account or setup needed).
  */
-export function AssistiveDeviceHelp() {
+export function AssistiveDeviceHelp({ adapt = false }: { adapt?: boolean } = {}) {
   const { language, t } = useLanguage();
   const pathname = usePathname() ?? "";
   const helpHref =
     pathname === "/app" || pathname.startsWith("/app/") ? "/app/help" : "/help";
+  if (adapt) {
+    const fold = (title: Copy, body: Copy, href?: string, product?: string) => (
+      <details key={title.en}>
+        <summary lang={language}>{t(title)}</summary>
+        <p lang={language}>{t(body)}</p>
+        {href && product ? (
+          <div className="acts">
+            <a className="btn ghost" href={href} aria-label={`${product} — ${t({ en: "Open official guide", bn: "অফিসিয়াল গাইড খুলুন" })}`}>
+              <span lang={language}>{t({ en: "Open official guide", bn: "অফিসিয়াল গাইড খুলুন" })}</span>
+            </a>
+          </div>
+        ) : null}
+      </details>
+    );
+    return (
+      <section className="blk" aria-labelledby="adapt-device-help" lang={language}>
+        <h2 id="adapt-device-help">{t({ en: "Help with your device", bn: "ডিভাইস ব্যবহারের সাহায্য" })}</h2>
+        {fold(
+          { en: "Browser zoom", bn: "ব্রাউজারের জুম" },
+          { en: "Pinch, or Ctrl and +. Always allowed. Urgent help never waits for setup.", bn: "দুই আঙুল ছড়িয়ে, অথবা Ctrl ও + চাপুন। সবসময় করা যায়। জরুরি সাহায্যের জন্য সেটআপের অপেক্ষা নয়।" },
+        )}
+        {fold(
+          { en: "Windows Magnifier", bn: "Windows Magnifier" },
+          { en: "Windows key and +. Esc with Windows key closes it.", bn: "Windows কী ও + চাপুন। Windows কীসহ Esc চাপলে বন্ধ হয়।" },
+          MAGNIFIER_URL,
+          "Windows Magnifier",
+        )}
+        {fold(
+          { en: "TalkBack Braille", bn: "TalkBack ব্রেইল" },
+          { en: "Pair the display in Android settings. Bangla Braille input and output are unverified; if Bangla does not read correctly, use the English table as a fallback.", bn: "Android সেটিংসে ডিসপ্লে জুড়ুন। বাংলা ব্রেইল ইনপুট ও আউটপুট এখনো যাচাই করা হয়নি; বাংলা ঠিকমতো না পড়লে ইংরেজি টেবিল ব্যবহার করুন।" },
+          TALKBACK_BRAILLE_URL,
+          "TalkBack",
+        )}
+        {fold(
+          { en: "Narrator Braille", bn: "Narrator ব্রেইল" },
+          { en: "Set up the display in Windows Narrator settings. On Linux the usual driver is BRLTTY.", bn: "Windows Narrator সেটিংসে ডিসপ্লে সেটআপ করুন। Linux-এ সাধারণ ড্রাইভার BRLTTY।" },
+          NARRATOR_BRAILLE_URL,
+          "Narrator",
+        )}
+        {fold(
+          { en: "Windows eye control", bn: "Windows আই কন্ট্রোল" },
+          { en: "Calibration and dwell time are set in Windows. Eye-control typing works in English (US) only, so it cannot type Bangla; hovering never triggers anything by itself.", bn: "ক্যালিব্রেশন ও তাকিয়ে থাকার সময় Windows-এ ঠিক করুন। আই কন্ট্রোলে লেখা শুধু ইংরেজিতে (US) হয়, বাংলায় হয় না; শুধু তাকিয়ে থাকলেই কিছু চালু হয় না।" },
+          EYE_CONTROL_URL,
+          "Windows eye control",
+        )}
+        {fold(
+          { en: "Pointer size, colour and trail", bn: "পয়েন্টারের আকার, রং ও ট্রেইল" },
+          { en: "Change these in your device settings. Switch scanning is also set up in your device or screen reader settings.", bn: "ডিভাইসের সেটিংসে এগুলো বদলান। সুইচ স্ক্যানিংও ডিভাইস বা স্ক্রিন রিডারের সেটিংসে ঠিক করুন।" },
+        )}
+        <div className="acts">
+          <Link className="btn ghost" href={helpHref}>
+            {t({ en: "Open the full device help page", bn: "ডিভাইস সাহায্যের পুরো পাতা খুলুন" })}
+          </Link>
+        </div>
+      </section>
+    );
+  }
   return (
     <details lang={language} className="rounded-field border border-pro-border p-3">
       <summary className="cursor-pointer font-semibold">{t({ en: "Help with your device", bn: "ডিভাইস ব্যবহারের সাহায্য" })}</summary>
