@@ -1,4 +1,4 @@
-import { isDemoPregnancy, withDemoMark } from "../demo-identity.ts";
+import { isDemoPregnancy, pregnancyDisplayLabel, pregnancyEndedByBirth } from "../demo-identity.ts";
 
 /** Smart visit preparation: a deterministic read model over the mother's own records.
  * Nothing here stores records again or sends anything anywhere; the summary is built only
@@ -10,12 +10,18 @@ export type Provenance = "self_reported" | "extracted_unverified" | "extracted_v
 type RecordObservation = { id: string; subject: "mother" | "baby"; pregnancy_id?: string | null; kind: string; value: string; unit: string | null; observed_at: string; source: string; verification: string; source_note?: string | null };
 /** Corrections and pregnancies ride along when the caller has them (AccountRecordsData does):
  * superseded rows must never be picked or printed, and each row keeps its pregnancy label. */
-export type PrepRecords = { observations: RecordObservation[]; corrections?: { old_observation_id: string }[]; pregnancies?: { id: string; label: string; source_note?: string | null }[] };
+export type PrepRecords = { observations: RecordObservation[]; corrections?: { old_observation_id: string }[]; pregnancies?: { id: string; label: string; source_note?: string | null; estimated_due_date?: string | null; last_menstrual_period_date?: string | null }[]; babies?: { pregnancy_id: string | null; birth_date: string | null }[] };
 const supersededIds = (records: PrepRecords) => new Set((records.corrections ?? []).map(c => c.old_observation_id));
 export const pregnancyLabelOf = (records: PrepRecords, pregnancyId: string | null | undefined): string | null => {
   const pregnancy = pregnancyId ? records.pregnancies?.find(p => p.id === pregnancyId) : undefined;
-  // A seeded pregnancy keeps its label in summaries/print, marked as demo.
-  return pregnancy ? withDemoMark(pregnancy.label, true, isDemoPregnancy(pregnancy)) : null;
+  if (!pregnancy) return null;
+  // A seeded pregnancy keeps its label in summaries/print, marked as demo;
+  // after a recorded birth it no longer calls itself "current".
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+  return pregnancyDisplayLabel(pregnancy.label, true, {
+    demo: isDemoPregnancy(pregnancy),
+    ended: pregnancyEndedByBirth(pregnancy, records.babies ?? [], today),
+  });
 };
 
 export function provenanceOf(item: { source: string; verification: string }): Provenance {

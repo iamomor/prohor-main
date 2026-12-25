@@ -46,11 +46,18 @@ export async function saveBabyWithBirthFallback(
   data: BabySaveData,
   key: string,
 ): Promise<RpcResult & { via: "jr_record_birth" | "jr_save" }> {
+  const notifyStageChanged = () => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("prohor:records-changed"));
+  };
   const result = await rpc("jr_record_birth", { p_data: data, p_key: key });
-  if (!result.error) return { ...result, via: "jr_record_birth" };
+  if (!result.error) {
+    notifyStageChanged();
+    return { ...result, via: "jr_record_birth" };
+  }
   if (!isRecordBirthUnavailable(result.error.code)) {
     return { ...result, via: "jr_record_birth" };
   }
   const fallback = await rpc("jr_save", { p_action: "baby", p_data: data, p_key: key });
+  if (!fallback.error) notifyStageChanged();
   return { ...fallback, via: "jr_save" };
 }

@@ -15,8 +15,7 @@ import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib
 import { useNotificationStatus } from "./notification-truth";
 import { sharedJsonGet } from "./client";
 import { effectiveCareStage } from "@/features/auth/account/account-copy";
-import { accountJourney } from "@/features/jibonrekha/account-journey";
-import { currentAccountPregnancy } from "@/features/jibonrekha/account-records-model";
+import { deriveStageOn } from "@/features/jibonrekha/motherhood-stage";
 import { useMotherhoodStage } from "@/features/jibonrekha/use-motherhood-stage";
 import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
 
@@ -94,23 +93,33 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       const body = (ok ? raw : null) as { connections?: unknown; account?: { details?: { careStage?: unknown } } } | null;
       if (typeof body?.account?.details?.careStage === "string") {
         const profileStage = body.account.details.careStage;
-        setCareStage(profileStage);
-        // A dated pregnancy record outranks a stale profile stage
-        // ("Planning a pregnancy" beside Week 27): same rule as Account.
-        if (role === "mother") {
+        // Record-derived stage outranks a stale profile stage, exactly as
+        // the dashboard derives it (deriveStageOn): a recorded birth makes
+        // her postpartum even when an older/demo pregnancy record still
+        // covers today and the baby is not linked to it — the raw journey
+        // check called that "pregnant", leaving the planning mismatch note
+        // up permanently after birth. The profile value is only set once
+        // the record check settles, so it never flashes first.
+        let resolvedStage = profileStage;
+        if (role === "mother" && profileStage !== "prefer_not_to_say") {
           try {
             const family = await sharedJsonGet("/api/jibonrekha");
-            const records = (family.ok ? family.body : null) as { pregnancies?: { id: string; label: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[]; babies?: { pregnancy_id: string | null; birth_date: string | null }[] } | null;
-            if (records?.pregnancies && records.babies && seq === connectionsSeq.current) {
+            const records = (family.ok ? family.body : null) as { pregnancies?: { id: string; label: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[]; babies?: { id: string; pregnancy_id: string | null; birth_date: string | null }[] } | null;
+            if (records?.pregnancies && records.babies) {
               const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
-              const current = currentAccountPregnancy(records.pregnancies, records.babies, today);
-              setCareStage(effectiveCareStage(profileStage, {
-                pregnant: Boolean(current && accountJourney(current, today)),
-                babyBorn: records.babies.some(baby => baby.birth_date && baby.birth_date <= today),
-              }));
+              const derived = deriveStageOn(today, { pregnancies: records.pregnancies, babies: records.babies }).stage;
+              resolvedStage = derived === "postpartum_recovery" || derived === "early_motherhood"
+                ? "postpartum"
+                : derived
+                  ? "pregnant"
+                  : effectiveCareStage(profileStage, {
+                      pregnant: false,
+                      babyBorn: records.babies.some(baby => baby.birth_date && baby.birth_date <= today),
+                    });
             }
           } catch { /* profile stage stays; mismatch note is advisory only */ }
         }
+        if (seq === connectionsSeq.current) setCareStage(resolvedStage);
       }
       if (seq !== connectionsSeq.current) return;
       const parsed = supporterConnectionSchema.array().safeParse(body?.connections);

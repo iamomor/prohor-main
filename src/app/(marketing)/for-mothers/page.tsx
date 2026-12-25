@@ -43,13 +43,13 @@ const MOTHER_EXPERIENCE = [
   {
     icon: Baby,
     title: "Postpartum Care That Remembers You",
-    desc: "After delivery, conventional apps forget the mother. PROHOR continues tracking your physical recovery, mental wellness, and your baby's vaccination schedule side-by-side.",
+    desc: "After delivery, conventional apps forget the mother. PROHOR keeps your physical recovery, mental wellness, and your baby's own records side-by-side. A verified vaccination (EPI) schedule is still pending, so PROHOR does not calculate vaccine due dates yet.",
   },
 ];
 
 /* One account across the five motherhood stages. Status labels use the same
    Working / Limited / Future vocabulary as the homepage roadmap and say
-   plainly what is not live yet — visit reminders are future work. */
+   plainly what is not live yet — visit reminders are Limited (daily check, delivery not guaranteed). */
 const MOTHERHOOD_STAGES = [
   {
     icon: Sprout,
@@ -62,8 +62,8 @@ const MOTHERHOOD_STAGES = [
     icon: Heart,
     title: "Stage 2 · Pregnancy continuity",
     status: "Working",
-    desc: "Ask Barta, understand reports with Bujhi, and keep your Jibonrekha record and appointments together as pregnancy continues.",
-    points: ["Barta", "Bujhi", "Jibonrekha", "Appointments", "Direct consultations"],
+    desc: "Ask Barta, understand reports with Bujhi, and keep your Jibonrekha record together as pregnancy continues. Planned appointments are Limited (your own plan, not a booking); direct consultations are Future — today requests reach a demo queue.",
+    points: ["Barta", "Bujhi", "Jibonrekha", "Appointments · Limited", "Direct consultations · Future"],
   },
   {
     icon: ClipboardList,
@@ -77,14 +77,14 @@ const MOTHERHOOD_STAGES = [
     title: "Stage 4 · Postpartum recovery",
     status: "Limited",
     desc: "Your own recovery stays in view after birth: maternal records, well-being, follow-up appointments and reviewed education.",
-    points: ["Maternal records", "Well-being", "Follow-up appointments", "Reviewed education"],
+    points: ["Maternal records", "Well-being", "Follow-up appointments · Limited", "Reviewed education"],
   },
   {
     icon: Baby,
     title: "Stage 5 · Early motherhood",
     status: "Limited",
-    desc: "Baby records and care organisation continue on the same account. Visit reminders are still coming — they are not live yet.",
-    points: ["Baby records", "Visit reminders · Future", "Care organisation", "Access to appropriate professionals"],
+    desc: "Baby records and care organisation continue on the same account. Visit reminders are Limited: you can plan a visit and ask for a reminder, checked once a day — delivery is not guaranteed.",
+    points: ["Baby records", "Visit reminders · Limited", "Care organisation", "Access to appropriate professionals"],
   },
 ];
 

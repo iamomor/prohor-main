@@ -47,9 +47,23 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
         const today = localDateIn(Date.now());
         const result = stageOn(today, { pregnancies: body.pregnancies, babies: body.babies });
         const hasRecords = body.pregnancies.length > 0 || body.babies.length > 0;
+        // Five-stage truth (deriveStageOn, as on the dashboard) outranks the
+        // raw stageOn result: a recorded birth makes her after_birth even
+        // when an older/demo pregnancy record still covers today and the
+        // baby is not linked to it. Raw stageOn alone framed a postpartum
+        // mother as "Week 27 · Postpartum recovery" with pregnancy food.
+        const derived = hasRecords
+          ? deriveStageOn(today, { pregnancies: body.pregnancies, babies: body.babies })
+          : null;
         // No records at all: keep the neutral pregnancy page default she can
         // change, instead of presenting stageOn's empty-set fallback as hers.
-        const stage = hasRecords ? result.stage : "pregnancy";
+        const stage = !hasRecords
+          ? "pregnancy"
+          : derived?.stage === "postpartum_recovery" || derived?.stage === "early_motherhood"
+            ? "after_birth"
+            : derived?.stage
+              ? "pregnancy"
+              : result.stage;
         // Only claim the stage came from her records when a record actually
         // determines it. An empty record set defaults to before-pregnancy in
         // stageOn, and signed-out/unavailable keeps the pregnancy page
@@ -64,7 +78,7 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
         const week = stage === "pregnancy" && lmp
           ? accountJourney({ estimated_due_date: null, last_menstrual_period_date: lmp }, today)?.weeks ?? null
           : null;
-        setMotherhood(hasRecords ? deriveStageOn(today, { pregnancies: body.pregnancies, babies: body.babies }) : null);
+        setMotherhood(derived);
         setInfo({ stage, fromRecords, week, loaded: true, motherhoodLabel: null });
       })
       .catch(() => {

@@ -106,3 +106,61 @@ test("after-loss and baby-in-hospital overlays suppress stage display", () => {
   assert.equal(deriveStageOn("2026-12-25", records).stage, "postpartum_recovery");
   assert.equal(deriveStageOn("2026-12-25", records).suppressed, false);
 });
+
+test("a pregnancy recorded as ended in loss stops week counting and suppresses framing (M2)", () => {
+  const pregnancy = { id: "p1", estimated_due_date: "2027-03-01", last_menstrual_period_date: null,
+    status: "ended", outcome: "loss", ended_on: "2026-12-20" };
+  const result = deriveStageOn("2026-12-25", { pregnancies: [pregnancy], babies: [] });
+  assert.equal(result.stage, null);
+  assert.equal(result.week, null);
+  assert.equal(result.label, null);
+  assert.equal(result.suppressed, true);
+  assert.equal(result.suppressionReason, "pregnancy_ended");
+  assert.equal(result.dueDatePassedWithoutBirthRecord, false);
+  // Past the due date there is still no baby-born framing to offer.
+  assert.equal(deriveStageOn("2027-03-10", { pregnancies: [pregnancy], babies: [] }).stage, null);
+  // Before the recorded end, the historical week still derives.
+  assert.equal(deriveStageOn("2026-12-19", { pregnancies: [pregnancy], babies: [] }).stage, "pregnancy_continuity");
+  // No ended_on recorded: the ended status alone still stops counting.
+  const noDate = { ...pregnancy, ended_on: null };
+  assert.equal(deriveStageOn("2026-12-25", { pregnancies: [noDate], babies: [] }).suppressed, true);
+  // Termination / other / unknown outcomes suppress the same way.
+  for (const outcome of ["termination", "other", "unknown"]) {
+    assert.equal(deriveStageOn("2026-12-25", { pregnancies: [{ ...pregnancy, outcome }], babies: [] }).suppressed, true);
+  }
+});
+
+test("loss after an older birth does not fall back to that child's stage; a later birth or new pregnancy wins (M2)", () => {
+  const olderBaby = { id: "b1", pregnancy_id: null, birth_date: "2025-06-01" };
+  const loss = { id: "p2", estimated_due_date: "2027-03-01", last_menstrual_period_date: null,
+    status: "ended", outcome: "loss", ended_on: "2026-12-20" };
+  const afterLoss = deriveStageOn("2026-12-25", { pregnancies: [loss], babies: [olderBaby] });
+  assert.equal(afterLoss.stage, null);
+  assert.equal(afterLoss.suppressed, true);
+  // A birth recorded after the loss is the current truth again.
+  const laterBaby = { id: "b2", pregnancy_id: null, birth_date: "2026-12-24" };
+  assert.equal(deriveStageOn("2026-12-25", { pregnancies: [loss], babies: [olderBaby, laterBaby] }).stage, "postpartum_recovery");
+  // A new covering pregnancy after the loss derives normally.
+  const newPregnancy = { id: "p3", estimated_due_date: "2027-09-01", last_menstrual_period_date: null, status: "ongoing", outcome: null, ended_on: null };
+  assert.equal(deriveStageOn("2027-01-15", { pregnancies: [loss, newPregnancy], babies: [olderBaby] }).stage, "early_pregnancy");
+});
+
+test("a pregnancy ended in birth counts from ended_on even without a baby record (M2)", () => {
+  const pregnancy = { id: "p1", estimated_due_date: "2026-12-01", last_menstrual_period_date: null,
+    status: "ended", outcome: "birth", ended_on: "2026-11-20" };
+  const result = deriveStageOn("2026-12-25", { pregnancies: [pregnancy], babies: [] });
+  assert.equal(result.stage, "postpartum_recovery");
+  assert.equal(result.weeksSinceBirth, 5);
+  assert.equal(result.week, null);
+});
+
+test("a new pregnancy starting exactly on the previous birth day is not invisible (minor 1)", () => {
+  // Due date 2026-10-08 derives a start of 2026-01-01, the birth day itself.
+  const records = {
+    pregnancies: [{ id: "p2", estimated_due_date: "2026-10-08", last_menstrual_period_date: null }],
+    babies: [{ id: "b1", pregnancy_id: null, birth_date: "2026-01-01" }],
+  };
+  const result = deriveStageOn("2026-03-01", records);
+  assert.equal(result.stage, "early_pregnancy");
+  assert.equal(result.week, 8);
+});

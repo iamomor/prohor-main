@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { ArrowUpRight, Soup } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { stageOn } from "@/features/jibonrekha/life-stage";
+import { deriveStageOn } from "@/features/jibonrekha/motherhood-stage";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { fieldClass, SectionHeader } from "./ShusthotaUi";
 import { foodFor, type FoodStage } from "./nutrition";
@@ -30,7 +31,15 @@ export function FoodForYourStage() {
       .then(response => response.ok ? response.json() : null)
       .then((body: { pregnancies?: { id: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[]; babies?: { id: string; pregnancy_id: string | null; birth_date: string | null }[] } | null) => {
         if (!active || !body?.pregnancies || !body.babies) return;
-        setFromRecords(stageOn(localDateIn(Date.now()), { pregnancies: body.pregnancies, babies: body.babies }).stage);
+        // Same derivation as the dashboard: a recorded birth is after_birth
+        // even beside an older/demo pregnancy record covering today.
+        const today = localDateIn(Date.now());
+        const derived = deriveStageOn(today, { pregnancies: body.pregnancies, babies: body.babies }).stage;
+        setFromRecords(
+          derived === "postpartum_recovery" || derived === "early_motherhood" ? "after_birth"
+            : derived ? "pregnancy"
+              : stageOn(today, { pregnancies: body.pregnancies, babies: body.babies }).stage,
+        );
       })
       .catch(() => { /* signed out or unavailable: she chooses */ });
     return () => { active = false; };
