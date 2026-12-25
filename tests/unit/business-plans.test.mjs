@@ -54,3 +54,44 @@ test("demo has no allowlist copy and invite helper is generic", async () => {
   assert.match(migration, /allowed := true/);
   assert.doesNotMatch(migration, /Demo enrollment required|Demo already used/);
 });
+
+test("generic doctor invite link is a working onboarding entry, token flow preserved", async () => {
+  const landing = await read("src/features/bondhon/DoctorInvitationLanding.tsx");
+  // No-token (generic link) state must not be a dead end.
+  assert.doesNotMatch(landing, /Open the full invitation link you received to continue\."/);
+  for (const text of [
+    "generic link herself",
+    "carries no health data and shares no records",
+    "while it is pending you cannot see any mother",
+    "Team approval is not by itself proof of clinical credentials",
+    "paying never grants approval, priority or ranking",
+    "mother must separately choose you and consent",
+    "Requests and responses are never guaranteed",
+    "Apply as a doctor",
+    "Sign in to apply",
+    "/account?doctorInvite=1",
+  ]) assert.ok(landing.includes(text), text);
+  // Personal token invitations keep working exactly as before.
+  assert.match(landing, /Accept invitation/);
+  assert.match(landing, /invitationToken\.safeParse/);
+  assert.match(landing, /action: "accept", token: submitted/);
+});
+
+test("no paid priority, ranking or referral selling copy in business surfaces", async () => {
+  const [catalog, presentation, plans, templates] = await Promise.all([
+    read("src/lib/membership/catalog.ts"),
+    read("src/lib/membership/presentation.ts"),
+    read("src/components/marketing/PlansStory.tsx"),
+    read("src/features/provider/TemplateLibrary.tsx"),
+  ]);
+  for (const surface of [catalog, presentation]) {
+    assert.doesNotMatch(surface, /priority|ranking|referral commission|privileged/i);
+  }
+  for (const surface of [plans, templates]) {
+    assert.doesNotMatch(surface, /priority listing|earnings reporting|funded launch/i);
+    assert.match(surface, /never sells privileged access, queue priority, ranking or referrals/);
+  }
+  const doctorPro = pricingPlans.find(plan => plan.id === "doctor_pro");
+  assert.ok(doctorPro.features.some(feature => /templates/.test(feature.en)));
+  assert.ok(doctorPro.features.some(feature => /planned, later/.test(feature.en)));
+});

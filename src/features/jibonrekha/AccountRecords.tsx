@@ -2035,7 +2035,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
                     onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
-                {phoneSyncEnabled && <PhoneSync hidden={area !== "wellbeing" || (!showConnections && !maternalOverview)} overview={maternalOverview} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
+                {phoneSyncEnabled && <PhoneSync hidden={area !== "wellbeing" || !showConnections} overview={false} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
                   onRefresh={() => { window.dispatchEvent(new Event("prohor:phone-sync-change")); void load(); }} />}
                 {area === "wellbeing" && showConnections && !phoneSyncEnabled && <section className="jr-health-manual-source">
                   <h2><Smartphone size={24} aria-hidden="true" />{L("Phone sync · Android", "ফোন সিঙ্ক · Android")} <small>{L("Not available", "চালু নেই")}</small></h2>
