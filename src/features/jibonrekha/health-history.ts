@@ -106,6 +106,18 @@ export function healthChartPeriods(days: HealthDay[], metric: HealthMetric, rang
     return { grouping, periods };
 }
 
+/**
+ * Rolling periods (today / 3 / 7 / 30 days / all history) must always end
+ * today. A selection saved yesterday otherwise keeps showing yesterday's
+ * window, so a fresh phone sync for today never appears in the charts.
+ * Fixed custom/pregnancy ranges are returned unchanged.
+ */
+export function rollingHealthRange(period: string, day: string, saved: HealthRange): HealthRange {
+    const counts: Record<string, number> = { today: 1, "3": 3, "7": 7, "30": 30, all: 366 };
+    const count = counts[period];
+    return count ? { from: shiftHealthDate(day, 1 - count), to: day } : saved;
+}
+
 export function priorHealthRange(range: HealthRange): HealthRange {
     return { from: shiftHealthDate(range.from, -healthRangeDays(range)), to: shiftHealthDate(range.from, -1) };
 }

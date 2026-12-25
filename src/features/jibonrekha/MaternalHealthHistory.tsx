@@ -12,7 +12,7 @@ import { MaternalHealthChart } from "./MaternalHealthChart";
 import { measurementStyle } from "./MaternalMeasurementCard";
 import "./maternal-health-history.css";
 import { type PregnancyDateRecord } from "./account-journey";
-import { additiveMetrics, healthRangeDays, pregnancyHealthRange, priorHealthRange, shiftHealthDate, summarizeHealth, type ConnectedSession, type HealthDay, type HealthMetric, type HealthPoint, type HealthRange } from "./health-history";
+import { additiveMetrics, healthRangeDays, pregnancyHealthRange, priorHealthRange, rollingHealthRange, shiftHealthDate, summarizeHealth, type ConnectedSession, type HealthDay, type HealthMetric, type HealthPoint, type HealthRange } from "./health-history";
 
 const metrics: Record<HealthMetric, [string, string, string]> = {
     hemoglobin: ["Hemoglobin", "হিমোগ্লোবিন", "g/dL"],
@@ -102,7 +102,7 @@ function storedSelection(key: string, day: string) {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as typeof fallback | null;
         if (!saved || (saved.metric !== null && !metricOptions.includes(saved.metric)) || !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.from) ||
             !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.to) || !(healthRangeDays(saved.range) >= 1 && healthRangeDays(saved.range) <= 366)) return fallback;
-        return saved.period === "today" ? { ...saved, range: { from: day, to: day } } : saved;
+        return { ...saved, range: rollingHealthRange(saved.period, day, saved.range) };
     } catch { return fallback; }
 }
 
@@ -453,6 +453,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                                 ? reading(value, item, result.secondAverage ?? result.latest?.second)[0] : displayNumber(value, item)}</strong> {item === "sleep" ? t("hours", "ঘণ্টা") : displayUnit(item)} · {result.average === null ? t("latest", "সর্বশেষ") : t("average", "গড়")}</> : unavailable}</p>
                             {values.size > 0 ? <DailyBars today={grouped === 1 ? day : ""} dates={barDates} values={values} format={value => item === "sleep" ? number(value / 60) : item === "steps" ? number(value) : displayNumber(value, item)} /> : <button type="button" className={`${ui.link} jr-health-empty-entry`} onClick={() => onAddReading(item)}><Plus size={16} aria-hidden="true" />{t("Write", "লিখুন")}</button>}
                             {grouped > 1 && values.size > 0 && <small>{t("Bars show period averages", "বারে কয়েক দিনের গড়")}</small>}
+                            {result.latest && <small>{result.latest.date === day ? t("Today", "আজ") : t("Latest", "সর্বশেষ")} · {measure(result.latest.value, item, result.latest.second)} · {compactDate(result.latest.date)} · {provider(result.latest)}</small>}
                             <footer><small>{[...new Set(inRange.filter(row => row.metric === item).flatMap(row => row.primary.map(provider)))].join(" · ")}</small>
                                 <button type="button" className={ui.link} aria-label={`${name(item)} · ${t("Details", "বিস্তারিত")}`} onClick={event => openDetail(item, event.currentTarget)}>{t("Details", "বিস্তারিত")}</button></footer>
                         </article>;
@@ -464,6 +465,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                         const value = summary.average ?? summary.latest?.value ?? null;
                         return <button type="button" key={item} onClick={event => openDetail(item, event.currentTarget)}>
                             <small>{name(item)}</small><b>{value === null ? "—" : measure(value, item)}</b>
+                            {summary.latest && <small>{summary.latest.date === day ? t("Today", "আজ") : compactDate(summary.latest.date)} · {provider(summary.latest)}</small>}
                         </button>;
                     })}
                 </div>
