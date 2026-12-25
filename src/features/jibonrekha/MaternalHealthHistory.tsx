@@ -276,7 +276,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     };
     const measure = (value: number, item: HealthMetric, second?: number) => reading(value, item, second).filter(Boolean).join(" ");
     const statistic = (value: number, second?: number) => (metric === "glucose_mmol" ? displayNumber(value, metric) : number(metric === "sleep" ? value / 60 : metric === "distance" ? value / 1000 : value)) + (second === undefined ? "" : ` / ${number(second)}`) + ` ${metric === "sleep" ? t("h", "ঘণ্টা") : displayUnit(metric)}`;
-    const provider = (point: HealthPoint) => point.provenance === "reviewed-report" ? t("Reviewed report", "যাচাই করা রিপোর্ট") : ({ google: "Google Health", phone: t("Phone (Health Connect)", "ফোন (Health Connect)"), manual: t("Manual entry", "নিজের লেখা"),
+    const provider = (point: HealthPoint) => point.provenance === "reviewed-report" ? t("Reviewed report", "যাচাই করা রিপোর্ট") : ({ google: "Google Health", phone: t("Smartwatch (Health Connect)", "ঘড়ি (Health Connect)"), manual: t("Manual entry", "নিজের লেখা"),
         clinical: t("Clinical record", "চিকিৎসকের নথি"), bluetooth: t("Direct Bluetooth", "সরাসরি ব্লুটুথ") })[point.source];
     const source = (point: HealthPoint) => point.synthetic || data?.synthetic
         ? t("Synthetic demo", "নমুনা তথ্য") + " · " + provider(point)
@@ -357,8 +357,8 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         <div className="jr-bpm-head">
             <span><b><Watch size={18} aria-hidden="true" /> {t("Your watch", "আপনার ঘড়ি")}</b>
                 {" · "}{sync?.lastSavedAt
-                    ? <>{t("Synced from phone", "ফোন থেকে sync")} · {t("Last sync", "শেষ sync")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></>
-                    : sync?.state === "linked" ? t("Phone linked", "ফোন সংযুক্ত") : t("Sync from your phone in Connections", "Connections থেকে ফোন sync করুন")}</span>
+                    ? <>{t("Synced from smartwatch", "ঘড়ি থেকে sync")} · {t("Last sync", "শেষ sync")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></>
+                    : sync?.state === "linked" ? t("Smartwatch linked", "ঘড়ি সংযুক্ত") : t("Connect your smartwatch in Connections", "Connections থেকে ঘড়ি যুক্ত করুন")}</span>
             <span className="jr-bpm-chip">{t("Experimental", "পরীক্ষামূলক")}</span>
         </div>
         {bpmLatest ? <>
@@ -431,7 +431,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             if (select("custom", { from: yesterday, to: yesterday })) closeCalendar();
         }}>{t("Yesterday", "গতকাল")}</button>}
         <fieldset className="jr-health-filter-options"><legend>{t("Source", "উৎস")}</legend>
-            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", t("Phone (Health Connect)", "ফোন (Health Connect)")], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")]] as const).map(([value, label]) =>
+            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", t("Smartwatch (Health Connect)", "ঘড়ি (Health Connect)")], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")]] as const).map(([value, label]) =>
                 <button key={value} type="button" aria-pressed={sourceFilter === value} onClick={() => setSourceFilter(value)}>{label}</button>)}
         </fieldset>
 
@@ -470,7 +470,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         </div>
         <div className="jr-health-period">
             <button type="button" aria-label={t("Previous period", "আগের সময়")} onClick={() => movePeriod(-1)} disabled={period === "pregnancy" || weekNumber === 1 || trimesterNumber === 1}><ChevronLeft size={18} aria-hidden="true" /></button>
-            <span>{compactDate(range.from)}{range.from !== range.to && <> – {compactDate(range.to)}</>} · {sourceFilter === "all" ? t("All sources", "সব উৎস") : sourceFilter === "google" ? "Google Health" : sourceFilter === "phone" ? t("Phone (Health Connect)", "ফোন (Health Connect)") : sourceFilter === "bluetooth" ? "Bluetooth" : sourceFilter === "clinical" ? t("Clinical", "চিকিৎসকের মাপ") : t("Manual entries", "নিজের লেখা")}{sourceFilter !== "all" && <> · {t("by chosen source", "উৎস বাছাই অনুযায়ী")}</>}</span>
+            <span>{compactDate(range.from)}{range.from !== range.to && <> – {compactDate(range.to)}</>} · {sourceFilter === "all" ? t("All sources", "সব উৎস") : sourceFilter === "google" ? "Google Health" : sourceFilter === "phone" ? t("Smartwatch (Health Connect)", "ঘড়ি (Health Connect)") : sourceFilter === "bluetooth" ? "Bluetooth" : sourceFilter === "clinical" ? t("Clinical", "চিকিৎসকের মাপ") : t("Manual entries", "নিজের লেখা")}{sourceFilter !== "all" && <> · {t("by chosen source", "উৎস বাছাই অনুযায়ী")}</>}</span>
             <button type="button" aria-label={t("Next period", "পরের সময়")} onClick={() => movePeriod(1)} disabled={period === "pregnancy" || (weekNumber ? weekNumber === 41 : trimesterNumber ? trimesterNumber === 3 : range.to >= day)}><ChevronRight size={18} aria-hidden="true" /></button>
         </div>
         {response?.key !== key ? <p role="status">{t("Loading history…", "ইতিহাস দেখা হচ্ছে…")}</p> : !data
@@ -513,7 +513,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                     })}
                 </div>
         {<div className="jr-history-sync jr-sync-meta">
-            <span>{t("Phone sync", "ফোন সিঙ্ক")} · {!phoneEnabled ? t("Unavailable", "চালু নেই") : sync?.state === "linked" ? t("Connected", "সংযুক্ত") :
+            <span>{t("Smartwatch connect", "স্মার্টওয়াচ সংযোগ")} · {!phoneEnabled ? t("Unavailable", "চালু নেই") : sync?.state === "linked" ? t("Connected", "সংযুক্ত") :
                 sync?.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") :
                 sync?.state === "unlinked" ? t("Unlinked", "সংযোগ নেই") :
                 sync === undefined ? t("Checking", "যাচাই হচ্ছে") : t("Status unavailable", "সংযোগের অবস্থা পাওয়া যায়নি")}</span>
@@ -590,7 +590,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                         <ul className="mt-2 grid gap-2">
                             {sessions.filter(row => row.metric === metric && row.date >= range.from && row.date <= range.to)
                                 .map((row, index) => <li key={index} className="jr-history-session">
-                                    {row.source === "phone" ? t("Phone (Health Connect)", "ফোন (Health Connect)") : "Google Health"}{row.writer && <> · {row.writer}</>}
+                                    {row.source === "phone" ? t("Smartwatch (Health Connect)", "ঘড়ি (Health Connect)") : "Google Health"}{row.writer && <> · {row.writer}</>}
                                     <div>{instant(row.start)} – {instant(row.end)}</div>
                                     {row.exerciseType !== undefined && <div>{t("Health Connect exercise type", "হেলথ কানেক্ট ব্যায়ামের ধরন")} {number(row.exerciseType)}</div>}
                                     {row.stageMinutes && <ul>{Object.entries(row.stageMinutes).map(([stage, minutes]) => sleepStageLabels[stage] &&

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Phone as Smartphone } from "./studio/PrototypeIcons";
+import { Watch } from "./studio/PrototypeIcons";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
 
@@ -130,32 +130,33 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, overvie
 
     if (hidden) return null;
     return <section id="phone-sync" aria-labelledby={title} className="jr-health-provider grid min-w-0 gap-2 scroll-mt-20">
-        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold"><Smartphone size={24} aria-hidden="true" />{t("Phone sync · Android", "ফোন সিঙ্ক · Android")}</h2>
+        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold"><Watch size={24} aria-hidden="true" />{t("Smartwatch connect · Android", "স্মার্টওয়াচ সংযোগ · Android")}</h2>
         <div className="grid gap-3 text-sm">
-            {configured === null && !checkFailed && <p role="status">{t("Checking phone sync…", "ফোন সিঙ্ক যাচাই হচ্ছে…")}</p>}
-            {checkFailed && <p role="status">{t("Phone sync status is unavailable.", "ফোন সিঙ্কের অবস্থা জানা যায়নি।")}{" "}
+            {configured === null && !checkFailed && <p role="status">{t("Checking smartwatch connect…", "স্মার্টওয়াচ সংযোগ যাচাই হচ্ছে…")}</p>}
+            {checkFailed && <p role="status">{t("Smartwatch connect status is unavailable.", "স্মার্টওয়াচ সংযোগের অবস্থা জানা যায়নি।")}{" "}
                 <button type="button" className={ui.link} onClick={() => setCheck(value => value + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
-            {configured === false && <p role="status">{t("Phone linking is unavailable on this site.", "এই সাইটে ফোন যুক্ত করা এখন চালু নেই।")}</p>}
+            {configured === false && <p role="status">{t("Smartwatch linking is not switched on for this site yet. The connect option stays here; measurements can still be entered manually until it is enabled.", "এই সাইটে স্মার্টওয়াচ যুক্ত করা এখনো চালু হয়নি। সংযোগের অপশন এখানেই থাকবে; চালু না হওয়া পর্যন্ত মাপ নিজে লিখে রাখতে পারেন।")}</p>}
             {configured && <>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {connection && <p role="status" className={ui.tag}>{connection.state === "linked" ? t("Phone linked", "ফোন যুক্ত আছে")
-                    : connection.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : t("Phone unlinked", "ফোন যুক্ত নেই")}</p>}
+                {connection && <p role="status" className={ui.tag}>{connection.state === "linked" ? t("Smartwatch linked", "ঘড়ি যুক্ত আছে")
+                    : connection.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : t("Smartwatch unlinked", "ঘড়ি যুক্ত নেই")}</p>}
                 {lastSaved && <p>{t("Last sync", "শেষ সিঙ্ক")} <time dateTime={connection?.lastSavedAt}>{lastSaved}</time></p>}
                 </div>
                 {overview && connection?.state === "linked" && savedTypes.length > 0 &&
-                    <p>{t("Arrived from your phone", "ফোন থেকে এসেছে")} · {savedTypes.join(t(", ", ", "))}</p>}
+                    <p>{t("Arrived from your smartwatch", "ঘড়ি থেকে এসেছে")} · {savedTypes.join(t(", ", ", "))}</p>}
                 {overview && connection?.state !== "linked" &&
-                    <p>{t("Your watch stays connected to your phone. Get a code here, enter it in the PROHOR Sync app, choose measurements, then tap Sync now — they arrive here.", "ঘড়ি ফোনের সঙ্গেই যুক্ত থাকবে। এখান থেকে কোড নিয়ে প্রহর সিঙ্ক অ্যাপে বসান, মাপ বাছুন, Sync now চাপুন — মাপ এখানে এসে যাবে।")}</p>}
+                    <p>{t("Keep your smartwatch connected to your phone by Bluetooth. Get a code here, paste it in the PROHOR Sync app, choose measurements, then tap Sync now — they arrive here directly.", "স্মার্টওয়াচটি ব্লুটুথে ফোনের সঙ্গে যুক্ত রাখুন। এখান থেকে কোড নিয়ে প্রহর সিঙ্ক অ্যাপে বসান, মাপ বাছুন, Sync now চাপুন — মাপ সরাসরি এখানে এসে যাবে।")}</p>}
                 <details open={!overview} className="jr-history-detail-disclosure">
-                <summary>{connection?.state === "linked" ? t("Manage phone", "ফোন সংযোগ পরিচালনা") : t("Set up phone sync", "ফোন সিঙ্ক চালু করুন")}</summary>
+                <summary>{connection?.state === "linked" ? t("Manage smartwatch", "ঘড়ির সংযোগ পরিচালনা") : t("Set up smartwatch connect", "স্মার্টওয়াচ সংযোগ চালু করুন")}</summary>
                 <div className="grid gap-3">
                 {savedTypes.length > 0 && <p>{t("Saved measurements", "সংরক্ষিত মাপ")} · {savedTypes.join(t(", ", ", "))}</p>}
                 {connection?.state !== "linked" && <ol className="grid list-decimal gap-1 ps-5">
-                    <li>{t("In PROHOR Sync on Android, enter the one-time code below.", "অ্যান্ড্রয়েডের প্রহর সিঙ্কে নিচের একবারের কোড দিন।")}</li>
+                    <li>{t("Connect your smartwatch to your phone by Bluetooth, the way you normally use it.", "স্মার্টওয়াচটি ব্লুটুথে ফোনের সঙ্গে যুক্ত করুন, যেভাবে সাধারণত ব্যবহার করেন।")}</li>
+                    <li>{t("Get the one-time code below and paste it in the PROHOR Sync app on Android.", "নিচের একবারের কোড নিয়ে অ্যান্ড্রয়েডের প্রহর সিঙ্ক অ্যাপে বসান।")}</li>
                     <li>{t("Choose measurements, allow access in Health Connect, then tap Sync now.", "মাপ বেছে নিন, হেলথ কানেক্টে অনুমতি দিন, তারপর এখন সিঙ্ক করুন চাপুন।")}</li>
                 </ol>}
                 <button type="button" className={`${ui.primary} w-fit`} disabled={busy} onClick={() => void perform("prepare")}>
-                    {busy ? t("Working…", "কাজ চলছে…") : connection?.state === "linked" ? t("Get a new phone link code", "ফোন যুক্ত করার নতুন কোড নিন") : t("Get a one-time link code", "একবারের সংযোগ কোড নিন")}
+                    {busy ? t("Working…", "কাজ চলছে…") : connection?.state === "linked" ? t("Get a new smartwatch link code", "ঘড়ি যুক্ত করার নতুন কোড নিন") : t("Get a one-time link code", "একবারের সংযোগ কোড নিন")}
                 </button>
                 {code && <div className="grid gap-2">
                     <p className="break-all">{t("Enter this code in PROHOR Sync within five minutes", "পাঁচ মিনিটের মধ্যে প্রহর সিঙ্কে এই কোড দিন")} <output className="block select-all font-mono" dir="ltr">{code}</output></p>
@@ -173,14 +174,14 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, overvie
                     onRefresh?.();
                 }}>{t("Refresh saved measurements", "সংরক্ষিত মাপ হালনাগাদ করুন")}</button>
                 <details>
-                  <summary className={ui.link}>{t("Phone privacy and data", "ফোনের গোপনীয়তা ও তথ্য")}</summary>
-                  <p className={ui.hint}>{t("You can choose measurements and manage automatic sync in PROHOR Sync on your phone.", "ফোনে প্রহর সিঙ্ক থেকে মাপ বেছে নিতে ও স্বয়ংক্রিয় সিঙ্ক পরিচালনা করতে পারেন।")}</p>
+                  <summary className={ui.link}>{t("Smartwatch privacy and data", "ঘড়ির গোপনীয়তা ও তথ্য")}</summary>
+                  <p className={ui.hint}>{t("You can choose measurements and manage automatic sync in the PROHOR Sync app on your phone.", "ফোনে প্রহর সিঙ্ক অ্যাপ থেকে মাপ বেছে নিতে ও স্বয়ংক্রিয় সিঙ্ক পরিচালনা করতে পারেন।")}</p>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className={ui.link} disabled={busy} onClick={() => void perform("revoke")}>{t("Disconnect phone", "ফোন বিচ্ছিন্ন করুন")}</button>
-                    <button type="button" className={ui.link} disabled={busy} onClick={() => setConfirmDelete(true)}>{t("Remove imported phone measurements", "ফোন থেকে আনা মাপ মুছুন")}</button>
+                    <button type="button" className={ui.link} disabled={busy} onClick={() => void perform("revoke")}>{t("Disconnect smartwatch", "ঘড়ি বিচ্ছিন্ন করুন")}</button>
+                    <button type="button" className={ui.link} disabled={busy} onClick={() => setConfirmDelete(true)}>{t("Remove imported smartwatch measurements", "ঘড়ি থেকে আনা মাপ মুছুন")}</button>
                   </div>
                 {confirmDelete && <div className="grid gap-2">
-                    <p>{t("This removes saved phone measurements and disconnects the phone.", "ফোন থেকে আনা মাপ মুছে ফোন বিচ্ছিন্ন হবে।")}</p>
+                    <p>{t("This removes saved smartwatch measurements and disconnects the smartwatch.", "ঘড়ি থেকে আনা মাপ মুছে ঘড়ি বিচ্ছিন্ন হবে।")}</p>
                     <div className="flex flex-wrap gap-2">
                         <button type="button" className={ui.danger} disabled={busy} onClick={() => void perform("revoke", true)}>{t("Confirm removal", "মুছে ফেলা নিশ্চিত করুন")}</button>
                         <button type="button" className={ui.secondary} disabled={busy} onClick={() => setConfirmDelete(false)}>{t("Cancel", "বাতিল করুন")}</button>
@@ -194,10 +195,10 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, overvie
                 ? t("Could not complete the request. Try again.", "অনুরোধ সম্পন্ন হয়নি। আবার চেষ্টা করুন।")
                 : result === "copy-error" ? t("Copy did not work. Select and copy the code above.", "কপি হয়নি। ওপরের কোড বেছে নিয়ে কপি করুন।")
                 : result === "expired" ? t("This code expired. Get a new one to link.", "কোডের মেয়াদ শেষ। সংযোগের জন্য নতুন কোড নিন।")
-                : result === "revoked" ? t("Phone disconnected. Saved measurements remain.", "ফোন বিচ্ছিন্ন হয়েছে। সংরক্ষিত মাপ থাকবে।")
-                : result === "nothing" ? t("No phone was linked; nothing to remove.", "ফোন যুক্ত ছিল না; মোছার মতো আমদানি ছিল না।")
+                : result === "revoked" ? t("Smartwatch disconnected. Saved measurements remain.", "ঘড়ি বিচ্ছিন্ন হয়েছে। সংরক্ষিত মাপ থাকবে।")
+                : result === "nothing" ? t("No smartwatch was linked; nothing to remove.", "ঘড়ি যুক্ত ছিল না; মোছার মতো আমদানি ছিল না।")
                 : result === "refreshed" ? t("Refreshed.", "হালনাগাদ হয়েছে।")
-                : t("Phone measurements removed and the phone disconnected.", "ফোনের মাপ মুছে ফোন বিচ্ছিন্ন করা হয়েছে।")}</p>}
+                : t("Smartwatch measurements removed and the smartwatch disconnected.", "ঘড়ির মাপ মুছে ঘড়ি বিচ্ছিন্ন করা হয়েছে।")}</p>}
         </div>
     </section>;
 }

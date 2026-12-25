@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
 const accounts = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
-const enabled = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST === "true";
+const enabled = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST !== "false";
 const phoneEnabled = process.env.PROHOR_WATCH_TEST_PHONE === "true";
 const configured = process.env.PROHOR_WATCH_TEST_GOOGLE === "true";
 const health = "/app/jibonrekha?area=wellbeing&googleHealth=cancelled#google-health";

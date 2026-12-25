@@ -101,7 +101,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
   const [state, setState] = useState<ConnectionState>(connection.state);
   const [open, setOpen] = useState(false);
   const [allowRecovery, setAllowRecovery] = useState(false);
-  const allowSaving = process.env.NEXT_PUBLIC_PROHOR_BLE_SAVE === "true";
+  const allowSaving = process.env.NEXT_PUBLIC_PROHOR_BLE_SAVE !== "false";
   const [captureStatus, setCaptureStatus] = useState<"idle" | "working" | "saved" | "already-saved" | "deleted" | "failed">("idle");
   const savedPulseKey = useRef<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -286,8 +286,8 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
           <p className="text-sm text-pro-muted">{allowSaving ? L("To save a live pulse, open Manage connection and choose Save this pulse.", "চলতি নাড়ির মাপ রাখতে সংযোগ পরিচালনা খুলে মাপটি সংরক্ষণ করুন।") : L("Shown live on this page only. Not saved to your records.", "শুধু এই পৃষ্ঠায় চলতি অবস্থায় দেখা যায়। আপনার রেকর্ডে সংরক্ষণ হয় না।")}</p>
         </div>
         : <p className="text-sm text-pro-muted">{state.phase === "blocked" ? say(blocked[state.reason]) : state.phase === "disconnected" ? say(ends[state.reason]) : L(
-          "Optional direct Bluetooth: only live pulse and battery. Steps and sleep do not come this way — for all measurements, keep the watch connected to your phone and use Phone sync.",
-          "ঐচ্ছিক সরাসরি ব্লুটুথ: শুধু চলতি নাড়ি ও ব্যাটারি। পদক্ষেপ বা ঘুম আসে না — সব মাপের জন্য ঘড়ি ফোনের সঙ্গে যুক্ত রেখে ফোন সিঙ্ক ব্যবহার করুন।")}</p>}
+          "Optional direct Bluetooth: only live pulse and battery. Steps and sleep do not come this way — for all measurements, keep the watch connected to your phone by Bluetooth and use Smartwatch connect with the PROHOR Sync app.",
+          "ঐচ্ছিক সরাসরি ব্লুটুথ: শুধু চলতি নাড়ি ও ব্যাটারি। পদক্ষেপ বা ঘুম আসে না — সব মাপের জন্য ঘড়ি ব্লুটুথে ফোনের সঙ্গে যুক্ত রেখে প্রহর সিঙ্ক অ্যাপ দিয়ে স্মার্টওয়াচ সংযোগ ব্যবহার করুন।")}</p>}
 
       <div className="flex flex-wrap gap-2">
         {linked
