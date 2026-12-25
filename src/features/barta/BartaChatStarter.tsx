@@ -119,9 +119,12 @@ export function BartaChatStarter({
   const { language: siteLanguage } = useLanguage();
   const [incoming, setIncoming] = useState("");
   const [symbolsOpen, setSymbolsOpen] = useState(false);
+  // Remounts the picture board on "নতুন কথা" so a retained AAC sentence
+  // or inserted state never leaks into the fresh conversation.
+  const [aacEpoch, setAacEpoch] = useState(0);
   const storedDraft = useSyncExternalStore(
     subscribeDraft,
-    getStoredAacDraft,
+    () => getStoredAacDraft(account),
     () => null,
   );
   const answerLanguage = useSyncExternalStore(
@@ -164,6 +167,40 @@ export function BartaChatStarter({
     });
     return () => { window.clearTimeout(timer); unsubscribe(); };
   }, []);
+  // Her unsent draft survives leaving and returning in this tab, kept
+  // under her own account's key so another account never sees it. A
+  // handed-off/initial question wins over a stored draft.
+  const draftKey = `prohor:barta-draft:${account ?? "guest"}`;
+  const draftRestoredFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (demo || draftRestoredFor.current === draftKey) return;
+    const firstRestore = draftRestoredFor.current === null;
+    draftRestoredFor.current = draftKey;
+    try {
+      const stored = sessionStorage.getItem(draftKey);
+      if (stored && (firstRestore ? !question : true))
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring her saved draft
+        setQuestion(stored.slice(0, 1200));
+      else if (!firstRestore) setQuestion("");
+    } catch { /* session storage unavailable: start fresh */ }
+    // question is read once for the prefill check on first restore.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo, draftKey]);
+  const draftSaveArmedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (demo || draftRestoredFor.current !== draftKey) return;
+    // First run for a key only arms saving: on an account switch the
+    // question on screen is still the previous account's until restore
+    // replaces it, and it must never be written under the new key.
+    if (draftSaveArmedFor.current !== draftKey) {
+      draftSaveArmedFor.current = draftKey;
+      return;
+    }
+    try {
+      if (question) sessionStorage.setItem(draftKey, question.slice(0, 1200));
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* session storage unavailable */ }
+  }, [demo, draftKey, question]);
   const [turns, setTurns] = useState<Turn[]>([]);
   // The thread survives a trip to Bondhon and back in this tab only
   // (session storage, never the URL or account history): returning from a
@@ -200,12 +237,22 @@ export function BartaChatStarter({
   // the note must not linger over an empty composer.
   const [prefillDone, setPrefillDone] = useState(false);
   const [saveHistory, setSaveHistory] = useState(false);
-  // Internet answers are opt-in only, off by default, remembered this tab.
-  const [webConsent, setWebConsent] = useState(() => {
-    try { return sessionStorage.getItem("prohor:barta-web-consent") === "yes"; } catch { return false; }
-  });
+  // Internet/AI answers are opt-in only, off by default, remembered this
+  // tab under her own account's key: one account's yes is never another
+  // account's consent on a shared browser. The old shared key is ignored.
+  const webConsentKey = `prohor:barta-web-consent:${account ?? "guest"}`;
+  const readWebConsent = useCallback((key: string) => {
+    try { return sessionStorage.getItem(key) === "yes"; } catch { return false; }
+  }, []);
+  const [webConsent, setWebConsent] = useState(() => readWebConsent(webConsentKey));
+  const webConsentKeySeen = useRef(webConsentKey);
+  useEffect(() => {
+    if (webConsentKeySeen.current === webConsentKey) return;
+    webConsentKeySeen.current = webConsentKey;
+    setWebConsent(readWebConsent(webConsentKey));
+  }, [webConsentKey, readWebConsent]);
   const toggleWebConsent = () => setWebConsent((on) => {
-    try { sessionStorage.setItem("prohor:barta-web-consent", on ? "no" : "yes"); } catch { /* this page only */ }
+    try { sessionStorage.setItem(webConsentKey, on ? "no" : "yes"); } catch { /* this page only */ }
     return !on;
   });
   useEffect(() => {
@@ -234,14 +281,12 @@ export function BartaChatStarter({
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [account, demo, loadHistory]);
   const [pendingQuestion, setPendingQuestion] = useState<string>();
-  // In auto mode the shell follows the conversation she is actually in:
-  // an English conversation keeps an English shell for follow-ups and
-  // after reload (thread is restored), instead of flipping back to the
-  // site default mid-conversation. A new conversation returns to site.
-  const formLanguage =
-    answerLanguage === "auto"
-      ? (turns.at(-1)?.language ?? siteLanguage)
-      : answerLanguage;
+  // The shell (labels, topics, composer) always follows the site
+  // language she chose for PROHOR. Only the answer language follows her
+  // explicit choice, or the detected language of her question in auto
+  // mode (see requestedLanguage in submit) — the shell never flips
+  // mid-conversation because one answer came back in English.
+  const formLanguage = siteLanguage;
   const [previousChunkId, setPreviousChunkId] = useState<string>();
   const [state, setState] = useState<ChatState>({ status: "idle" });
   const busy = state.status === "checking";
@@ -258,7 +303,7 @@ export function BartaChatStarter({
     }
     setQuestion(next);
     setIncoming("");
-    clearStoredAacDraft();
+    clearStoredAacDraft(account);
     // Return to the editable composer after inserting; nothing is sent automatically.
     setSymbolsOpen(false);
     requestAnimationFrame(() => questionInput.current?.focus());
@@ -305,6 +350,14 @@ export function BartaChatStarter({
     <section
       id="barta-symbol-input"
       tabIndex={-1}
+      onKeyDown={event => {
+        // Desktop inline board: Escape closes it like the phone sheet.
+        if (event.key === "Escape" && symbolsOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeSymbols();
+        }
+      }}
       className={styles.wTray}
       data-open={symbolsOpen || undefined}
       lang={formLanguage}
@@ -327,6 +380,8 @@ export function BartaChatStarter({
       </div>
       <div id="barta-symbol-body" className={styles.wTrayBody} hidden={!symbolsOpen}>
         <AACComposer
+          key={aacEpoch}
+          account={account}
           bare
           sentenceFirst={!phone}
           pictureBoard
@@ -357,7 +412,7 @@ export function BartaChatStarter({
             <button
               type="button"
               className="pro-btn pro-btn-secondary"
-              onClick={clearStoredAacDraft}
+              onClick={() => clearStoredAacDraft(account)}
             >
               {chatCopy.dismissSavedAac}
             </button>
@@ -375,7 +430,7 @@ export function BartaChatStarter({
             setSymbolsOpen(false);
             setQuestion(next);
             setIncoming("");
-            clearStoredAacDraft();
+            clearStoredAacDraft(account);
             requestAnimationFrame(() => questionInput.current?.focus());
           }}
         />
@@ -404,7 +459,8 @@ export function BartaChatStarter({
     setPrefillDone(true);
     setState({ status: "idle" });
     setTurns([]);
-    try { sessionStorage.removeItem(threadKey); } catch { /* unavailable */ }
+    setAacEpoch(epoch => epoch + 1);
+    try { sessionStorage.removeItem(threadKey); sessionStorage.removeItem(draftKey); } catch { /* unavailable */ }
     setPendingQuestion(undefined);
     setPreviousChunkId(undefined);
     conversation.current = null;
@@ -495,9 +551,25 @@ export function BartaChatStarter({
       }
       if (parsed.success && response.ok) {
         if (retaining) {
+          const savedKey = savedRequest.current?.key;
           savedRequest.current = null;
           if (response.headers.get("X-Prohor-History-Saved") === "no") setHistoryNotice(siteLanguage === "bn" ? "উত্তরটি দেখানো হয়েছে। ইতিহাসে সংরক্ষণ হয়নি।" : "The answer is shown. It was not saved to history.");
-          else void loadHistory();
+          else {
+            // Optimistic row: the conversation appears in history at
+            // once, then the refetch reconciles it with the server copy.
+            if (savedKey && conversation.current) {
+              const optimistic: SavedBartaTurn = {
+                id: savedKey, conversation_id: conversation.current,
+                question: text, language: requestedLanguage,
+                result: parsed.data, created_at: new Date().toISOString(),
+              };
+              setSavedTurns(previous => [
+                optimistic,
+                ...(previous ?? []).filter(turn => turn.id !== savedKey),
+              ]);
+            }
+            void loadHistory();
+          }
         }
         const result = parsed.data;
         const replyText =
@@ -595,7 +667,7 @@ export function BartaChatStarter({
     // webConsent must be a dependency: without it a chip tap after she
     // toggles internet search off could send the stale captured consent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs, webConsent]);
+  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs, webConsent, siteLanguage]);
 
   const webToggle = (
     <button
@@ -604,10 +676,10 @@ export function BartaChatStarter({
       role="switch"
       aria-checked={webConsent}
       disabled={busy}
-      title={siteLanguage === "bn" ? "চালু করলে আপনার প্রশ্নটি নাম-যোগাযোগ বাদ দিয়ে তথ্যভাণ্ডারে মিল খুঁজতে AI সেবায়, আর উত্তর না থাকলে ওয়েব সার্চে পাঠানো হবে" : "When on, your question is sent without name/contact details to an AI service to match the dataset and, if it has no answer, to web search"}
+      title={siteLanguage === "bn" ? "চালু করলে আপনার প্রশ্নটি নাম-যোগাযোগ বাদ দিয়ে AI সেবায় পাঠানো হতে পারে — তথ্যভাণ্ডারের মিল খুঁজতে, আর উত্তর না থাকলে ওয়েব সার্চে। বন্ধ থাকলে প্রশ্ন শুধু তথ্যভাণ্ডারেই খোঁজা হয়।" : "When on, your question may be sent without name/contact details to an AI service — to match it against the dataset, and to web search if there is no answer. When off, only the dataset is searched."}
       onClick={toggleWebConsent}
     >
-      {phone ? <><span>{siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}<small>{siteLanguage === "bn" ? "প্রশ্ন AI মিল খোঁজা/ওয়েব সার্চে যাবে" : "Question goes to AI matching/web search"}</small></span><span className={styles.settingsSwitch} aria-hidden="true" /></>
+      {phone ? <><span>{siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}<small>{siteLanguage === "bn" ? "প্রশ্ন AI মিল/ওয়েব সার্চে যেতে পারে" : "Question may go to AI matching/web search"}</small></span><span className={styles.settingsSwitch} aria-hidden="true" /></>
         : webConsent
           ? siteLanguage === "bn" ? "ইন্টারনেট খোঁজা চালু" : "Internet search on"
           : siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}
@@ -648,15 +720,29 @@ export function BartaChatStarter({
     });
   }
 
-  async function deleteConversation(id: string) {
-    if (deletingConversation) return;
-    // Deleting saved history cannot be undone, so confirm first (the
-    // native confirm other PROHOR panels already use; no new dialog design).
-    if (!window.confirm(siteLanguage === "bn"
-      ? "এই সংরক্ষিত কথোপকথনটি মুছে ফেলবেন? মুছে ফেললে আর ফেরত আনা যাবে না।"
-      : "Delete this saved conversation? It cannot be brought back.")) return;
+  async function deleteConversation(id: string, label: string) {
+    if (busy || deletingConversation) return;
+    const bn = siteLanguage === "bn";
+    // Native confirm, like the e1 port: ConfirmDialog is not in this tree.
+    if (!window.confirm(bn
+      ? `এই সংরক্ষিত কথোপকথনটি মুছে ফেলবেন?\n\n“${label}”\n\nমুছে ফেললে ফিরিয়ে আনা যাবে না।`
+      : `Delete this saved conversation?\n\n“${label}”\n\nThis cannot be undone.`)) return;
+    const previous = savedTurns;
+    const wasOpen = conversation.current === id;
+    // Optimistic: the row leaves at once; a failure puts it back and
+    // says honestly that nothing was deleted.
     setDeletingConversation(id);
     setHistoryDeleteNotice("");
+    setSavedTurns(turnsNow => turnsNow?.filter(turn => turn.conversation_id !== id) ?? turnsNow);
+    if (wasOpen) {
+      conversation.current = null;
+      savedRequest.current = null;
+      setTurns([]);
+      setState({ status: "idle" });
+      setPendingQuestion(undefined);
+      setPreviousChunkId(undefined);
+      try { sessionStorage.removeItem(threadKey); } catch { /* unavailable */ }
+    }
     try {
       const response = await fetch("/api/barta/history", {
         method: "DELETE",
@@ -664,22 +750,16 @@ export function BartaChatStarter({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ conversationId: id }),
       });
-      if (!response.ok) throw new Error("Delete failed");
-      setSavedTurns((turns) => turns?.filter(turn => turn.conversation_id !== id) ?? turns);
-      if (conversation.current === id) {
-        // The open conversation is gone: clear its thread from this tab too,
-        // keeping any unsent draft she is writing.
-        conversation.current = null;
-        savedRequest.current = null;
-        setTurns([]);
-        setState({ status: "idle" });
-        setPreviousChunkId(undefined);
-        try { sessionStorage.removeItem(threadKey); } catch { /* unavailable */ }
-      }
-      setHistoryDeleteNotice(siteLanguage === "bn" ? "কথোপকথনটি মুছে ফেলা হয়েছে।" : "Conversation deleted.");
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(readErrorMessage(body));
+      setHistoryDeleteNotice(bn ? "কথোপকথনটি মুছে ফেলা হয়েছে।" : "Conversation deleted.");
     } catch {
-      // Honest failure: the row stays, nothing claims it was deleted.
-      setHistoryDeleteNotice(siteLanguage === "bn" ? "কথোপকথনটি মোছা যায়নি। আবার চেষ্টা করুন।" : "The conversation could not be deleted. Try again.");
+      setSavedTurns(previous);
+      await loadHistory();
+      // After the refetch, so its notice-clearing cannot erase this.
+      setHistoryDeleteNotice(bn
+        ? "মুছে ফেলা যায়নি। কথোপকথনটি আগের মতোই আছে।"
+        : "Could not delete. The conversation is still saved.");
     } finally {
       setDeletingConversation(null);
     }
@@ -699,9 +779,10 @@ export function BartaChatStarter({
                 <History size={16} aria-hidden="true" />
                 <span><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleDateString(siteLanguage === "bn" ? "bn-BD" : "en", { dateStyle: "medium" })}</time> · <span lang={turn.language}>{turn.question.slice(0, 80)}</span></span>
               </button>
-              <button type="button" className={workspaceStyles.removeQuestion} disabled={busy || deletingConversation !== null}
-                onClick={() => void deleteConversation(turn.conversation_id)}
-                aria-label={siteLanguage === "bn" ? `এই সংরক্ষিত কথোপকথন মুছুন: ${turn.question.slice(0, 40)}` : `Delete this saved conversation: ${turn.question.slice(0, 40)}`}>
+              <button type="button" className={workspaceStyles.historyDelete}
+                disabled={busy || deletingConversation !== null}
+                aria-label={siteLanguage === "bn" ? `সংরক্ষিত কথোপকথন মুছুন: ${turn.question.slice(0, 80)}` : `Delete saved conversation: ${turn.question.slice(0, 80)}`}
+                onClick={() => void deleteConversation(turn.conversation_id, turn.question.slice(0, 80))}>
                 <Trash2 size={16} aria-hidden="true" />{deletingConversation === turn.conversation_id
                   ? (siteLanguage === "bn" ? "মোছা হচ্ছে…" : "Deleting…")
                   : (siteLanguage === "bn" ? "মুছুন" : "Delete")}

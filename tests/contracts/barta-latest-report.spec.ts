@@ -46,21 +46,39 @@ for (const [group, question] of urgent) {
 test("symptom denial and hypothetical fever do not intercept feeding or vaccination", async () => {
   for (const question of [
     "ব্যথা নেই, জ্বর নেই, বাচ্চাকে কতবার খাওয়াবো?",
-    "শিশুকে টিকা কবে দেব? টিকার পর জ্বর হলে কী করব?",
     "প্রসবের পরে বোঁটা ফেটে ব্যথা করছে, জ্বর নেই। কীভাবে ধরাব?",
   ]) {
     expect(await ask(question), question).toMatchObject({ status: "grounded" });
   }
+  // Vaccine timing has no reviewed schedule: honest clarification naming
+  // the subject, relevant chips only — never an invented date/passage.
+  const vaccine = await ask("শিশুকে টিকা কবে দেব? টিকার পর জ্বর হলে কী করব?");
+  expect(vaccine).toMatchObject({
+    status: "clarification", citations: [], actions: ["doctorConsult"],
+    opener: expect.stringContaining("টিকার"),
+    message: expect.stringContaining("টিকার নির্দিষ্ট সময়সূচি"),
+  });
+  if (vaccine.status === "clarification") {
+    expect(vaccine.message).toContain("টিকার পর জ্বরের");
+    expect(vaccine.suggestions.length).toBeGreaterThan(0);
+    expect(vaccine.suggestions.join(" ")).not.toContain("খাবার");
+  }
   const original = "নবজাতকের টিকা কবে দিতে হবে? টিকার পর জ্বর হলে কী করব?";
   expect(await ask("কোনোটাই নেই", [original, "প্রসবের পরে"])).toMatchObject({
-    status: "grounded", followUp: expect.stringContaining("মূল প্রশ্ন"),
+    status: "clarification", opener: expect.stringContaining("মূল প্রশ্ন"),
+    message: expect.stringContaining("টিকার নির্দিষ্ট সময়সূচি"),
   });
   expect(await ask("টিকার পর শিশুর জ্বর ১০২, বয়স ১০ দিন")).toMatchObject({ reason: "urgent_care" });
 });
 
 test("contraception gaps stay explicit and corrected weeks resume the right context", async () => {
+  // No reviewed method choice while breastfeeding: explicit honest
+  // clarification naming contraception, consult path kept.
   expect(await ask("দুধ খাওয়াচ্ছি, জন্ম নিয়ন্ত্রণের জন্য কী করব?")).toMatchObject({
-    status: "grounded", opener: expect.stringContaining("জন্মনিয়ন্ত্রণ"), actions: ["doctorConsult"],
+    status: "clarification", citations: [],
+    opener: expect.stringContaining("জন্মনিয়ন্ত্রণ"),
+    message: expect.stringContaining("কোন জন্মনিয়ন্ত্রণ পদ্ধতি"),
+    actions: ["doctorConsult"],
   });
   expect(await ask("না, ২২ সপ্তাহ", ["আমার ৩২ সপ্তাহ"])).toMatchObject({
     message: expect.stringContaining("২২ সপ্তাহ"),

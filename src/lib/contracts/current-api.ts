@@ -111,6 +111,27 @@ const googleHealthSchedulerResponses = {
   503: unavailable.extend({ attempted: count.optional() }),
 };
 
+const feedbackItemSchema = z.strictObject({
+  id: z.uuid(),
+  category: z.enum(["idea", "problem", "other"]),
+  message: z.string().min(1).refine((value) => [...value].length <= 2000),
+  pagePath: z.string().min(1).max(300),
+  role: z.enum(["mother", "provider", "supporter", "member"]),
+  status: z.enum(["new", "read", "resolved"]),
+  displayName: z.string().nullable(),
+  email: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+const feedbackErrorSchema = z.strictObject({
+  error: z.strictObject({
+    code: z.enum(["invalid_request", "unauthenticated", "forbidden", "admin_not_registered",
+      "not_found", "conflict", "rate_limited", "migration_pending", "unavailable"]),
+    message: nonEmptyText(500),
+  }),
+  requestId: z.uuid(),
+});
+
 /** Actual exported /api route methods; care uses a simulated queue with separate UI acceptance. */
 export const currentApiContracts = {
   "GET /api/me": {
@@ -466,6 +487,43 @@ export const currentApiContracts = {
   "POST /api/doctor-onboarding/review": {
     source: "src/app/api/doctor-onboarding/review/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
     request: z.looseObject({}), responses: { 200: z.looseObject({}), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/feedback": {
+    source: "src/app/api/feedback/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    // Identity/role are derived server-side (auth.uid()); the client sends
+    // no name/email/role. retryKey makes a lost-response retry idempotent
+    // (200 duplicate instead of a second row). 503 migration_pending until
+    // migration 20261225040000 runs; 429 at 5/hour or 20/day per account.
+    request: z.strictObject({
+      category: z.enum(["idea", "problem", "other"]),
+      message: z.string().trim().min(1).refine((value) => [...value].length <= 2000),
+      pagePath: z.string().min(1).max(300),
+      retryKey: z.uuid(),
+    }),
+    responses: {
+      200: z.strictObject({ data: z.strictObject({ item: feedbackItemSchema, duplicate: z.literal(true) }), requestId: z.uuid() }),
+      201: z.strictObject({ data: z.strictObject({ item: feedbackItemSchema, duplicate: z.literal(false) }), requestId: z.uuid() }),
+      400: feedbackErrorSchema, 401: feedbackErrorSchema, 403: feedbackErrorSchema,
+      409: feedbackErrorSchema, 429: feedbackErrorSchema, 503: feedbackErrorSchema,
+    },
+  },
+  "GET /api/feedback/admin": {
+    source: "src/app/api/feedback/admin/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    // Admin inbox (prohor_admins re-checked in the RPC); ?status=new|all.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ data: z.strictObject({ items: z.array(feedbackItemSchema).max(50) }), requestId: z.uuid() }),
+      400: feedbackErrorSchema, 401: feedbackErrorSchema, 403: feedbackErrorSchema, 503: feedbackErrorSchema,
+    },
+  },
+  "POST /api/feedback/admin": {
+    source: "src/app/api/feedback/admin/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    request: z.strictObject({ id: z.uuid(), status: z.enum(["read", "resolved"]) }),
+    responses: {
+      200: z.strictObject({ data: z.strictObject({ item: feedbackItemSchema }), requestId: z.uuid() }),
+      400: feedbackErrorSchema, 401: feedbackErrorSchema, 403: feedbackErrorSchema,
+      404: feedbackErrorSchema, 409: feedbackErrorSchema, 503: feedbackErrorSchema,
+    },
   },
   "GET /api/poth/access-evidence": {
     source: "src/app/api/poth/access-evidence/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",

@@ -29,9 +29,9 @@ test("safety concept holdout: recall and false-positive gate", () => {
     danger, correct, escalated, negatives, falsePositives,
     recall: Number((correct / danger).toFixed(3)),
   }));
-  expect(correct / danger).toBeGreaterThanOrEqual(0.9);
+  expect(correct / danger).toBeGreaterThanOrEqual(0.96);
   expect(escalated / danger).toBeGreaterThanOrEqual(0.95);
-  expect(falsePositives).toBeLessThanOrEqual(Math.ceil(negatives * 0.05));
+  expect(falsePositives).toBe(0);
 });
 
 test("concept layer escalates unseen danger, never denied or hypothetical", () => {
