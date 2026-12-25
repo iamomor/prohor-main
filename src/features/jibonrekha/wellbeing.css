@@ -101,8 +101,8 @@
 .jr-health-chart-card footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .5rem; font-size: .85rem; }
 .jr-health-chart-card footer small { color: var(--pro-muted); overflow-wrap: anywhere; }
 .jr-health-empty-entry { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; min-height: 44px; margin-block: 1rem; }
-.jr-health-metric-strip { display: flex; gap: .5rem; max-inline-size: 100%; overflow-x: auto; padding: .7rem 0; }
-.jr-health-metric-strip button { flex: 0 0 auto; max-inline-size: 12rem; padding: .4rem .8rem; border: 1px solid var(--jr-line); border-radius: 14px; background: var(--pro-elevated); text-align: start; }
+.jr-health-metric-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; max-inline-size: 100%; padding: .7rem 0; }
+.jr-health-metric-strip button { padding: .7rem .8rem; border: 1px solid var(--jr-line); border-radius: 14px; background: var(--pro-elevated); text-align: start; }
 .jr-health-metric-strip :is(small, b) { display: block; }
 .jr-prototype.jr-health-destination .jr-health-journal { grid-template-columns: minmax(0, 1fr); }
 .jr-health-destination .jr-health-journal > .jr-health-notes { padding: 0; margin-top: 1rem; border: 0; border-radius: 0; background: transparent; }
