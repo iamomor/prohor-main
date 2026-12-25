@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { googleBackfillWindow, healthRangeDays, pregnancyHealthRange, priorHealthRange, resolveHealthDays, shiftHealthDate, summarizeHealth } from "../../src/features/jibonrekha/health-history.ts";
 import { syntheticHealthHistory } from "../../src/features/jibonrekha/health-demo.ts";
 import { readMaternalObservations } from "../../src/features/jibonrekha/read-maternal-observations.ts";
-import { healthChartPeriods, maternalRecordMetric } from "../../src/features/jibonrekha/health-history.ts";
+import { healthChartPeriods, maternalRecordMetric, rollingHealthRange } from "../../src/features/jibonrekha/health-history.ts";
 import { filterHistory } from "../../src/features/jibonrekha/history-source.ts";
 
 test("manual trend keeps incompatible glucose units and same-day readings separate", () => {
@@ -166,4 +166,13 @@ test("synthetic history includes all weeks in the test fixture and no future day
     assert.ok(full.some(point => point.metric === "steps" && point.value === 0));
     assert.ok(full.some(point => point.metric === "sleep" && point.start && point.start.slice(0, 10) < point.date));
     assert.deepEqual(full, syntheticHealthHistory(from, last, { from, to: last }));
+});
+
+test("rolling health periods always end today so a fresh phone sync shows", () => {
+    const saved = { from: "2026-12-19", to: "2026-12-25" };
+    assert.deepEqual(rollingHealthRange("7", "2026-12-26", saved), { from: "2026-12-20", to: "2026-12-26" });
+    assert.deepEqual(rollingHealthRange("today", "2026-12-26", saved), { from: "2026-12-26", to: "2026-12-26" });
+    assert.deepEqual(rollingHealthRange("30", "2026-12-26", saved), { from: "2026-11-27", to: "2026-12-26" });
+    assert.deepEqual(rollingHealthRange("custom", "2026-12-26", saved), saved);
+    assert.deepEqual(rollingHealthRange("pregnancy", "2026-12-26", saved), saved);
 });
