@@ -1671,9 +1671,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               : L("Before pregnancy", "গর্ভধারণের আগে")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "long", timeZone: "Asia/Dhaka" }).format(new Date(`${deviceDay}T12:00:00+06:00`))}</p>
             <div className="jr-health-sources" role="group" aria-label={L("Measurement sources", "তথ্য কোথা থেকে আসছে")}>
               {([
-                [HealthWatch, L("Watch", "ঘড়ি"), smartwatchEnabled ? watchStatus || L("Not connected", "যুক্ত নয়") : L("Unavailable", "চালু নেই"), () => revealHealthCard("smartwatch"), watchLinked],
-                [HealthPulse, "Google Health", googleConfigured ? googleConnectionLabel || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => revealHealthCard("google-health"), googleLinked],
                 [HealthPhone, L("Phone sync", "ফোন সিঙ্ক"), phoneSyncEnabled ? phoneStatus || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => phoneSyncEnabled ? revealHealthCard("phone-sync") : changeArea("wellbeing", true), phoneLinked],
+                [HealthPulse, "Google Health", googleConfigured ? googleConnectionLabel || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => revealHealthCard("google-health"), googleLinked],
+                [HealthWatch, L("Watch", "ঘড়ি"), smartwatchEnabled ? watchStatus || L("Not connected", "যুক্ত নয়") : L("Unavailable", "চালু নেই"), () => revealHealthCard("smartwatch"), watchLinked],
                 [HealthEdit, L("Manual entry", "নিজে লেখা"), L("On", "চালু"), () => {
                   changeArea("wellbeing", true);
                   requestAnimationFrame(() => document.getElementById("jr-manual-source")?.focus());
@@ -2046,16 +2046,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
                     onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
-                {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
+                {phoneSyncEnabled && <PhoneSync hidden={area !== "wellbeing" || (!showConnections && !maternalOverview)} overview={maternalOverview} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
                   onRefresh={() => { window.dispatchEvent(new Event("prohor:phone-sync-change")); void load(); }} />}
                 {area === "wellbeing" && showConnections && !phoneSyncEnabled && <section className="jr-health-manual-source">
                   <h2><Smartphone size={24} aria-hidden="true" />{L("Phone sync · Android", "ফোন সিঙ্ক · Android")} <small>{L("Not available", "চালু নেই")}</small></h2>
                   <p>{L("Phone sync is not enabled here. You can still enter your measurements manually.", "এই সংস্করণে ফোন সিঙ্ক চালু নেই। মাপ নিজে লিখে রাখতে পারেন।")}</p>
                 </section>}
-                {smartwatchEnabled && area === "wellbeing" && (maternalOverview || showConnections) && <SmartwatchCard key={accountId}
+                {smartwatchEnabled && area === "wellbeing" && (showConnections || (maternalOverview && !phoneLinked)) && <SmartwatchCard key={accountId}
                     overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={reportWatch}
                   onManage={() => revealHealthCard("smartwatch")} />}
-                {!smartwatchEnabled && area === "wellbeing" && maternalOverview && <section className="jr-watch-off" aria-label={L("Your watch", "আপনার ঘড়ি")}>
+                {!smartwatchEnabled && area === "wellbeing" && maternalOverview && !phoneLinked && <section className="jr-watch-off" aria-label={L("Your watch", "আপনার ঘড়ি")}>
                   <Watch size={20} aria-hidden="true" /><p>{L("Bluetooth smartwatch is not enabled in this version.", "এই সংস্করণে ব্লুটুথ স্মার্টওয়াচ চালু নেই।")}</p>
                   <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => revealHealthCard("smartwatch")}>{L("Details", "বিস্তারিত")}</button>
                 </section>}

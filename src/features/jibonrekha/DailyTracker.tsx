@@ -237,7 +237,10 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     // Today follows the four prototype tiles. Health retains the full daily metrics.
     const hasBpTile = stage.stage === "pregnancy" && Boolean(onAddReading);
     const pickCompact = (list: DailyRow[]) => {
-        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), ...(!compact ? [list.find(row => row.key === "active_minutes"), list.find(row => row.key === "pulse")] : []), ...(compact || !hasBpTile ? [list.find(row => row.key === "weight")] : [])]
+        // Phone-imported heart/SpO2/distance belong on Today when they arrived today.
+        const phoneToday = (["heart_average", "oxygen_saturation", "distance"] as const)
+            .map(key => list.find(row => row.key === key && row.observations.some(observation => observation.source === "phone")));
+        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), ...phoneToday, ...(!compact ? [list.find(row => row.key === "active_minutes"), list.find(row => row.key === "pulse")] : []), ...(compact || !hasBpTile ? [list.find(row => row.key === "weight")] : [])]
             .filter((row): row is DailyRow => Boolean(row));
     };
     const compactRows = editorOnly ? allRows.filter(row => row.key === initialEditor) : pickCompact(rows);
@@ -414,11 +417,11 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     useEffect(() => { onTodayProgress?.({ written: writtenToday, total: tileTotal }); }, [onTodayProgress, writtenToday, tileTotal]);
 
     if (historyOnly) {
-        const keys = ["sleep", "steps", "active_minutes", "pulse"] as const;
+        const keys = ["sleep", "steps", "active_minutes", "pulse", "heart_average", "oxygen_saturation", "distance"] as const;
         const dayRows = keys.map(key => ({
             key, label: t(...label[key]), icon: measurementStyle[key]?.icon ?? Activity,
             values: allRows.find(row => row.key === key)?.observations ?? [],
-        }));
+        })).filter(row => row.values.length > 0 || ["sleep", "steps", "active_minutes", "pulse"].includes(row.key));
         const pressures = bloodPressure.filter(item => localDateIn(Date.parse(item.at)) === date);
         const absent = t("Not recorded", "লেখা নেই");
         const timestamp = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: DEFAULT_TIME_ZONE });
@@ -439,7 +442,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 content: row.values.length ? row.values.map((point, index) => <div className="jr-health-record-value" key={index}>
                     <strong>{amount(row.key, point.value, point.unit)}</strong>
                     <span>{point.source === "phone" ? (point.origin === "test.prohor_sync" || point.origin === "test.wifi_acceptance"
-                        ? t("Synthetic demo · Health Connect", "নমুনা তথ্য · Health Connect") : "Health Connect") : sourceLabel(point)}
+                        ? t("Synthetic demo · Health Connect", "নমুনা তথ্য · Health Connect") : t("Phone (Health Connect)", "ফোন (Health Connect)")) : sourceLabel(point)}
                         {point.source === "phone" && point.measuredAt && <> ? <time dateTime={point.measuredAt}>{timestamp.format(new Date(point.measuredAt))}</time></>}</span>
                     {savedDetails(point)}
                 </div>) : manual === null ? t("Loading…", "তথ্য আসছে…") : loadFailed ? t("Could not load entries", "লেখা আনা যায়নি") : absent,

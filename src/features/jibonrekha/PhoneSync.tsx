@@ -14,7 +14,7 @@ const measurements: Record<string, [string, string]> = {
 
 type PhoneConnection = { state: "linked" | "unlinked" | "expired"; pending: boolean; lastSavedAt?: string; savedTypes?: string[] };
 
-export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConnectionLabel }: { onRefresh?: () => void; focusRequest?: number; hidden?: boolean; onConnectionLabel?: (label: string, connected?: boolean) => void }) {
+export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, overview = false, onConnectionLabel }: { onRefresh?: () => void; focusRequest?: number; hidden?: boolean; overview?: boolean; onConnectionLabel?: (label: string, connected?: boolean) => void }) {
     const t = useL();
     const title = useId();
     const heading = useRef<HTMLHeadingElement>(null);
@@ -130,7 +130,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
 
     if (hidden) return null;
     return <section id="phone-sync" aria-labelledby={title} className="jr-health-provider grid min-w-0 gap-2 scroll-mt-20">
-        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold"><Smartphone size={24} aria-hidden="true" />{t("Phone sync", "ফোন সিঙ্ক")}</h2>
+        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold"><Smartphone size={24} aria-hidden="true" />{t("Phone sync · Android", "ফোন সিঙ্ক · Android")}</h2>
         <div className="grid gap-3 text-sm">
             {configured === null && !checkFailed && <p role="status">{t("Checking phone sync…", "ফোন সিঙ্ক যাচাই হচ্ছে…")}</p>}
             {checkFailed && <p role="status">{t("Phone sync status is unavailable.", "ফোন সিঙ্কের অবস্থা জানা যায়নি।")}{" "}
@@ -140,9 +140,13 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {connection && <p role="status" className={ui.tag}>{connection.state === "linked" ? t("Phone linked", "ফোন যুক্ত আছে")
                     : connection.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : t("Phone unlinked", "ফোন যুক্ত নেই")}</p>}
-                {lastSaved && <p>{t("Last imported", "শেষ আমদানি")} <time dateTime={connection?.lastSavedAt}>{lastSaved}</time></p>}
+                {lastSaved && <p>{t("Last sync", "শেষ সিঙ্ক")} <time dateTime={connection?.lastSavedAt}>{lastSaved}</time></p>}
                 </div>
-                <details open className="jr-history-detail-disclosure">
+                {overview && connection?.state === "linked" && savedTypes.length > 0 &&
+                    <p>{t("Arrived from your phone", "ফোন থেকে এসেছে")} · {savedTypes.join(t(", ", ", "))}</p>}
+                {overview && connection?.state !== "linked" &&
+                    <p>{t("Your watch stays connected to your phone. Get a code here, enter it in the PROHOR Sync app, choose measurements, then tap Sync now — they arrive here.", "ঘড়ি ফোনের সঙ্গেই যুক্ত থাকবে। এখান থেকে কোড নিয়ে প্রহর সিঙ্ক অ্যাপে বসান, মাপ বাছুন, Sync now চাপুন — মাপ এখানে এসে যাবে।")}</p>}
+                <details open={!overview} className="jr-history-detail-disclosure">
                 <summary>{connection?.state === "linked" ? t("Manage phone", "ফোন সংযোগ পরিচালনা") : t("Set up phone sync", "ফোন সিঙ্ক চালু করুন")}</summary>
                 <div className="grid gap-3">
                 {savedTypes.length > 0 && <p>{t("Saved measurements", "সংরক্ষিত মাপ")} · {savedTypes.join(t(", ", ", "))}</p>}

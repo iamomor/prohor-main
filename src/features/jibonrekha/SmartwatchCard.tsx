@@ -273,7 +273,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
         <div className="flex min-w-0 items-start gap-4">
           <span className="jr-google-logo" aria-hidden="true"><Watch size="1.35em" /></span>
           <div className="grid min-w-0 gap-1">
-            <h2 id={title} ref={cardHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">{L("Connect smartwatch", "স্মার্টওয়াচ সংযোগ করুন")}</h2>
+            <h2 id={title} ref={cardHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">{L("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")} <small>{L("Experimental", "পরীক্ষামূলক")}</small></h2>
             <span className="jr-google-state" data-tone={status.tone} data-watch-status><i aria-hidden="true" />{status.text}</span>
           </div>
         </div>
@@ -286,8 +286,8 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
           <p className="text-sm text-pro-muted">{allowSaving ? L("To save a live pulse, open Manage connection and choose Save this pulse.", "চলতি নাড়ির মাপ রাখতে সংযোগ পরিচালনা খুলে মাপটি সংরক্ষণ করুন।") : L("Shown live on this page only. Not saved to your records.", "শুধু এই পৃষ্ঠায় চলতি অবস্থায় দেখা যায়। আপনার রেকর্ডে সংরক্ষণ হয় না।")}</p>
         </div>
         : <p className="text-sm text-pro-muted">{state.phase === "blocked" ? say(blocked[state.reason]) : state.phase === "disconnected" ? say(ends[state.reason]) : L(
-          "Bluetooth connects a compatible watch near you. What it can share depends on the watch.",
-          "ব্লুটুথ দিয়ে কাছের একটি উপযুক্ত ঘড়ি যুক্ত করা যায়। কোন তথ্য পাওয়া যাবে, তা ঘড়ির ওপর নির্ভর করে।")}</p>}
+          "Optional direct Bluetooth: only live pulse and battery. Steps and sleep do not come this way — for all measurements, keep the watch connected to your phone and use Phone sync.",
+          "ঐচ্ছিক সরাসরি ব্লুটুথ: শুধু চলতি নাড়ি ও ব্যাটারি। পদক্ষেপ বা ঘুম আসে না — সব মাপের জন্য ঘড়ি ফোনের সঙ্গে যুক্ত রেখে ফোন সিঙ্ক ব্যবহার করুন।")}</p>}
 
       <div className="flex flex-wrap gap-2">
         {linked

@@ -275,7 +275,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     };
     const measure = (value: number, item: HealthMetric, second?: number) => reading(value, item, second).filter(Boolean).join(" ");
     const statistic = (value: number, second?: number) => (metric === "glucose_mmol" ? displayNumber(value, metric) : number(metric === "sleep" ? value / 60 : metric === "distance" ? value / 1000 : value)) + (second === undefined ? "" : ` / ${number(second)}`) + ` ${metric === "sleep" ? t("h", "ঘণ্টা") : displayUnit(metric)}`;
-    const provider = (point: HealthPoint) => point.provenance === "reviewed-report" ? t("Reviewed report", "যাচাই করা রিপোর্ট") : ({ google: "Google Health", phone: "Health Connect", manual: t("Manual entry", "নিজের লেখা"),
+    const provider = (point: HealthPoint) => point.provenance === "reviewed-report" ? t("Reviewed report", "যাচাই করা রিপোর্ট") : ({ google: "Google Health", phone: t("Phone (Health Connect)", "ফোন (Health Connect)"), manual: t("Manual entry", "নিজের লেখা"),
         clinical: t("Clinical record", "চিকিৎসকের নথি"), bluetooth: t("Direct Bluetooth", "সরাসরি ব্লুটুথ") })[point.source];
     const source = (point: HealthPoint) => point.synthetic || data?.synthetic
         ? t("Synthetic demo", "নমুনা তথ্য") + " · " + provider(point)
@@ -388,7 +388,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             if (select("custom", { from: yesterday, to: yesterday })) closeCalendar();
         }}>{t("Yesterday", "গতকাল")}</button>}
         <fieldset className="jr-health-filter-options"><legend>{t("Source", "উৎস")}</legend>
-            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", "Health Connect"], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")], ["bluetooth", "Bluetooth"]] as const).map(([value, label]) =>
+            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", t("Phone (Health Connect)", "ফোন (Health Connect)")], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")], ["bluetooth", "Bluetooth"]] as const).map(([value, label]) =>
                 <button key={value} type="button" aria-pressed={sourceFilter === value} onClick={() => setSourceFilter(value)}>{label}</button>)}
         </fieldset>
 
@@ -427,7 +427,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         </div>
         <div className="jr-health-period">
             <button type="button" aria-label={t("Previous period", "আগের সময়")} onClick={() => movePeriod(-1)} disabled={period === "pregnancy" || weekNumber === 1 || trimesterNumber === 1}><ChevronLeft size={18} aria-hidden="true" /></button>
-            <span>{compactDate(range.from)}{range.from !== range.to && <> – {compactDate(range.to)}</>} · {sourceFilter === "all" ? t("All sources", "সব উৎস") : sourceFilter === "google" ? "Google Health" : sourceFilter === "phone" ? "Health Connect" : sourceFilter === "bluetooth" ? "Bluetooth" : sourceFilter === "clinical" ? t("Clinical", "চিকিৎসকের মাপ") : t("Manual entries", "নিজের লেখা")}{sourceFilter !== "all" && <> · {t("by chosen source", "উৎস বাছাই অনুযায়ী")}</>}</span>
+            <span>{compactDate(range.from)}{range.from !== range.to && <> – {compactDate(range.to)}</>} · {sourceFilter === "all" ? t("All sources", "সব উৎস") : sourceFilter === "google" ? "Google Health" : sourceFilter === "phone" ? t("Phone (Health Connect)", "ফোন (Health Connect)") : sourceFilter === "bluetooth" ? "Bluetooth" : sourceFilter === "clinical" ? t("Clinical", "চিকিৎসকের মাপ") : t("Manual entries", "নিজের লেখা")}{sourceFilter !== "all" && <> · {t("by chosen source", "উৎস বাছাই অনুযায়ী")}</>}</span>
             <button type="button" aria-label={t("Next period", "পরের সময়")} onClick={() => movePeriod(1)} disabled={period === "pregnancy" || (weekNumber ? weekNumber === 41 : trimesterNumber ? trimesterNumber === 3 : range.to >= day)}><ChevronRight size={18} aria-hidden="true" /></button>
         </div>
         {response?.key !== key ? <p role="status">{t("Loading history…", "ইতিহাস দেখা হচ্ছে…")}</p> : !data
@@ -517,7 +517,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                                             {source(point)}
                                             {point.oxygenMethod === "sleep-average" && <> · {t("Sleep average", "ঘুমের গড়")}</>}
                                             {point.oxygenMethod === "spot" && <> · {t("Individual reading", "একবারের মাপ")}</>}
-                                            {index >= entry.primary.length && <> · {t("Other saved source", "অন্য সংরক্ষিত উৎস")}</>}
+                                            {index >= entry.primary.length && point.source !== "phone" && <> · {t("Other saved source", "অন্য সংরক্ষিত উৎস")}</>}
                                             {point.writer && !point.synthetic && <details><summary>{t("Source app", "উৎস অ্যাপ")}</summary><span className="break-all">{point.writer}</span></details>}
                                             {point.measuredAt && <div className="text-pro-muted">{t("Measured", "মাপ নেওয়া হয়েছে")} <time dateTime={point.measuredAt}>{instant(point.measuredAt)}</time></div>}
                                             {point.updatedAt && <div className="text-pro-muted">{t("Saved", "সংরক্ষিত")} <time dateTime={point.updatedAt}>{instant(point.updatedAt)}</time></div>}
@@ -545,7 +545,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                         <ul className="mt-2 grid gap-2">
                             {sessions.filter(row => row.metric === metric && row.date >= range.from && row.date <= range.to)
                                 .map((row, index) => <li key={index} className="jr-history-session">
-                                    {row.source === "phone" ? "Health Connect" : "Google Health"}{row.writer && <> · {row.writer}</>}
+                                    {row.source === "phone" ? t("Phone (Health Connect)", "ফোন (Health Connect)") : "Google Health"}{row.writer && <> · {row.writer}</>}
                                     <div>{instant(row.start)} – {instant(row.end)}</div>
                                     {row.exerciseType !== undefined && <div>{t("Health Connect exercise type", "হেলথ কানেক্ট ব্যায়ামের ধরন")} {number(row.exerciseType)}</div>}
                                     {row.stageMinutes && <ul>{Object.entries(row.stageMinutes).map(([stage, minutes]) => sleepStageLabels[stage] &&

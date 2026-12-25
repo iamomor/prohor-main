@@ -76,6 +76,12 @@ export function buildDailyView(input: {
         .map(entry => ({ source: "manual", value: entry.value, unit, revision: entry.revision, updatedAt: entry.updated_at }));
     const google = (value: number | undefined, unit: string, extra: Partial<Extract<Observation, { source: "google" }>> = {}): Observation[] =>
         value === undefined ? [] : [{ source: "google", value, unit, stale, ...extra }];
+    const connected = (googleRows: Observation[], phoneRows: Observation[]): Observation[] =>
+        [...preferredConnected(googleRows, phoneRows, {
+            googleAt: input.lastSyncAt,
+            phoneAt: phoneRows.reduce<string | null>((latest, row) =>
+                row.source === "phone" && (!latest || row.savedAt > latest) ? row.savedAt : latest, null),
+        })];
     const fromPhone = (metric: PhoneMetric, unit: string): Observation[] =>
         (input.phoneMetrics ?? []).filter(row => row.local_date === date && row.metric === metric)
             .map(row => ({ source: "phone", value: row.value, unit, origin: row.origin_package,
@@ -87,9 +93,9 @@ export function buildDailyView(input: {
 
     return [
         { key: "sleep", manualMetric: "sleep_minutes", canImport: granted(".sleep.readonly"),
-            observations: [...manual("sleep_minutes", "min"), ...preferredConnected(google(imported?.sleep?.minutes, "min", imported?.sleep && { measuredAt: imported.sleep.end }), fromPhone("sleep", "min"))] },
+            observations: [...manual("sleep_minutes", "min"), ...connected(google(imported?.sleep?.minutes, "min", imported?.sleep && { measuredAt: imported.sleep.end }), fromPhone("sleep", "min"))] },
         { key: "steps", manualMetric: "steps", canImport: granted(".activity_and_fitness.readonly"),
-            observations: [...manual("steps", "steps"), ...preferredConnected(google(imported?.steps, "steps"), stepObservations)] },
+            observations: [...manual("steps", "steps"), ...connected(google(imported?.steps, "steps"), stepObservations)] },
         { key: "active_minutes", manualMetric: "active_minutes", canImport: granted(".activity_and_fitness.readonly"),
             observations: [...manual("active_minutes", "min"), ...google(imported?.activeMinutes, "min")] },
         { key: "weight", manualWeight: true, canImport: granted(".health_metrics_and_measurements.readonly"),
@@ -97,13 +103,13 @@ export function buildDailyView(input: {
         // A spot pulse the mother measured. Kept apart from the wearable rows below.
         { key: "pulse", manualMetric: "pulse_bpm", canImport: false, observations: manual("pulse_bpm", "BPM") },
         { key: "resting_heart", canImport: granted(".health_metrics_and_measurements.readonly"),
-            observations: [...preferredConnected(google(imported?.restingBpm, "BPM"), fromPhone("resting_heart", "BPM"))] },
+            observations: [...connected(google(imported?.restingBpm, "BPM"), fromPhone("resting_heart", "BPM"))] },
         { key: "heart_average", canImport: granted(".health_metrics_and_measurements.readonly"),
-            observations: [...preferredConnected(google(imported?.heartAverage?.average, "BPM", imported?.heartAverage?.min !== undefined && imported.heartAverage.max !== undefined
+            observations: [...connected(google(imported?.heartAverage?.average, "BPM", imported?.heartAverage?.min !== undefined && imported.heartAverage.max !== undefined
                 ? { label: `${imported.heartAverage.min}–${imported.heartAverage.max}` } : {}), fromPhone("heart_average", "BPM"))] },
-        { key: "oxygen_saturation", canImport: false, observations: [...preferredConnected(google(imported?.oxygen, "%"), fromPhone("oxygen_saturation", "%"))] },
-        { key: "distance", canImport: false, observations: [...preferredConnected(google(imported?.distance, "m"), fromPhone("distance", "m"))] },
-        { key: "exercise", canImport: false, observations: [...preferredConnected(google(imported?.exercise, "min"), fromPhone("exercise", "min"))] },
+        { key: "oxygen_saturation", canImport: false, observations: [...connected(google(imported?.oxygen, "%"), fromPhone("oxygen_saturation", "%"))] },
+        { key: "distance", canImport: false, observations: [...connected(google(imported?.distance, "m"), fromPhone("distance", "m"))] },
+        { key: "exercise", canImport: false, observations: [...connected(google(imported?.exercise, "min"), fromPhone("exercise", "min"))] },
     ];
 }
 
