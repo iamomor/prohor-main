@@ -242,7 +242,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
     const pulse = state.phase === "connected" && state.pulse.kind === "sample" ? state.pulse : null;
     if (state.phase === "ready") return <section className="jr-watch-off" aria-label={L("Your watch", "আপনার ঘড়ি")}>
       <Watch size={20} aria-hidden="true" /><p>{L("Connect a smartwatch to see live pulse and battery.", "স্মার্টওয়াচ যুক্ত করলে চলতি নাড়ি আর ব্যাটারি দেখা যাবে।")}</p>
-      <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={onManage}>{L("Connect watch", "ঘড়ি যুক্ত করুন")}</button>
+      <button type="button" className={`${ui.primary} ${ui.small}`} onClick={onManage}>{L("Connect watch", "ঘড়ি যুক্ত করুন")}</button>
     </section>;
     return <section className="jr-watch-live" aria-label={L("Your watch", "আপনার ঘড়ি")}>
       <header><span><Watch size={17} aria-hidden="true" /><b>{L("Your watch", "আপনার ঘড়ি")}</b> · {statusText}

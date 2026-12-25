@@ -150,11 +150,12 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, overvie
                 <summary>{connection?.state === "linked" ? t("Manage smartwatch", "ঘড়ির সংযোগ পরিচালনা") : t("Set up smartwatch connect", "স্মার্টওয়াচ সংযোগ চালু করুন")}</summary>
                 <div className="grid gap-3">
                 {savedTypes.length > 0 && <p>{t("Saved measurements", "সংরক্ষিত মাপ")} · {savedTypes.join(t(", ", ", "))}</p>}
-                {connection?.state !== "linked" && <ol className="grid list-decimal gap-1 ps-5">
+                <ol className="grid list-decimal gap-1 ps-5">
                     <li>{t("Connect your smartwatch to your phone by Bluetooth, the way you normally use it.", "স্মার্টওয়াচটি ব্লুটুথে ফোনের সঙ্গে যুক্ত করুন, যেভাবে সাধারণত ব্যবহার করেন।")}</li>
                     <li>{t("Get the one-time code below and paste it in the PROHOR Sync app on Android.", "নিচের একবারের কোড নিয়ে অ্যান্ড্রয়েডের প্রহর সিঙ্ক অ্যাপে বসান।")}</li>
                     <li>{t("Choose measurements, allow access in Health Connect, then tap Sync now.", "মাপ বেছে নিন, হেলথ কানেক্টে অনুমতি দিন, তারপর এখন সিঙ্ক করুন চাপুন।")}</li>
-                </ol>}
+                    <li>{t("Measurements then arrive here directly.", "তারপর মাপ সরাসরি এখানে এসে যাবে।")}</li>
+                </ol>
                 <button type="button" className={`${ui.primary} w-fit`} disabled={busy} onClick={() => void perform("prepare")}>
                     {busy ? t("Working…", "কাজ চলছে…") : connection?.state === "linked" ? t("Get a new smartwatch link code", "ঘড়ি যুক্ত করার নতুন কোড নিন") : t("Get a one-time link code", "একবারের সংযোগ কোড নিন")}
                 </button>
