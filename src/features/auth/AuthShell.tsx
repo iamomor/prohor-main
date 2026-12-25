@@ -451,7 +451,7 @@ export function AuthShell({
                   // mt-1/w-fit only place it under the name in the card grid.
                   <span title={stageBadge} className="mt-1 block max-w-full break-words rounded-field border border-pro-border bg-pro-surface px-2 py-1 text-xs font-semibold leading-snug text-pro-primary">{stageBadge}</span>
                 )}
-                <span className="side-user-card-sub">
+                <span className="side-user-card-sub side-user-card-role">
                   {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}
                   {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
                   {multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}
