@@ -4,6 +4,7 @@ import { safeAuthReturnPath } from "../routes";
 import { authDestination, readIdentity } from "./access";
 import { boundedJson, emailLinkSchema, sameOriginPost, signInSchema, signUpSchema, siteOrigin } from "./validation";
 import { authCookieOptions } from "./cookies";
+import { saveSignupJourney } from "./signup-journey-server";
 import { currentUserSchema } from "../contracts/platform";
 import { contractVersion } from "../contracts/common";
 import type { ApiResponse } from "../contracts/api";
@@ -83,6 +84,11 @@ export async function handleAuthPost(request: Request, action: AuthAction, depen
         p_purposes: profile.purposes, p_organization: profile.organization, p_registration: profile.registrationNumber,
         p_details: profile.details });
       if (saved.error) return jsonNoStore({ code: "profile-pending", accountId: data.user?.id }, 503);
+      // Optional sign-up date → pregnancy/baby record. Session exists here
+      // (no-session returned registration-pending above, where the form hint
+      // tells her to add the date after signing in). Silent on any failure:
+      // the account and profile are already saved.
+      await saveSignupJourney(client, data.user?.id, profile.purposes, profile.details.careStage, profile.journey);
     } else {
       const { error } = await client.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
       if (["email_not_confirmed", "email_unconfirmed"].includes(error?.code ?? ""))

@@ -106,7 +106,7 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      {/* 5-Step Deep-Dive Journey */}
+      {/* How PROHOR works, step by step (product steps, not the five motherhood stages) */}
       <section className="border-b border-pro-border bg-pro-bg py-16 md:py-24">
         <div className="pro-shell max-w-4xl space-y-12">
           {PHASES.map((item) => {

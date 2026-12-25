@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { signupJourneyIsValid } from "./signup-journey";
 
 export const workspaceRoleSchema = z.enum(["mother", "provider", "supporter"]);
 export const activeRoleSchema = z.enum(["mother", "provider", "supporter", "member"]);
@@ -34,7 +35,17 @@ export const onboardingSchema = z.strictObject({
   organization: z.string().trim().max(160).default(""),
   registrationNumber: z.string().trim().max(100).default(""),
   details: roleDetailsSchema.default(emptyRoleDetails),
+  // Optional motherhood date (EDD / LMP / baby birth date). Outside details
+  // on purpose: the profile RPCs reject unknown detail keys. Absent for
+  // every other role and whenever the mother skips it.
+  journey: z.strictObject({
+    kind: z.enum(["", "edd", "lmp", "baby_birth"]).default(""),
+    date: z.union([z.literal(""), z.iso.date()]).default(""),
+  }).optional(),
 }).superRefine((v, ctx) => {
+  if (v.journey && (v.journey.kind || v.journey.date) &&
+      (!v.purposes.includes("mother") || !signupJourneyIsValid(v.journey, v.details.careStage)))
+    ctx.addIssue({ code: "custom", path: ["journey"], message: "Check the date, or leave it blank and add it later." });
   if ((v.purposes.includes("doctor") || v.purposes.includes("chw")) && !v.organization)
     ctx.addIssue({ code: "custom", path: ["organization"], message: "Enter your organization or practice." });
   if (v.purposes.includes("doctor") && !v.registrationNumber)
