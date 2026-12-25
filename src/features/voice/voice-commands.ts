@@ -473,6 +473,8 @@ export function moduleRequest(said: string): VoiceAction | null {
       while (words.length && ROUTING.has(words[0].toLowerCase())) words.shift();
       const rest = words.join(" ").replace(/[?？]$/u, "").trim();
       if (!rest || core(rest.toLowerCase()) === "") return null; // only an open command around the name
+      // "সুস্থতা ও ডায়েরি খোলো": the rest is the label's own tail plus an open verb, not a request.
+      if (rest.split(/\s+/u).every((word) => /^(?:ও|খোলো|খুলুন|খোল|যাও|দেখাও|ডায়েরি|পেজে|পেজ|সহায়ক|সহায়তা)$/u.test(word))) return null;
       const action = routeSpoken(rest, "/");
       // Diary words still make a private draft (questionAction); anything else unclear is her question for Barta.
       return action.type === "unknown" || (action.type === "open" && action.module === module) ? questionAction(rest, "/") : action;
