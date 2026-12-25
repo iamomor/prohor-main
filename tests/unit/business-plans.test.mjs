@@ -17,16 +17,18 @@ test("six plans keep PDF prices and demo CTAs", () => {
 test("public /plans page, homepage strip and nav/footer links exist", async () => {
   const [page, strip, nav, footer, plans] = await Promise.all([
     read("src/app/plans/page.tsx"),
-    read("src/components/marketing/HomepageUpgrade.tsx"),
+    read("src/components/marketing/Homepage.tsx"),
     read("src/components/marketing/PublicNav.tsx"),
     read("src/components/marketing/HomepageFooter.tsx"),
     read("src/components/marketing/PlansStory.tsx"),
   ]);
   assert.match(page, /PlansPage/);
-  assert.match(strip, /More convenience, same care/);
-  assert.match(strip, /From BDT 149\/month/);
-  assert.match(strip, /href="\/plans"/);
-  assert.doesNotMatch(strip, /More report history|Family sharing extras/);
+  assert.match(strip, /from "\.\/PlansStory"/);
+  assert.match(plans, /More convenience, same care/);
+  assert.match(plans, /BDT 149\/month/);
+  assert.match(plans, /pricing-tile/);
+  assert.match(plans, /Continue with Free/);
+  assert.doesNotMatch(plans, /More report history|Family sharing extras/);
   assert.match(nav, /\["\/plans", copy\("Plans"/);
   assert.match(footer, /href="\/plans"/);
   assert.match(footer, /\/plans#pricing-terms/);

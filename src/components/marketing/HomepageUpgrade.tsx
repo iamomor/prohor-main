@@ -85,16 +85,6 @@ export function ResponsibleCards() {
   return <section id="responsible-ai" tabIndex={-1} className="upgrade-responsible story-section" aria-labelledby="responsible-title"><div className="home-container"><div className="story-section-heading"><div><SectionEyebrow>{t(copy("Thoughtful technology", "বিবেচনাপূর্ণ প্রযুক্তি"))}</SectionEyebrow><h2 id="responsible-title">{t(copy("AI helps explain. ", "এআই বুঝতে সাহায্য করে। "))}<em>{t(copy("People provide care.", "মানুষই যত্ন দেন।"))}</em></h2></div><p>{t(copy("Useful technology starts with clear boundaries. Keep evidence, human oversight and your permission in the picture.", "উপকারী প্রযুক্তির শুরু স্পষ্ট সীমায়। সঙ্গে থাকুক প্রমাণ, মানুষের তত্ত্বাবধান ও আপনার অনুমতি।"))}</p></div><div className="upgrade-responsible-cards">{cards.map(({ icon: Icon, title, body }) => <article key={title.en}><span className="story-screen-icon"><Icon size={31} aria-hidden="true" /></span><h3>{t(title)}</h3><p>{t(body)}</p><div className="upgrade-principle-chips">{[copy("Evidence", "প্রমাণ"), copy("Human review", "মানুষের পর্যালোচনা"), copy("No diagnosis", "রোগ নির্ণয় নয়")].map(text => <span key={text.en}>{t(text)}</span>)}</div></article>)}</div></div></section>;
 }
 
-/** Blueprint strip: preserve the homepage, link to the full /plans page. */
-export function PlansStory() {
-  const { t } = useHome();
-  return <section id="plans" tabIndex={-1} className="upgrade-plans story-section" aria-labelledby="plans-title"><div className="home-container">
-    <div className="story-section-heading"><div><SectionEyebrow>{t(copy("Plans", "পরিকল্পনা"))}</SectionEyebrow><h2 id="plans-title">{t(copy("More convenience, same care. ", "বাড়তি সুবিধা, একই যত্ন। "))}<em>{t(copy("Start free.", "ফ্রি শুরু করুন।"))}</em></h2></div>
-    <p>{t(copy("From BDT 149/month proposed for Mother Plus — no payment is taken today. Essential care, safety information and every accessibility preference stay free and are never paywalled.", "মাদার প্লাসের প্রস্তাবিত মূল্য মাসে ১৪৯ টাকা থেকে — আজ কোনো টাকা নেওয়া হয় না। অপরিহার্য যত্ন, সুরক্ষার তথ্য ও সব ব্যবহার-পছন্দ ফ্রি থাকবে, কখনও পেওয়ালের পেছনে যাবে না।"))}</p></div>
-    <div className="story-actions"><a className="home-button" href="/plans">{t(copy("Explore plans", "পরিকল্পনা দেখুন"))}<ArrowRight size={21} aria-hidden="true" /></a></div>
-  </div></section>;
-}
-
 /**
  * The five motherhood stages on one account. Status chips reuse the roadmap
  * vocabulary (Working / Limited / Future) and say plainly what is not live

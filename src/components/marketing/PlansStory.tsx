@@ -44,21 +44,96 @@ function PlanPrice({ plan }: { plan: PricingPlan }) {
   </div>;
 }
 
-function PlanCard({ plan, onPreview }: { plan: PricingPlan; onPreview: (plan: PricingPlan, trigger: HTMLButtonElement) => void }) {
-  const { t } = useHome();
-  return <article className="plan-card" data-featured={plan.featured || undefined} data-plan={plan.id} aria-labelledby={`plan-${plan.id}`}>
-    <h3 id={`plan-${plan.id}`}>{t(plan.name)}</h3>
-    <PlanPrice plan={plan} />
-    <p>{t(plan.description)}</p>
-    <ul className="plan-features" role="list">
-      {plan.features.map(feature => <li key={feature.en}><Check size={16} aria-hidden="true" /><span>{t(feature)}</span></li>)}
-    </ul>
-    <div className="plan-action">
-      {plan.action === "registration"
-        ? <Button href={plan.href} variant={plan.audience === "doctor" ? "primary" : "secondary"}>{t(plan.cta)}</Button>
-        : <Button variant={plan.featured ? "primary" : "secondary"} aria-haspopup="dialog" onClick={event => onPreview(plan, event.currentTarget)}>{t(plan.cta)}</Button>}
-    </div>
-  </article>;
+function durationLabel(plan: PricingPlan) {
+  if (plan.durationMonths === 1) return copy("1 month", "১ মাস");
+  if (plan.durationMonths === 6) return copy("6 months", "৬ মাস");
+  if (plan.durationMonths === 12) return copy("12 months", "১২ মাস");
+  return copy("Free forever", "সবসময় ফ্রি");
+}
+
+/**
+ * Reference layout (user-supplied pricing UI, layout only): one large
+ * primary card with selectable duration tiles + benefits + big CTA, beside
+ * a light Free card. Content, prices and colours are PROHOR's own theme
+ * tokens, so Quiet Garden / Original Rose / Morning Mist all recolour it.
+ * Mother panel shows all four mother options (3 paid tiles + Free card);
+ * doctor panel shows Doctor Pro + Doctor Free the same way.
+ */
+function AudiencePricing({ audience, onPreview }: {
+  audience: PricingAudience;
+  onPreview: (plan: PricingPlan, trigger: HTMLButtonElement) => void;
+}) {
+  const { t, locale } = useHome();
+  const plans = pricingPlans.filter(plan => plan.audience === audience);
+  const free = plans.find(plan => plan.billing === "forever")!;
+  const paid = plans.filter(plan => plan.billing !== "forever");
+  const [selectedId, setSelectedId] = useState(paid[0].id);
+  const selected = paid.find(plan => plan.id === selectedId) ?? paid[0];
+  const benefits = audience === "mother"
+    ? pricingPlans.find(plan => plan.id === "mother_plus")!.features
+    : selected.features;
+  const groupName = `pricing-${audience}-duration`;
+  return <div className="pricing-layout">
+    <article className="pricing-main" aria-labelledby={`pricing-${audience}-title`}>
+      <div className="pricing-main-head">
+        <h3 id={`pricing-${audience}-title`}>{audience === "mother"
+          ? t(copy("Mother Plus", "মাদার প্লাস")) : t(copy("Doctor Pro", "ডাক্তার প্রো"))}</h3>
+        <p>{t(copy("Choose your plan", "আপনার পরিকল্পনা বেছে নিন"))}</p>
+      </div>
+      <fieldset className="pricing-tiles">
+        <legend className="sr-only">{t(copy("Choose a duration", "মেয়াদ বেছে নিন"))}</legend>
+        {paid.map(plan => {
+          const prepaid = prepaidTerms(plan);
+          const active = plan.id === selected.id;
+          return <label key={plan.id} className="pricing-tile" data-selected={active || undefined}>
+            <input type="radio" name={groupName} value={plan.id} checked={active}
+              onChange={() => setSelectedId(plan.id)} />
+            {prepaid && <span className="pricing-tile-badge">{t(copy(
+              `Save ${taka(prepaid.savings, locale)}`, `${taka(prepaid.savings, locale)} সাশ্রয়`))}</span>}
+            {active && <span className="pricing-tile-check" aria-hidden="true"><Check size={14} /></span>}
+            <span className="pricing-tile-duration">{t(durationLabel(plan))}</span>
+            <span className="pricing-tile-price">{taka(plan.price, locale)}</span>
+            <span className="pricing-tile-note">{prepaid
+              ? t(copy(`about ${taka(prepaid.monthlyEquivalent, locale, 2)} a month`,
+                  `মাসে প্রায় ${taka(prepaid.monthlyEquivalent, locale, 2)}`))
+              : t(copy("per month", "প্রতি মাসে"))}</span>
+            <span className="pricing-tile-plan">{t(plan.name)}</span>
+          </label>;
+        })}
+      </fieldset>
+      <h4>{audience === "mother"
+        ? t(copy("What you get with Plus", "প্লাসে যা পাবেন"))
+        : t(copy("What you get with Pro", "প্রোতে যা পাবেন"))}</h4>
+      <ul className="pricing-benefits" role="list">
+        {benefits.map(feature => <li key={feature.en}><Check size={16} aria-hidden="true" /><span>{t(feature)}</span></li>)}
+      </ul>
+      <div className="pricing-cta-row">
+        <button type="button" className="pricing-cta" aria-haspopup="dialog"
+          onClick={event => onPreview(selected, event.currentTarget)}>
+          {t(selected.cta)} · {taka(selected.price, locale)}
+          {selected.billing === "monthly" ? t(copy("/month", "/মাস")) : ""}
+        </button>
+        <p>{t(copy(
+          "Proposed price, no payment today. Confirm the no-charge demo next — nothing is charged.",
+          "প্রস্তাবিত মূল্য, আজ পেমেন্ট নয়। পরের ধাপে বিনামূল্যের ডেমো নিশ্চিত করুন — কোনো টাকা কাটা হবে না।",
+        ))}</p>
+      </div>
+    </article>
+    <article className="pricing-free" aria-labelledby={`pricing-${audience}-free-title`}>
+      <h3 id={`pricing-${audience}-free-title`}>{t(free.name)}</h3>
+      <p className="pricing-free-sub">{t(copy("Free forever", "সবসময় ফ্রি"))}</p>
+      <h4>{t(copy("Included free", "ফ্রিতে যা আছে"))}</h4>
+      <ul className="pricing-free-list" role="list">
+        {free.features.map(feature => <li key={feature.en}><Check size={16} aria-hidden="true" /><span>{t(feature)}</span></li>)}
+      </ul>
+      <div className="pricing-free-action">
+        {free.action === "registration" && <a className="pricing-free-cta" href={free.href}>
+          {t(copy("Continue with Free", "ফ্রি দিয়ে চালিয়ে যান"))}</a>}
+        <p>{t(copy("No payment needed. Essential care stays free on every plan.",
+          "পেমেন্ট লাগবে না। সব পরিকল্পনায় অপরিহার্য যত্ন ফ্রি থাকবে।"))}</p>
+      </div>
+    </article>
+  </div>;
 }
 
 export function PlansStory() {
@@ -83,9 +158,9 @@ export function PlansStory() {
       <div className="story-section-heading">
         <div>
           <SectionEyebrow>{t(copy("Plans", "পরিকল্পনা"))}</SectionEyebrow>
-          <h2 id="plans-title">{t(copy("Free where it matters. ", "যেখানে দরকার, সেখানে ফ্রি। "))}<em>{t(copy("Honest about the rest.", "বাকিটা নিয়ে স্পষ্ট।"))}</em></h2>
+          <h2 id="plans-title">{t(copy("How do you want PROHOR ", "প্রহরকে কীভাবে "))}<em>{t(copy("beside you?", "পাশে চান?"))}</em></h2>
         </div>
-        <p>{t(copy("Explore plans for mothers and doctors. Paid memberships are planned for extra organization and convenience.", "মা ও ডাক্তারদের পরিকল্পনা দেখুন। কাজ আরও সহজে গুছিয়ে রাখার জন্য ভবিষ্যতে পেইড সদস্যপদ চালুর পরিকল্পনা আছে।"))}</p>
+        <p>{t(copy("Start free today and try Plus whenever you like. More convenience, same care — from BDT 149/month proposed, no payment today.", "আজ ফ্রি শুরু করুন, যখন ইচ্ছা প্লাস ডেমো চেষ্টা করুন। বাড়তি সুবিধা, একই যত্ন — প্রস্তাবিত মূল্য মাসে ১৪৯ টাকা থেকে, আজ পেমেন্ট নয়।"))}</p>
       </div>
       <p className="plan-notice">{t(copy(
         "Proposed future-launch pricing. No payment is collected today. Essential care, safety and accessibility remain free.",
@@ -100,10 +175,8 @@ export function PlansStory() {
       </div>
       {audiences.map(({ id }) => <div key={id} role="tabpanel" id={`plans-panel-${id}`} aria-labelledby={`plans-tab-${id}`}
         hidden={audience !== id} tabIndex={0}>
-        {audience === id && <div className={`plan-grid plan-grid-${id}`}>
-          {pricingPlans.filter(plan => plan.audience === id).map(plan => <PlanCard key={plan.id} plan={plan}
-            onPreview={(plan, trigger) => setPreview({ plan, trigger })} />)}
-        </div>}
+        {audience === id && <AudiencePricing audience={id}
+          onPreview={(plan, trigger) => setPreview({ plan, trigger })} />}
       </div>)}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-card border border-pro-border bg-pro-surface p-4 sm:px-6" id="gift-of-care-entry">
         <div className="min-w-0">
