@@ -359,7 +359,6 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                 {" · "}{sync?.lastSavedAt
                     ? <>{t("Synced from smartwatch", "ঘড়ি থেকে sync")} · {t("Last sync", "শেষ sync")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></>
                     : sync?.state === "linked" ? t("Smartwatch linked", "ঘড়ি সংযুক্ত") : t("Connect your smartwatch in Connections", "Connections থেকে ঘড়ি যুক্ত করুন")}</span>
-            <span className="jr-bpm-chip">{t("Experimental", "পরীক্ষামূলক")}</span>
         </div>
         {bpmLatest ? <>
             <small className="jr-bpm-label">{t("Latest heart rate", "শেষ হৃদস্পন্দন")} · {provider(bpmLatest)} · {compactDate(bpmLatest.date)}</small>
