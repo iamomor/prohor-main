@@ -11,7 +11,7 @@ import { deleteDiaryEntry, loadDiaryEntriesPage } from "@/features/shusthota/api
 import { Accessibility, Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, Baby as WriteBaby, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
-import { Activity as HealthPulse, Edit as HealthEdit, Heart as HealthHeart, Baby as HealthBaby, Syringe as HealthSyringe } from "./studio/PrototypeIcons";
+import { Activity as HealthPulse, Watch as HealthWatch, Edit as HealthEdit, Heart as HealthHeart, Baby as HealthBaby, Syringe as HealthSyringe } from "./studio/PrototypeIcons";
 import { AccountSetup } from "./studio/AccountSetup";
 import { BabyStudio } from "./studio/BabyStudio";
 import { PregnancyDatesInline, PregnancySetup } from "./studio/PregnancySetup";
@@ -41,7 +41,7 @@ import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/Googl
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { smartwatchEnabledFrom } from "./feature-gates";
 import { demoTagText, isDemoBaby, isDemoPregnancy, isDemoSourceNote, pregnancyDisplayLabel, pregnancyEndedByBirth, withDemoMark } from "./demo-identity";
-import { PhoneSync } from "./PhoneSync";
+import { SmartwatchCard } from "./SmartwatchCard";
 
 // Shipped feature: ON by default everywhere (production included) so the
 // smartwatch connect can never silently vanish; only an explicit
@@ -267,8 +267,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [dailyEntry, setDailyEntry] = useState<{ metric: DailyEditor; date: string; request: number; trigger: HTMLElement | null } | null>(null);
   const [googlePermissionRequest, setGooglePermissionRequest] = useState(0);
   const [googleFocusRequest, setGoogleFocusRequest] = useState(0);
-  const [, setWatchFocusRequest] = useState(0);
-  const [phoneFocusRequest, setPhoneFocusRequest] = useState(0);
+  const [watchFocusRequest, setWatchFocusRequest] = useState(0);
+  const [, setPhoneFocusRequest] = useState(0);
   const [showConnections, setShowConnections] = useState(() => {
     if (typeof window === "undefined") return false;
     const url = new URL(window.location.href);
@@ -284,7 +284,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [healthGuideTrigger, setHealthGuideTrigger] = useState<HTMLElement | null>(null);
   const [healthGuideWeek, setHealthGuideWeek] = useState(12);
   const [healthSubject, setHealthSubject] = useState<"mother" | "baby">("mother");
-  const [, setPhoneStatus] = useState("");
+  const [phoneStatus] = useState("");
+  const [watchStatus, setWatchStatus] = useState("");
   const isBabyHealth = healthSubject === "baby";
   const maternalOverview = area === "wellbeing" && !showConnections && !isBabyHealth;
   const changeArea = useCallback((next: Area, connections = false) => {
@@ -360,9 +361,10 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [googleReadRevision, setGoogleReadRevision] = useState(0);
   const [weekProgress, setWeekProgress] = useState<{ written: number | null; skipped: number } | null>(null);
   const [googleConnectionLabel, setGoogleConnectionLabel] = useState("");
-  const [, setPhoneLinked] = useState(false);
+  const [phoneLinked] = useState(false);
+  const [watchLinked, setWatchLinked] = useState(false);
   const [googleLinked, setGoogleLinked] = useState(false);
-  const reportPhone = useCallback((label: string, connected = false) => { setPhoneStatus(label); setPhoneLinked(connected); }, []);
+  const reportWatch = useCallback((label: string, connected = false) => { setWatchStatus(label); setWatchLinked(connected); }, []);
   const reportGoogle = useCallback((label: string, connected = false) => { setGoogleConnectionLabel(label); setGoogleLinked(connected); }, []);
   const googleConfigured = Boolean(connectedWellbeing);
   const googleBangla = L.bn;
@@ -1668,6 +1670,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               : L("Before pregnancy", "গর্ভধারণের আগে")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "long", timeZone: "Asia/Dhaka" }).format(new Date(`${deviceDay}T12:00:00+06:00`))}</p>
             <div className="jr-health-sources" role="group" aria-label={L("Measurement sources", "তথ্য কোথা থেকে আসছে")}>
               {([
+                [HealthWatch, L("Watch", "ঘড়ি"), watchLinked ? watchStatus || L("Connected", "যুক্ত") : phoneStatus || watchStatus || L("Not connected", "যুক্ত নয়"), () => revealHealthCard("smartwatch"), watchLinked || phoneLinked],
                 [HealthPulse, "Google Health", googleConfigured ? googleConnectionLabel || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => revealHealthCard("google-health"), googleLinked],
                 [HealthEdit, L("Manual entry", "নিজে লেখা"), L("On", "চালু"), () => {
                   changeArea("wellbeing", true);
@@ -2035,8 +2038,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
                     onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
-                {phoneSyncEnabled && <PhoneSync hidden={area !== "wellbeing" || (!showConnections && !maternalOverview)} overview={maternalOverview} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
-                  onRefresh={() => { window.dispatchEvent(new Event("prohor:phone-sync-change")); void load(); }} />}
+                {smartwatchEnabled && area === "wellbeing" && (showConnections || maternalOverview) && <SmartwatchCard key={accountId}
+                    overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={reportWatch}
+                  onManage={() => revealHealthCard("smartwatch")} />}
                 {area === "wellbeing" && showConnections && <section className="jr-health-manual-source">
                   <h2 id="jr-manual-source" tabIndex={-1}><PenLine size={20} aria-hidden="true" />{L("Manual entry", "নিজে লেখা")} <small>{L("Always on", "সব সময় চালু")}</small></h2>
                   <p>{L("No connection needed. A correction keeps the earlier value.", "কোনো সংযোগ লাগে না। সংশোধন করলে আগের মান থাকে।")}</p>
