@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { answerTask, isNo, isYes, startTask, statusWords, type TaskContext } from "../../src/features/voice/voice-tasks";
 import type { VoiceAction } from "../../src/features/voice/voice-commands";
 import { createSupportRequestRequestSchema } from "../../src/lib/contracts/bondhon";
-import { createObservationRequestSchema } from "../../src/lib/contracts/health";
+import { hydrationRequestSchema } from "../../src/lib/contracts/shusthota-p1";
+import { createObservationRequestSchema, createPregnancyRequestSchema } from "../../src/lib/contracts/health";
 
 const NOW = Date.parse("2026-12-10T04:00:00Z");
 const P1 = "11111111-1111-4111-8111-111111111111", P2 = "22222222-2222-4222-8222-222222222222";
@@ -266,4 +267,41 @@ test("spoken yes and no in everyday wording; a mixed or longer sentence is neith
   for (const yes of ["জি হ্যাঁ", "হ্যাঁ ঠিক আছে", "হ্যাঁ করো", "yes please", "ওকে", "হ্যাঁ, করেন", "পাঠিয়ে দাও"]) expect(isYes(yes), yes).toBe(true);
   for (const no of ["না না", "না থাক", "লাগবে না", "দরকার নেই", "no thanks", "করো না", "না, পাঠিও না"]) expect(isNo(no), no).toBe(true);
   for (const other of ["হ্যাঁ না", "হ্যাঁ কিন্তু পরে", "yes but not my weight", "না হ্যাঁ", "", "আচ্ছা", "please"]) { expect(isYes(other), other).toBe(false); expect(isNo(other), other).toBe(false); }
+});
+
+test("water is read back, then saved once after her yes", () => {
+  const c = startTask({ type: "log_water", ml: 500 }, mother, "bn", NOW, key);
+  expect(c.kind).toBe("confirm");
+  if (c.kind !== "confirm") return;
+  expect(c.say.bn).toContain("৫০০");
+  expect(c.requests).toHaveLength(1); expect(c.requests[0].url).toBe("/api/hydration");
+  expect(hydrationRequestSchema.parse(c.requests[0].body)).toMatchObject({ amountMl: 500, occurredAt: new Date(NOW).toISOString() });
+  expect(answerTask(c.state, "না", mother, "bn", NOW, key).kind).toBe("cancelled");
+  expect(answerTask(c.state, "হ্যাঁ", mother, "bn", NOW, key).kind).toBe("run");
+  expect(startTask({ type: "log_water", ml: 500 }, { ...mother, role: "other" }, "bn", NOW, key).kind).toBe("form");
+});
+
+const seven: VoiceAction = { type: "set_pregnancy", unit: "month", value: 7 };
+test("seven months with no record yet: one new pregnancy with an estimated date, said to be an estimate", () => {
+  const c = startTask(seven, { ...mother, pregnancies: [] }, "bn", NOW, key);
+  expect(c.kind).toBe("confirm");
+  if (c.kind !== "confirm") return;
+  expect(c.say.en).toContain("estimate"); expect(c.say.bn).toContain("আনুমানিক");
+  const body = c.requests[0].body as { type: string; record: unknown };
+  expect(body.type).toBe("pregnancy");
+  // Same sum as Jibonrekha's own "I only know how many months" form: 280 − round(7 × 30.4) = 67 days from today.
+  expect(createPregnancyRequestSchema.parse(body.record)).toMatchObject({ estimatedDueDate: "2027-02-15", lastMenstrualPeriodDate: null });
+});
+
+test("an existing date is never replaced silently, and a matching one is left alone", () => {
+  const dated = (due: string | null, period: string | null = null) => ({ ...mother, pregnancies: [{ id: P1, label: "Pregnancy", due, period }] });
+  const c = startTask(seven, dated("2027-05-01"), "en", NOW, key);
+  expect(c.kind).toBe("confirm");
+  if (c.kind !== "confirm") return;
+  expect(c.say.en).toContain("1 May 2027"); expect(c.say.en).toMatch(/replace/iu);
+  expect(c.requests[0].body).toMatchObject({ type: "edit_pregnancy", record: { id: P1, label: "Pregnancy", estimatedDueDate: "2027-02-15" } });
+  for (const same of [dated("2027-02-20"), dated(null, "2026-05-12")]) expect(startTask(seven, same, "en", NOW, key).kind).toBe("form"); // already about seven months
+  const empty = startTask({ type: "set_pregnancy", unit: "week", value: 28 }, dated(null), "en", NOW, key);
+  expect(empty.kind).toBe("confirm");
+  if (empty.kind === "confirm") { expect(empty.say.en).not.toMatch(/replace/iu); expect(empty.requests[0].body).toMatchObject({ record: { estimatedDueDate: "2027-03-04" } }); }
 });

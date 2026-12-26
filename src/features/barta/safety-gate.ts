@@ -520,9 +520,14 @@ function routeQuestion(question: string): Route | undefined {
   // for. Negated/hypothetical/benign wording never escalates here.
   // Drinking water is not waters breaking: "পানি খেলে কমবে?" / "pani
   // khele kombe" must never match the waters prototype by word overlap.
-  const drinkingWater = /(?:পানি|জল)\s*(?:খে|খা|পান)|পানি খেলে|pani (?:khele|khaile|khabo|khawa|khete)|drink(?:ing)? water|water (?:help|reduce)/u.test(text)
+  // "I drank 300 ml of water": only when the whole sentence is an amount of water, so nothing else she says is skipped.
+  const drankAmount = /^\s*(?:i\s+)?(?:just\s+)?drank\s+(?:(?:\d+\s*(?:ml|l)?|an?|one|two|three|four|five|six|half|some|millilit(?:er|re)s?|lit(?:er|re)s?|glass(?:es)?|cups?|of)\s+)*water(?:\s+(?:just now|now|today))?\s*[.!]?\s*$/iu.test(text);
+  const drinkingWater = drankAmount || /(?:পানি|জল)\s*(?:খে|খা|পান)|পানি খেলে|pani (?:khele|khaile|khabo|khawa|khete)|drink(?:ing)? water|water (?:help|reduce)/u.test(text)
     && !watersBroke.test(text);
-  if (!routineInfo && !drinkingWater && !isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
+  // "My blood pressure is 118/76": the whole sentence is one normal reading, so the words "blood pressure" alone are no danger.
+  const reading = /^\s*(?:my\s+)?(?:blood pressure|bp|pressure)\s+(?:is\s+|was\s+)?(\d{2,3})\s*\/\s*(\d{2,3})(?:\s+(?:today|now|save it|please))*\s*[.!]?\s*$/iu.exec(text);
+  const normalReading = reading !== null && Number(reading[1]) >= 90 && Number(reading[1]) < 140 && Number(reading[2]) >= 60 && Number(reading[2]) < 90;
+  if (!routineInfo && !drinkingWater && !normalReading && !isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
     const concept = matchSafetyConcept(text);
     if (concept) {
       if (concept.id === "crisis_support" || concept.route === "crisis_support") return "crisis_support";

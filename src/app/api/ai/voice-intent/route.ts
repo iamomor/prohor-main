@@ -4,10 +4,10 @@ import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { parseVoiceCommand } from "@/features/voice/voice-commands";
 import {
-  VOICE_SYSTEM_INSTRUCTION,
+  DECISION_INSTRUCTION,
+  DECISIONS,
   clarifyCall,
-  validateVoiceToolCall,
-  voiceTools,
+  decisionCall,
   type VoiceToolCall,
 } from "@/features/voice/voice-intent";
 
@@ -15,12 +15,21 @@ export const runtime = "nodejs";
 export const maxDuration = 10;
 
 /**
- * Prohor Voice fallback (PDF 09 §05). Called only when the rules parser returns "unknown".
- * Order: same-origin and size checks → safety gate (urgent never reaches a model) → kill switch →
- * one Gemini call restricted to the allowlisted tools (mode ANY) with a 6 s timeout → Zod validation.
- * Any failure answers "clarify". The transcript is not stored or logged; only metadata is logged in dev.
+ * Prohor Voice decision step: which one thing does she want? Called when the on-device rules do not already know.
+ * Order: same-origin and size checks → safety gate (urgent never reaches a model) → rate limit → kill switch →
+ * one fixed-choice question to OpenRouter's Decisions API. The model returns a choice, never text; decisionCall fills
+ * the action from her own words and validates it. Any failure answers "clarify".
+ * The transcript is not stored or logged; only metadata is logged in dev.
  * The client never sends text from Shusthota (diary) pages here.
  */
+/** A second, identical question is asked if the first has not answered by now (about one in ten is slow). */
+const HEDGE_MS = 1_200;
+const LIMIT_MS = 4_000;
+/** Danger is opened on a small chance: real emergencies scored 0.15 or more, everyday symptoms 0.03 or less (Dec 2026, 88 phrases). */
+const URGENT_CHANCE = 0.1;
+/** Below this the choice is a guess, so she is asked. Correct choices scored 0.44 or more. */
+const SURE = 0.4;
+
 type Answer = { call: VoiceToolCall; source: "safety" | "rules" | "model" | "fallback"; reason?: string };
 const answer = (body: Answer, status = 200) => jsonNoStore(body, status);
 
@@ -45,45 +54,48 @@ export async function POST(request: Request) {
     return busy;
   }
 
-  const key = process.env.GEMINI_API_KEY?.trim();
+  const key = process.env.OPENROUTER_API_KEY?.trim();
   if (process.env.PROHOR_AI_KILL_VOICE === "1" || !key) {
     return answer({ call: clarifyCall, source: "fallback", reason: "model-off" });
   }
   const configured = process.env.PROHOR_VOICE_MODEL?.trim();
-  const model = configured && /^gemini-[a-z0-9.-]+$/u.test(configured) ? configured : "gemini-3.1-flash-lite";
+  const model = configured && /^~?[a-z0-9-]+\/[a-z0-9.:-]+$/u.test(configured) ? configured : "google/gemini-decision-2";
 
   const controller = new AbortController();
-  // Measured Dec 2026: Gemini often needs 2.5–4 s for a tool call; the panel shows "thinking" meanwhile.
-  const timeout = setTimeout(() => controller.abort(), 4_000);
+  const timeout = setTimeout(() => controller.abort(), LIMIT_MS);
   const started = Date.now();
-  try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  let failure = "network";
+  const decide = async () => {
+    const response = await fetch("https://openrouter.ai/api/v1/decisions", {
       method: "POST",
       cache: "no-store",
       redirect: "error",
       signal: controller.signal,
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: VOICE_SYSTEM_INSTRUCTION }] },
-        contents: [{ role: "user", parts: [{ text: transcript }] }],
-        tools: voiceTools,
-        toolConfig: { functionCallingConfig: { mode: "ANY", allowedFunctionNames: voiceTools[0].functionDeclarations.map((tool) => tool.name) } },
-        generationConfig: { temperature: 0, candidateCount: 1, maxOutputTokens: 128, thinkingConfig: { thinkingLevel: "minimal" } },
-      }),
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, state: transcript, questions: { intent: { type: "choice", instructions: DECISION_INSTRUCTION, criteria: DECISIONS } } }),
     });
-    if (!response.ok) return answer({ call: clarifyCall, source: "fallback", reason: `model-${response.status}` });
-    const data = (await response.json().catch(() => null)) as {
-      candidates?: { content?: { parts?: { functionCall?: { name?: string; args?: unknown } }[] } }[];
-    } | null;
-    const functionCall = data?.candidates?.[0]?.content?.parts?.find((part) => part.functionCall)?.functionCall;
-    const call = validateVoiceToolCall(functionCall ? { name: functionCall.name, args: functionCall.args } : null, transcript);
+    if (!response.ok) { failure = `model-${response.status}`; throw new Error(failure); }
+    const data = (await response.json()) as { answers?: { intent?: { choice?: unknown; confidence?: number; probabilities?: Record<string, number> } } } | null;
+    const intent = data?.answers?.intent;
+    if (typeof intent?.choice !== "string") { failure = "model-empty"; throw new Error(failure); }
+    return { choice: intent.choice, chance: intent.probabilities?.[intent.choice] ?? intent.confidence ?? 1, urgent: intent.probabilities?.urgent ?? 0 };
+  };
+  let hedge: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // The second try starts when the first is slow, or at once when it fails; the first good answer wins.
+    const first = decide();
+    const second = new Promise<void>((resolve) => { hedge = setTimeout(resolve, HEDGE_MS); first.catch(() => resolve()); }).then(decide);
+    const { choice, chance, urgent } = await Promise.any([first, second]);
     if (process.env.NODE_ENV === "development") {
-      console.info(`[voice-intent] model=${model} ms=${Date.now() - started} tool=${call.name}`); // metadata only
+      console.info(`[voice-intent] model=${model} ms=${Date.now() - started} choice=${choice} chance=${chance.toFixed(2)}`); // metadata only
     }
-    return answer({ call, source: "model" });
+    if (choice === "urgent" || urgent >= URGENT_CHANCE) return answer({ call: { name: "show_help", args: {} }, source: "model", reason: "urgent" });
+    return answer({ call: chance < SURE ? clarifyCall : decisionCall(choice, transcript), source: "model" });
   } catch {
-    return answer({ call: clarifyCall, source: "fallback", reason: controller.signal.aborted ? "timeout" : "network" });
+    return answer({ call: clarifyCall, source: "fallback", reason: controller.signal.aborted ? "timeout" : failure });
   } finally {
     clearTimeout(timeout);
+    clearTimeout(hedge);
+    controller.abort(); // the slower of the two is no longer needed
   }
 }

@@ -10,6 +10,7 @@ async function setup(page: Page, opts: { availability?: string; deny?: boolean; 
   // The server's Whisper is off here: these tests are about turns, not transcription (the Whisper tests turn it on).
   await page.route("**/api/ai/transcribe", (route) => route.request().method() === "GET" ? route.fulfill({ json: { whisper: false, via: null } }) : route.fallback());
   await page.addInitScript((o) => {
+    sessionStorage.setItem("prohor-voice-mic-consent", "yes"); // she already agreed to the microphone notice
     if (!sessionStorage.getItem("hf-init")) {
       localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 }));
       localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, wake: o.wake === true }));

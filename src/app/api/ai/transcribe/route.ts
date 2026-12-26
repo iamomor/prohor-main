@@ -93,7 +93,9 @@ function whisperServices(): WhisperService[] {
   };
   const known = {
     openai: { url: "https://api.openai.com/v1/audio/transcriptions", key: env.OPENAI_API_KEY?.trim(), model: model("PROHOR_WHISPER_MODEL", "whisper-1") },
-    openrouter: { url: "https://openrouter.ai/api/v1/audio/transcriptions", key: env.OPENROUTER_API_KEY?.trim(), model: model("PROHOR_OPENROUTER_STT_MODEL", "openai/whisper-large-v3-turbo") },
+    openrouter: { url: "https://openrouter.ai/api/v1/audio/transcriptions", key: env.OPENROUTER_API_KEY?.trim(),
+      // Dec 2026, clear Bangla clips: whisper-large-v3-turbo returned nothing or garbled words for most; this one wrote every clip it finished correctly, usually in 1–2 s.
+      model: model("PROHOR_OPENROUTER_STT_MODEL", "openai/gpt-4o-mini-transcribe") },
   };
   const listed = (env.PROHOR_STT_PROVIDER ?? "").toLowerCase().split(",").map((name) => name.trim())
     .filter((name): name is keyof typeof known => Object.hasOwn(known, name));

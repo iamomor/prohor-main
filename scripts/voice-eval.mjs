@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Model fallback accuracy on the Bangla voice corpus: `node scripts/voice-eval.mjs [baseUrl]`.
- * Needs a running app with GEMINI_API_KEY set (calls are billed). Each non-urgent line goes to
+ * Needs a running app with OPENROUTER_API_KEY set (calls are billed). Each non-urgent line goes to
  * /api/ai/voice-intent, the same path a phrasing the rules do not know takes. Paced under the
  * per-client voice limit (60/min). Exits 1 below 95% overall. Prints counts only, never the key.
  */
@@ -30,7 +30,7 @@ for (const [, said, want] of lines) {
   byAction[want] ??= { right: 0, total: 0 };
   byAction[want].total += 1;
   if (ok) { byAction[want].right += 1; right += 1; } else console.log(`miss  ${want.padEnd(16)} → ${tool.padEnd(16)} ${said}`);
-  if (body?.source === "fallback" && body?.reason === "model-off") { console.error("The model is off (no GEMINI_API_KEY or kill switch)."); process.exit(2); }
+  if (body?.source === "fallback" && body?.reason === "model-off") { console.error("The model is off (no OPENROUTER_API_KEY or kill switch)."); process.exit(2); }
   await sleep(1100);
 }
 for (const [action, { right: r, total }] of Object.entries(byAction)) console.log(`${action.padEnd(16)} ${r}/${total}`);

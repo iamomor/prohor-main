@@ -59,7 +59,7 @@ export async function loadTaskContext(fetchImpl: typeof fetch, now: number): Pro
     .sort((a, b) => text(b.recordedAt).localeCompare(text(a.recordedAt)))[0];
   return {
     role: "mother", accountId: text(field(me, "data", "id")) || null, signedIn: true,
-    pregnancies: list(field(records, "pregnancies")).map(p => ({ id: text(p.id), label: text(p.label) })).filter(p => p.id),
+    pregnancies: list(field(records, "pregnancies")).map(p => ({ id: text(p.id), label: text(p.label), due: text(p.estimated_due_date) || null, period: text(p.last_menstrual_period_date) || null })).filter(p => p.id),
     providers,
     hemoglobin: hemoglobin ? { id: text(field(hemoglobin, "record", "id")) } : null,
     readings: list(field(records, "observations")).filter(o => o.subject === "mother")

@@ -39,7 +39,8 @@ function hundredsWord(token: string): number | null {
 }
 
 function tokens(text: string): string[] {
-  return asciiDigits(nf(text)).toLowerCase().replace(/(\d)\s*[/\\]\s*(\d)/gu, "$1 / $2").split(/[\s,!?।:;]+/u).filter(Boolean);
+  return asciiDigits(nf(text)).toLowerCase().replace(/(\d)\s*[/\\]\s*(\d)/gu, "$1 / $2")
+    .replace(/(\d)(?=\p{L})/gu, "$1 ").split(/[\s,!?।:;]+/u).filter(Boolean);
 }
 
 /** Every number in the sentence, in order, as plain decimal strings. */
@@ -94,4 +95,40 @@ export function parseMeasurement(text: string): ParsedMeasurement | null {
     return values.length >= count ? { kind, values: values.slice(0, count), unit } : null;
   }
   return null;
+}
+
+/** Which saved value she is talking about, or null. */
+export const measurementKind = (text: string): MeasurementKind | null => KINDS.find(([, pattern]) => pattern.test(nf(text)))?.[0] ?? null;
+
+const FRACTIONS: [RegExp, number][] = [[/(?:আধা|আধ|হাফ|half|adha)\s*(?:a\s*)?$/iu, 0.5], [new RegExp(nf("(?:দেড়|der)\\s*$"), "iu"), 1.5], [new RegExp(nf("(?:আড়াই|arai)\\s*$"), "iu"), 2.5]];
+/** The amount said just before a unit word: "দুই গ্লাস" → 2, "দেড় লিটার" → 1.5. */
+function amountBefore(text: string, unit: RegExp): number | null {
+  const at = text.search(unit);
+  if (at < 0) return null;
+  const before = text.slice(0, at);
+  const said = FRACTIONS.find(([pattern]) => pattern.test(before))?.[1] ?? findNumbers(before).at(-1);
+  return said === undefined ? null : Number(said);
+}
+
+// A glass is 250 ml, as in Shusthota's own water card. Millilitres first: "মিলিলিটার" also contains "লিটার".
+const WATER_UNITS: [RegExp, number][] = [[/মিলি|মি\.?\s?লি|ml(?![a-z])|mili|milli/iu, 1], [/লিটার|লিটর|lit(?:er|re)/iu, 1000], [/গ্লাস|গেলাস|glass|gelas/iu, 250]];
+/** Millilitres she said she drank, or null when no amount with a unit was said. */
+export function parseWater(text: string): number | null {
+  const said = asciiDigits(nf(text)).toLowerCase();
+  const unit = WATER_UNITS.find(([pattern]) => pattern.test(said));
+  const amount = unit && amountBefore(said, new RegExp(nf(unit[0].source), "iu"));
+  const ml = unit && amount ? Math.round(amount * unit[1]) : 0;
+  return ml >= 1 && ml <= 5000 ? ml : null;
+}
+
+export type PregnancyAge = { unit: "month" | "week"; value: number };
+const MONTH = /মাস|(?:^|[\s\d])(?:mash?|months?)(?![a-z])/iu;
+const WEEK = /সপ্তা|হপ্তা|weeks?|(?:shopta|sopta)/iu;
+/** How far along she says she is, or null (nothing said, half months, months and weeks together, or out of range). */
+export function parsePregnancyAge(text: string): PregnancyAge | null {
+  const said = asciiDigits(nf(text)).toLowerCase();
+  const month = MONTH.test(said);
+  if (month === WEEK.test(said) || new RegExp(nf("সাড়ে|share|half|আধা"), "iu").test(said)) return null;
+  const value = amountBefore(said, month ? MONTH : WEEK);
+  return value !== null && Number.isInteger(value) && value >= 1 && value <= (month ? 9 : 42) ? { unit: month ? "month" : "week", value } : null;
 }

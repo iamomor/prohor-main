@@ -57,3 +57,43 @@ test("a valid Phase 1 call becomes the same action the rules would give", () => 
   assert.deepEqual(v.toVoiceAction({ name: "ask_barta", args: { text: "আয়রন কেন দরকার" } }), { type: "ask_barta", text: "আয়রন কেন দরকার" });
   assert.equal(v.toVoiceAction({ name: "open_module", args: { module: "poth" } }), null); // existing tools keep their own path
 });
+
+// The decision model only names what she wants. Every word and number in the action comes from what she said.
+const decided = (choice, said) => JSON.parse(JSON.stringify(v.decisionCall(choice, said)));
+test("each decision becomes the matching action, filled from her own words", () => {
+  for (const [choice, said, want] of [
+    ["ask_barta", "ajke amar onk pete betha hocche", { name: "ask_barta", args: { text: "ajke amar onk pete betha hocche" } }],
+    ["mood_difficult", "ajke amar mood valo na", { name: "save_mood", args: { mood: "difficult", text: "ajke amar mood valo na" } }],
+    ["log_water", "ajke ami 500ml pani khelam eita amar daily routine e add koro", { name: "log_water", args: { ml: 500 } }],
+    ["set_pregnancy", "amar 7 mash cholche eita amar profile e add koro", { name: "set_pregnancy", args: { unit: "month", value: 7 } }],
+    ["save_measurement", "প্রেশার ১২০ বাই ৮০", { name: "save_measurement", args: { kind: "blood_pressure", values: ["120", "80"] } }],
+    ["read_record", "প্রেসার কত ছিল গতবার", { name: "read_record", args: { kind: "blood_pressure" } }],
+    ["book_visit", "সিরিয়াল দিয়ে দাও শুক্রবারে সকালে", { name: "book_visit", args: { when: "শুক্রবারে সকালে" } }],
+    ["message_doctor", "ডাক্তারকে বলো আমার ওষুধ শেষ হয়ে গেছে", { name: "message_doctor", args: { text: "আমার ওষুধ শেষ হয়ে গেছে" } }],
+    ["message_doctor", "ডাক্তারকে জানাও", { name: "message_doctor", args: {} }],
+    ["search_poth", "আল্ট্রা করাবো কই যাবো", { name: "search_poth", args: { text: "আল্ট্রা করাবো কই যাবো" } }],
+    ["open_bondhon", "শাশুড়িকে অ্যাপে আনতে চাই", { name: "open_module", args: { module: "bondhon" } }],
+    ["sign_in", "ঢুকতে চাই", { name: "sign_in", args: {} }],
+  ]) assert.deepEqual(decided(choice, said), JSON.parse(JSON.stringify(want).normalize("NFKC")), said);
+});
+test("a missing number opens the page to fill in; nothing is invented", () => {
+  assert.deepEqual(decided("log_water", "অনেক পানি খেয়েছি"), { name: "open_module", args: { module: "shusthota" } });
+  assert.deepEqual(decided("set_pregnancy", "আমি গর্ভবতী"), { name: "open_module", args: { module: "jibonrekha" } });
+  assert.deepEqual(decided("save_measurement", "ওজন মাপলাম"), { name: "open_module", args: { module: "jibonrekha" } });
+});
+test("unclear or unknown decisions ask her", () => {
+  for (const choice of ["unclear", "delete_everything", "", undefined]) assert.equal(decided(choice, "ওইটা করো").name, "clarify");
+});
+test("water and pregnancy numbers she did not say are refused", () => {
+  assert.equal(v.validateVoiceToolCall({ name: "log_water", args: { ml: 900 } }, "৫০০ মিলি পানি খেলাম").name, "clarify");
+  assert.equal(v.validateVoiceToolCall({ name: "set_pregnancy", args: { unit: "month", value: 8 } }, "আমার সাত মাস চলছে").name, "clarify");
+});
+test("every decision has a description and becomes a real action or a clear question", () => {
+  for (const choice of Object.keys(v.DECISIONS)) if (choice !== "urgent" && choice !== "unclear") assert.notEqual(decided(choice, "আমার প্রেশার ১২০ বাই ৮০").name, "clarify", choice);
+});
+
+test("a request not to save is never turned into a save", () => {
+  for (const [choice, said] of [["save_measurement", "হিমোগ্লোবিন ১১.২ লিখো না"], ["log_water", "ajke 500 ml pani khelam likho na"], ["log_water", "don't save 500 ml water"], ["set_pregnancy", "আমার সাত মাস চলছে লিখো না"], ["share_record", "ডাক্তারকে রিপোর্ট পাঠিও না"], ["book_visit", "অ্যাপয়েন্টমেন্ট বুক করো না"]])
+    assert.equal(v.decisionCall(choice, said).name, "clarify", said);
+  assert.equal(v.decisionCall("mood_difficult", "ajke amar mood valo na").name, "save_mood");
+});

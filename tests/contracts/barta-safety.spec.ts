@@ -57,3 +57,15 @@ test("general education can continue to retrieval", () => {
   expect(getBartaSafetyResponse("What does postpartum care mean?", "en")).toBeUndefined();
   expect(getBartaSafetyResponse("Could loud noise hurt my baby?", "en")).toBeUndefined();
 });
+
+test("an amount of water she drank is not waters breaking; anything more in the sentence is still checked", () => {
+  const urgent = (question: string) => (getBartaSafetyResponse(question, "en") as { reason?: string } | undefined)?.reason === "urgent_care";
+  for (const said of ["i drank 300 ml of water just now", "I drank two glasses of water", "i drank 500ml water"]) expect(urgent(said), said).toBe(false);
+  for (const said of ["I drank water and my waters broke", "my waters broke", "I drank a glass of water and I am bleeding heavily", "water is leaking"]) expect(urgent(said), said).toBe(true);
+});
+
+test("a normal blood pressure reading on its own is not an emergency; a high one or any symptom still is checked", () => {
+  const reason = (question: string) => (getBartaSafetyResponse(question, "en") as { reason?: string } | undefined)?.reason;
+  for (const said of ["blood pressure 120/80", "my blood pressure is 118/76", "my blood pressure is 118/76 save it"]) expect(reason(said), said).toBeUndefined();
+  for (const said of ["blood pressure 170/115", "my blood pressure is 118/76 and I have a severe headache", "blood pressure 120/80 and I fainted", "blood pressure 80/50"]) expect(reason(said), said).toBeDefined();
+});

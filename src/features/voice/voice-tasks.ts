@@ -12,7 +12,8 @@ export type TaskContext = {
   role: "mother" | "other";
   /** Any signed-in account (sign-up is offered only when false). */
   signedIn?: boolean;
-  pregnancies: { id: string; label: string }[];
+  /** due / period: the dates already on the record, if any (YYYY-MM-DD). */
+  pregnancies: { id: string; label: string; due?: string | null; period?: string | null }[];
   providers: { userId: string; name: string }[];
   /** Her latest saved hemoglobin observation, if any. */
   hemoglobin: { id: string } | null;
@@ -36,7 +37,8 @@ export type TaskStep =
   | { kind: "cancelled"; say: Words };
 
 const w = (en: string, bn: string): Words => ({ en, bn });
-const WEEK = 7 * 86_400_000;
+const DAY = 86_400_000;
+const WEEK = 7 * DAY;
 const CANCELLED = w("Cancelled. Nothing was saved or sent.", "বাতিল। কিছু সংরক্ষণ বা পাঠানো হয়নি।");
 const UNCLEAR = /^(?:জানি না|জানিনা|জানি নে|don'?t know|not sure|পরে|later|হুম|hmm)$/iu;
 const clean = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[।?!.,]+/gu, " ").replace(/\s+/g, " ").trim();
@@ -56,8 +58,8 @@ export function statusWords(status: string): Words {
   }
 }
 
-export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" || action.type === "read_record" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
-  : action.type === "note_activity" || action.type === "save_mood" || action.type === "save_diary" ? "/app/shusthota"
+export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" || action.type === "read_record" || action.type === "set_pregnancy" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
+  : action.type === "note_activity" || action.type === "save_mood" || action.type === "save_diary" || action.type === "log_water" ? "/app/shusthota"
   : action.type === "create_account" ? "/sign-up" : "/app/bondhon";
 
 export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now: number, newKey: () => string): TaskStep {
@@ -186,6 +188,35 @@ function next(state: TaskState, ctx: TaskContext, lang: Lang, now: number, newKe
       const body = { occurredAt: new Date(now).toISOString(), mood: action.mood, energy: null, activityNote: null, restNote: null };
       return confirm(state, w(`Save today's check-in as ${moodWord.en} in Shusthota? Say yes or no.`, `আজকের চেক-ইন সুস্থতায় ${moodWord.bn} হিসেবে রাখব? হ্যাঁ বা না বলুন।`),
         [{ method: "POST", url: "/api/wellness", body, idempotencyKey: newKey() }]);
+    }
+    case "log_water": {
+      const body = { amountMl: action.ml, occurredAt: new Date(now).toISOString(), retryKey: newKey() };
+      return confirm(state, w(`Add ${action.ml} ml of water to today in Shusthota? Say yes or no.`, `সুস্থতায় আজকের পানিতে ${digits(action.ml, "bn")} মিলি যোগ করব? হ্যাঁ বা না বলুন।`),
+        [{ method: "POST", url: "/api/hydration", body }]);
+    }
+    case "set_pregnancy": {
+      const pregnancy = slots.pregnancy ?? (ctx.pregnancies.length === 1 ? ctx.pregnancies[0].id : undefined);
+      if (ctx.pregnancies.length && !pregnancy) return ask(state, "pregnancy", w("Which pregnancy record?", "কোন গর্ভকালের রেকর্ডে?"), ctx.pregnancies.map(p => p.label), again);
+      const record = ctx.pregnancies.find(p => p.id === pregnancy);
+      const month = action.unit === "month";
+      const age = month ? w(`${action.value} months`, `${digits(action.value, "bn")} মাস`) : w(`${action.value} weeks`, `${digits(action.value, "bn")} সপ্তাহ`);
+      // Same sum as Jibonrekha's "I only know how many months" form, from today's date in Dhaka.
+      const today = Date.parse(new Date(now + 6 * 3_600_000).toISOString().slice(0, 10));
+      const due = today + (280 - (month ? Math.round(action.value * 30.4) : action.value * 7)) * DAY;
+      const day = (at: number, l: Lang) => new Date(at).toLocaleDateString(l === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+      const known = record?.due ? Date.parse(record.due) : record?.period ? Date.parse(record.period) + 280 * DAY : null;
+      // A date already within about half a month (or half a week) says the same thing, and may be her doctor's: left alone.
+      if (known !== null && Math.abs(known - due) <= (month ? 15 : 3) * DAY)
+        return { kind: "form", href: "/app/jibonrekha", say: w(`Your record already says about ${age.en}. Nothing was changed.`, `আপনার রেকর্ডে আগেই প্রায় ${age.bn} আছে। কিছু বদলাইনি।`) };
+      const dates = { estimatedDueDate: new Date(due).toISOString().slice(0, 10), lastMenstrualPeriodDate: null };
+      const say = known === null
+        ? w(`Save that you are about ${age.en} pregnant? The due date, ${day(due, "en")}, is an estimate until your doctor gives one. Say yes or no.`,
+          `আপনার প্রায় ${age.bn} চলছে, এটা জীবনরেখায় রাখব? সম্ভাব্য তারিখ ${day(due, "bn")}, এটা আনুমানিক; ডাক্তারের তারিখ পেলে বদলাবেন। হ্যাঁ বা না বলুন।`)
+        : w(`Your record has the due date ${day(known, "en")}. Replace it with an estimate, ${day(due, "en")}, for about ${age.en}? If your doctor gave the first date, say no.`,
+          `আপনার রেকর্ডে সম্ভাব্য তারিখ ${day(known, "bn")} আছে। ${age.bn} ধরে আনুমানিক ${day(due, "bn")} দিয়ে বদলাব? আগের তারিখ ডাক্তার দিয়ে থাকলে না বলুন।`);
+      return confirm(state, say, [{ method: "POST", url: "/api/jibonrekha", idempotencyKey: newKey(), body: record
+        ? { type: "edit_pregnancy", record: { id: record.id, label: record.label, ...dates } }
+        : { type: "pregnancy", record: { label: lang === "bn" ? "আমার গর্ভকাল" : "My pregnancy", ...dates } } }]);
     }
     case "save_diary": {
       const body = { text: action.text.slice(0, 10000), occurredAt: new Date(now).toISOString() };

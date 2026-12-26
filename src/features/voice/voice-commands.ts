@@ -51,9 +51,13 @@ export type VoiceAction =
   | { type: "save_diary"; text: string }
   /** "ডাক্তারকে জিজ্ঞেস করতে চাই …": her own words to her provider via Bondhon; asks what to say if missing. */
   | { type: "message_doctor"; text: string | null }
+  /** "৫০০ মিলি পানি খেলাম": one water entry in Shusthota, after her yes. */
+  | { type: "log_water"; ml: number }
+  /** "আমার সাত মাস চলছে, প্রোফাইলে যোগ করো": an estimated due date in Jibonrekha, after her yes. */
+  | ({ type: "set_pregnancy" } & PregnancyAge)
   | { type: "unknown"; text: string };
 
-import { asciiDigits, parseMeasurement, type ParsedMeasurement } from "./voice-numbers";
+import { asciiDigits, parseMeasurement, parsePregnancyAge, type ParsedMeasurement, type PregnancyAge } from "./voice-numbers";
 import { parsePothIntent } from "../poth/poth-intent";
 import { inScope } from "./voice-scope";
 import { introduce } from "./voice-email";
@@ -131,7 +135,7 @@ const OPEN = ["open", "go to", "show", "show me", "take me to", "খোলো", 
 const SEARCH = ["find", "search", "search for", "look for", "খুঁজুন", "খোঁজো", "খুঁজে দাও", "khujo"];
 const WRITE_BN = ["লিখে দাও", "লিখে দিন", "লেখো", "লিখো", "লিখুন", "টাইপ করো", "likhe dao", "lekho"];
 // "don't open Barta", "বার্তা খুলো না": a negated command is never acted on.
-const NEGATION = /(?:^|\s)(?:don'?t|do not|never|not)\s|(?:\s|^)(?:না|নাহ|করো না|কোরো না)$/iu;
+export const NEGATION = /(?:^|\s)(?:don'?t|do not|never|not)\s|(?:\s|^)(?:না|নাহ|করো না|কোরো না)$/iu;
 
 const stripQuotes = (s: string) => s.replace(/^["“”'‘’«»]+|["“”'‘’«»]+$/gu, "").trim();
 const FILLERS = /(?:^|\s)(?:a|an|the|me|for me|please|some|any|one|দয়া করে)(?=\s|$)/giu;
@@ -358,10 +362,12 @@ const WHEN = rx(String.raw`^(?:আজ\S*|কাল\S*|আগামী\S*|পর�
 function phase1Action(lower: string, text: string, said: string, asked: boolean): VoiceAction | null {
   if (SIGN_IN.test(lower) && !SIGN_OUT.test(lower)) return { type: "sign_in" };
   // Before the refusal check: "I don't have an account" is a request, not a refusal.
-  if (wantsAccount(lower)) return { type: "create_account", ...introduce(said) };
+  // "Add my seven months to my profile" is her pregnancy, not a new account: the decision model takes it from here.
+  const aboutPregnancy = parsePregnancyAge(lower) !== null;
+  if (!aboutPregnancy && wantsAccount(lower)) return { type: "create_account", ...introduce(said) };
   // Closest meaning: the account word alone ("একাউন্ট", "account please") most likely asks for one. Safe, because
   // sign-up first asks her name and nothing is created before her final yes.
-  if (!asked && ACCOUNT.test(lower) && !NOT_SIGN_UP.test(lower) && !OWN_ACCOUNT.test(lower)) return { type: "create_account" };
+  if (!asked && !aboutPregnancy && ACCOUNT.test(lower) && !NOT_SIGN_UP.test(lower) && !OWN_ACCOUNT.test(lower)) return { type: "create_account" };
   // Before the refusal check: "don't let the doctor see my records" asks to stop sharing.
   // "শেয়ার বন্ধ করো না" (don't stop sharing) is still a refusal.
   if (STOP_SHARING.test(lower) && !asked && (!refuses(lower) || /don'?t let|do not let/iu.test(lower))) return { type: "stop_sharing" };
@@ -423,7 +429,7 @@ function callIndex(lower: string): number | null {
 }
 
 /** "আগামী মঙ্গলবার সকালে", "tomorrow morning": her own day and time words, in her order, or null. */
-function whenWords(said: string): string | null {
+export function whenWords(said: string): string | null {
   const words = nf(said).split(/\s+/u).filter((word) => WHEN.test(asciiDigits(word).toLowerCase()));
   return words.length ? words.join(" ") : null;
 }
