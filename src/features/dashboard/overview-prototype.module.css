@@ -70,7 +70,9 @@
   box-sizing: border-box;
 }
 .heroText { flex: 1 1 16.25rem; min-width: 0; } /* 260px */
-.root .heroText h1 { margin: 0; font-size: 2rem; line-height: 1.25; overflow-wrap: break-word; } /* 32px */
+/* Specificity must beat the shell's .app-module h1[class] colour/size rule
+   (app-module.css), which otherwise paints the hero title dark on teal. */
+.root .hero .heroText h1 { margin: 0; font-size: 2rem; line-height: 1.25; overflow-wrap: break-word; color: #fff; } /* 32px */
 .heroText p { margin: 0.5rem 0 1rem; font-size: 1.125rem; line-height: 1.5; } /* 18px */
 .root .heroCta {
   display: inline-block;
