@@ -66,6 +66,13 @@ test("doctor/CHW and supporter landings use the same design with real counts", (
   assert.match(supporter, /role === "supporter" && tasks !== null \? "sr-only"/);
 });
 
+test("hero title stays white against the shell heading rule", () => {
+  // .app-module h1[class] in app-module.css sets color: var(--pro-text);
+  // the hero title rule needs higher specificity + explicit light colour,
+  // or it renders dark-on-teal in the real shell (live defect 2026-12-26).
+  assert.match(css, /\.root \.hero \.heroText h1 \{[^}]*color: #fff/);
+});
+
 test("no sample prototype values are hardcoded", () => {
   for (const file of [mother, provider, supporter]) {
     assert.doesNotMatch(file, /নীলা/);
