@@ -42,7 +42,6 @@ import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { smartwatchEnabledFrom } from "./feature-gates";
 import { demoTagText, isDemoBaby, isDemoPregnancy, isDemoSourceNote, pregnancyDisplayLabel, pregnancyEndedByBirth, withDemoMark } from "./demo-identity";
 import { PhoneSync } from "./PhoneSync";
-import { SmartwatchCard } from "./SmartwatchCard";
 
 // Shipped feature: ON by default everywhere (production included) so the
 // smartwatch connect can never silently vanish; only an explicit
@@ -2042,9 +2041,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 </GoogleHealthSection>}
                 {phoneSyncEnabled && <PhoneSync hidden={area !== "wellbeing" || (!showConnections && !maternalOverview)} overview={maternalOverview} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
                   onRefresh={() => { window.dispatchEvent(new Event("prohor:phone-sync-change")); void load(); }} />}
-                {smartwatchEnabled && area === "wellbeing" && (showConnections || maternalOverview) && <SmartwatchCard key={accountId}
-                    overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={reportWatch}
-                  onManage={() => revealHealthCard("smartwatch")} />}
                 {area === "wellbeing" && showConnections && <section className="jr-health-manual-source">
                   <h2 id="jr-manual-source" tabIndex={-1}><PenLine size={20} aria-hidden="true" />{L("Manual entry", "নিজে লেখা")} <small>{L("Always on", "সব সময় চালু")}</small></h2>
                   <p>{L("No connection needed. A correction keeps the earlier value.", "কোনো সংযোগ লাগে না। সংশোধন করলে আগের মান থাকে।")}</p>
