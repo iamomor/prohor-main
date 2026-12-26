@@ -194,10 +194,11 @@ function next(state: TaskState, ctx: TaskContext, lang: Lang, now: number, newKe
     }
     case "message_doctor": {
       if (!ctx.providers.length) return { kind: "form", href: "/app/bondhon", say: w("No approved provider is on your list yet. Opening Bondhon.", "আপনার তালিকায় এখনো কোনো অনুমোদিত সেবাদাতা নেই। বন্ধন খুলছি।") };
-      const provider = slots.provider ?? (ctx.providers.length === 1 ? ctx.providers[0].userId : undefined);
-      if (!provider) return ask(state, "provider", w("Which provider should I message?", "কোন সেবাদাতাকে বার্তা পাঠাব?"), ctx.providers.map(p => p.name), again);
+      // Her words first (the follow-up she expects), then who receives them.
       const message = slots.message ?? action.text ?? undefined;
       if (!message) return ask(state, "message", w("What would you like to ask your doctor?", "আপনি ডাক্তারকে কী জিজ্ঞেস করতে চান?"), [], again);
+      const provider = slots.provider ?? (ctx.providers.length === 1 ? ctx.providers[0].userId : undefined);
+      if (!provider) return ask(state, "provider", w("Which provider should I message?", "কোন সেবাদাতাকে বার্তা পাঠাব?"), ctx.providers.map(p => p.name), again);
       const name = ctx.providers.find(p => p.userId === provider)?.name ?? "";
       const body = { recipientUserId: provider, message, method: "text", purpose: lang === "bn" ? "ডাক্তারকে প্রশ্ন" : "Question for my doctor", consentGrantIds: [], reviewConfirmed: true,
         coordination: { termsVersion: bondhonTermsVersion, expiresAt: new Date(now + WEEK).toISOString(), allowReplies: true, language: lang, accommodations: [], records: [] } };

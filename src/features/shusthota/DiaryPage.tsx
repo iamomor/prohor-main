@@ -11,6 +11,7 @@ import { characterCount, graphemePreview } from "./format";
 import { MicButton } from "./voice/MicButton";
 import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 import { SpeakButton } from "./voice/SpeakButton";
+import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 
 /** v6 diary: a lined paper page. Same owner-only API as before; it is never sent to AI, shared or edited later. */
 const MAX = 10000;
@@ -86,7 +87,16 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
   const submitting = useRef(false);
   const request = useRef<AbortController | null>(null);
   const [visible, setVisible] = useState(FIRST_SHOWN);
-  const [text, setText] = useState("");
+  // Words she dictated to Hey Prohor arrive as a one-time handoff draft.
+  const [text, setText] = useState(() => peekVoiceHandoff("draft", (handoff) => handoff.module === "shusthota")?.text.slice(0, MAX) ?? "");
+  useEffect(() => {
+    takeVoiceHandoff("draft", (item) => item.module === "shusthota"); // used by the initializer above
+    return subscribeVoiceHandoff(() => {
+      const handoff = takeVoiceHandoff("draft", (item) => item.module === "shusthota");
+      if (!handoff) return;
+      setText((current) => (current.trim() ? `${current.trimEnd()}\n${handoff.text}`.slice(0, MAX) : handoff.text.slice(0, MAX))); // never overwrite her draft
+    });
+  }, []);
   const [draftRestored, setDraftRestored] = useState(false);
   const [held, setHeld] = useState("");
   const [entries, setEntries] = useState<DiaryHistoryEntry[] | null>(null);

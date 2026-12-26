@@ -183,7 +183,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const [caption, setCaption] = useState(""); // provisional words while she speaks
   const [fromSpeech, setFromSpeech] = useState(false);
   const [reply, setReply] = useState("");
-  const [placed, setPlaced] = useState(""); // the exact words just put in Barta, to check at a glance
+  const [placed, setPlaced] = useState<{ text: string; module: "barta" | "shusthota" } | null>(null); // the exact words just placed, to check at a glance
   const [status, setStatus] = useState("");
   const [pending, setPendingState] = useState<Pending | null>(null);
   const [settings, setSettings] = useState<Settings>({ speak: true, slow: false, ai: true, wake: false, longPause: false, wakeOffer: true, cloudWake: false });
@@ -611,7 +611,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         window.clearTimeout(collapseTimer.current);
         claimTabs(); // another tab stops listening: one utterance, one tab
         setOpen(true); // feedback without moving focus or opening a keyboard
-        setHeard(""); setCaption(""); setFromSpeech(true); setReply(""); setPlaced("");
+        setHeard(""); setCaption(""); setFromSpeech(true); setReply(""); setPlaced(null);
         if (!followUp) setPending(null);
         hfStep("wake");
         chime("wake");
@@ -777,7 +777,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         }
         setPending(null);
         setVoiceHandoff(nav.handoff, path);
-        if (plan.step.type === "write") setPlaced(plan.step.text);
+        if (plan.step.type === "write") setPlaced({ text: plan.step.text, module: plan.step.module === "shusthota" ? "shusthota" : "barta" });
         say(plan.say);
         go(nav.href, focus);
         collapseSoon(hands ? HANDS_FREE_COLLAPSE_MS : COLLAPSE_AFTER_MS);
@@ -1125,7 +1125,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (!asksForAnswer(pendingNow.current)) setPending(null);
     setOpen(true);
     setCaption("");
-    setPlaced("");
+    setPlaced(null);
     claimTabs();
     dispatch({ e: "press", id });
     const lang = bn ? "bn" : "en";
@@ -1332,7 +1332,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const text = pendingNow.current.text;
     setPending(null);
     setVoiceHandoff({ type: "draft", module: "barta", text, ...(mode === "replace" ? { mode } : {}) }, pathname);
-    setPlaced(text);
+    setPlaced({ text, module: "barta" });
     say({ en: "Draft ready in Barta. Check it and send it yourself.", bn: "বার্তায় খসড়া তৈরি হয়েছে। দেখে নিজে পাঠান।" });
     focusWhenReady(draftField);
     collapseSoon();
@@ -1346,7 +1346,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       setPending(null);
       if (current.type === "leave" && current.handoff) {
         setVoiceHandoff(current.handoff, href.split("#")[0]);
-        if (current.handoff.type === "draft") setPlaced(current.handoff.text);
+        if (current.handoff.type === "draft") setPlaced({ text: current.handoff.text, module: current.handoff.module });
       }
       go(href, current.type === "leave" ? current.focus ?? "heading" : "heading");
       collapseSoon();
@@ -1693,8 +1693,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           {reply && !pending && <p className="prohor-voice-reply">{reply}</p>}
           {placed && !pending && (
             <div className="prohor-voice-card">
-              <p className="prohor-voice-card-label">{w({ en: "Draft in Barta", bn: "বার্তায় খসড়া" })}</p>
-              <blockquote>{placed}</blockquote>
+              <p className="prohor-voice-card-label">{placed.module === "shusthota" ? w({ en: "Draft in your diary", bn: "ডায়েরিতে খসড়া" }) : w({ en: "Draft in Barta", bn: "বার্তায় খসড়া" })}</p>
+              <blockquote>{placed.text}</blockquote>
             </div>
           )}
 
