@@ -41,7 +41,6 @@ import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/Googl
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { smartwatchEnabledFrom } from "./feature-gates";
 import { demoTagText, isDemoBaby, isDemoPregnancy, isDemoSourceNote, pregnancyDisplayLabel, pregnancyEndedByBirth, withDemoMark } from "./demo-identity";
-import { PhoneSync } from "./PhoneSync";
 import { SmartwatchCard } from "./SmartwatchCard";
 
 // Shipped feature: ON by default everywhere (production included) so the
@@ -269,7 +268,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [googlePermissionRequest, setGooglePermissionRequest] = useState(0);
   const [googleFocusRequest, setGoogleFocusRequest] = useState(0);
   const [watchFocusRequest, setWatchFocusRequest] = useState(0);
-  const [phoneFocusRequest, setPhoneFocusRequest] = useState(0);
+  const [, setPhoneFocusRequest] = useState(0);
   const [showConnections, setShowConnections] = useState(() => {
     if (typeof window === "undefined") return false;
     const url = new URL(window.location.href);
@@ -285,7 +284,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [healthGuideTrigger, setHealthGuideTrigger] = useState<HTMLElement | null>(null);
   const [healthGuideWeek, setHealthGuideWeek] = useState(12);
   const [healthSubject, setHealthSubject] = useState<"mother" | "baby">("mother");
-  const [phoneStatus, setPhoneStatus] = useState("");
+  const [phoneStatus] = useState("");
   const [watchStatus, setWatchStatus] = useState("");
   const isBabyHealth = healthSubject === "baby";
   const maternalOverview = area === "wellbeing" && !showConnections && !isBabyHealth;
@@ -362,10 +361,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [googleReadRevision, setGoogleReadRevision] = useState(0);
   const [weekProgress, setWeekProgress] = useState<{ written: number | null; skipped: number } | null>(null);
   const [googleConnectionLabel, setGoogleConnectionLabel] = useState("");
-  const [phoneLinked, setPhoneLinked] = useState(false);
+  const [phoneLinked] = useState(false);
   const [watchLinked, setWatchLinked] = useState(false);
   const [googleLinked, setGoogleLinked] = useState(false);
-  const reportPhone = useCallback((label: string, connected = false) => { setPhoneStatus(label); setPhoneLinked(connected); }, []);
   const reportWatch = useCallback((label: string, connected = false) => { setWatchStatus(label); setWatchLinked(connected); }, []);
   const reportGoogle = useCallback((label: string, connected = false) => { setGoogleConnectionLabel(label); setGoogleLinked(connected); }, []);
   const googleConfigured = Boolean(connectedWellbeing);
@@ -2040,8 +2038,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
                     onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
-                {phoneSyncEnabled && <PhoneSync hidden={area !== "wellbeing" || (!showConnections && !maternalOverview)} overview={maternalOverview} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
-                  onRefresh={() => { window.dispatchEvent(new Event("prohor:phone-sync-change")); void load(); }} />}
                 {smartwatchEnabled && area === "wellbeing" && (showConnections || maternalOverview) && <SmartwatchCard key={accountId}
                     overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={reportWatch}
                   onManage={() => revealHealthCard("smartwatch")} />}
