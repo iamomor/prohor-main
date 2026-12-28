@@ -179,3 +179,8 @@ test("stage-neutral journey and baby-record phrases open Jibonrekha, like my pre
     "open my pregnancy"])
     assert.deepEqual(p(said), { type: "open", module: "jibonrekha" }, said);
 });
+
+test("\"add my 7 months to my profile\" is about her pregnancy, never a new account", () => {
+  for (const said of ["amar 7 mash cholche eita amar profile e add koro", "আমার সাত মাস চলছে প্রোফাইলে যোগ করো"]) assert.notEqual(p(said).type, "create_account", said);
+  assert.equal(p("নতুন প্রোফাইল খুলতে চাই").type, "create_account");
+});

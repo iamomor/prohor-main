@@ -132,7 +132,7 @@ function encodeWav(samples: Float32Array) {
  * the finished turn. It does not take the audio session (the recogniser owns this turn) and keeps at most 29 s
  * (the server takes 30). Null when the microphone cannot be opened: the browser's own words are used instead.
  */
-export async function recordTurn(): Promise<{ stop(): Blob | null; cancel(): void } | null> {
+export async function recordTurn(): Promise<{ peek(): Blob | null; stop(): Blob | null; cancel(): void } | null> {
   const Context = audioContextClass();
   if (!Context || !navigator.mediaDevices?.getUserMedia) return null;
   let stream: MediaStream;
@@ -167,16 +167,21 @@ export async function recordTurn(): Promise<{ stop(): Blob | null; cancel(): voi
     stream.getTracks().forEach((track) => track.stop());
     void context.close().catch(() => undefined);
   };
+  const clip = () => {
+    const merged = new Float32Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; }
+    const speech = prepareSpeech(downsample(merged, rate));
+    return speech.speechSeconds < 0.25 ? null : encodeWav(speech.samples);
+  };
   return {
+    /** What was said so far; recording goes on. */
+    peek: () => done ? null : clip(),
     stop() {
       if (done) return null;
       done = true;
       release();
-      const merged = new Float32Array(length);
-      let offset = 0;
-      for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; }
-      const speech = prepareSpeech(downsample(merged, rate));
-      return speech.speechSeconds < 0.25 ? null : encodeWav(speech.samples);
+      return clip();
     },
     cancel() { if (!done) { done = true; release(); } },
   };

@@ -13,9 +13,9 @@ import { builtInSpeechIsBlocked, canRecordAudio, recordTurn, startRecordedDictat
 import { transcribeTurn, turnText, whisperOn, type WhisperVia } from "./voice-whisper";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
-import { instantCommand, isQuestion, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
+import { instantCommand, isQuestion, needsDecision, withoutMotionCommand, moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
-import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
+import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, roleForPath, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, heardItself, setVoiceHandoff, takeVoiceHandoff, VOICE_OPEN_EVENT, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
 import { answerTask, isNo, isYes, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
@@ -61,7 +61,8 @@ const REPLACE = /^(?:replace|replace it|বদলে (?:দাও|দেন|দ�
 const PAUSE_WAKE = /^(?:stop listening|pause|pause wake|pause listening|শোনা বন্ধ(?: করো)?|বিরতি)$/iu;
 
 /** cloudWake: her explicit opt-in to online standby listening where on-device recognition is missing. */
-type Settings = { speak: boolean; slow: boolean; ai: boolean; wake: boolean; longPause: boolean; wakeOffer: boolean; cloudWake: boolean };
+/** aiChosen: she set the decision step herself. Before 26 Dec 2026 it was off by default and saved as off without her choosing. */
+type Settings = { speak: boolean; slow: boolean; ai: boolean; aiChosen?: boolean; wake: boolean; longPause: boolean; wakeOffer: boolean; cloudWake: boolean };
 type Recognition = {
   lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number;
   onstart: (() => void) | null; onend: (() => void) | null;
@@ -88,7 +89,11 @@ type Pending =
   /** "Turn on Hey Prohor" by voice: what standby means was read to her; it starts only on her yes. */
   | { type: "wake_consent"; say: Words; cloud: boolean };
 type TaskCtx = TaskContext & { accountId: string | null };
-const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account", "sign_in", "read_record", "note_activity", "save_mood", "save_diary", "message_doctor"]);
+/** Quiet this long and her words so far are written down and placed early (her turn still ends only at tapSilenceMs). */
+const EARLY_MS = 1_000;
+const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account", "sign_in", "read_record", "note_activity", "save_mood", "save_diary", "message_doctor", "log_water", "set_pregnancy"]);
+/** After these save, their page opens so she sees the result. */
+const SHOW_AFTER = new Set<VoiceAction["type"]>(["log_water", "set_pregnancy", "save_mood", "save_diary"]);
 const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
 /** A task step asking for her password: never shown, never read back. */
@@ -100,7 +105,7 @@ const asksForAnswer = (p: Pending | null): boolean => p !== null && ["confirm", 
 function readSettings(): Settings {
   try {
     const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as Partial<Settings> | null;
-    return { speak: value?.speak !== false, slow: value?.slow === true, ai: value?.ai !== false, wake: value?.wake === true, longPause: value?.longPause === true, wakeOffer: value?.wakeOffer !== false, cloudWake: value?.cloudWake === true };
+    return { speak: value?.speak !== false, slow: value?.slow === true, ai: value?.aiChosen !== true || value.ai !== false, aiChosen: value?.aiChosen === true, wake: value?.wake === true, longPause: value?.longPause === true, wakeOffer: value?.wakeOffer !== false, cloudWake: value?.cloudWake === true };
   } catch {
     return { speak: true, slow: false, ai: true, wake: false, longPause: false, wakeOffer: true, cloudWake: false };
   }
@@ -203,6 +208,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     try { if (on) localStorage.removeItem(WHISPER_OFF_KEY); else localStorage.setItem(WHISPER_OFF_KEY, "1"); } catch { /* private mode: on again next visit */ }
     setWhisperYes(on);
   }, []);
+  /** The decision for her words so far, asked during her closing pause. */
+  const earlyDecision = useRef<{ text: string; reply: ReturnType<typeof askDecision> } | null>(null);
   const turnRecording = useRef<ReturnType<typeof recordTurn> | null>(null);
   const recorder = useRef<{ stop(): void; cancel(): void } | null>(null);
   const intentRequest = useRef<AbortController | null>(null);
@@ -836,7 +843,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       case "ask":
       case "confirm":
         setPending({ type: "task", step, say: step.say, ctx });
-        say(step.say);
+        // The spoken voice is made online: her diary words stay on the card, never in the voice.
+        say(step.state.action.type === "save_diary" ? { en: "Save this in your private diary? Check it here, then say yes or no.", bn: "এটা আপনার ব্যক্তিগত ডায়েরিতে রাখব? এখানে দেখে হ্যাঁ বা না বলুন।" } : step.say);
         return;
       case "say":
       case "cancelled":
@@ -885,7 +893,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           return;
         }
         say(words); setReply(w(words));
-        if (result.outcome === "done") router.refresh();
+        if (result.outcome === "done") {
+          router.refresh();
+          if (step.retry && SHOW_AFTER.has(step.retry.action.type)) go(taskFormHref(step.retry.action), "heading");
+        }
         if (result.outcome === "signin") go(`/sign-in?next=${encodeURIComponent(pathname)}`, "heading");
         return;
       }
@@ -944,6 +955,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (link) { link.scrollIntoView({ block: "center" }); link.focus(); }
     setPending(null); say(words); setReply(w(words));
   }, [say, setPending, w]);
+
+  /** The decision step sees only words the rules do not know, never private ones, and only while she allows it. */
+  const mayDecide = useCallback((text: string) => settingsNow.current.ai && !privatePaths.test(pathNow.current) && !privateWords.test(text) && navigator.onLine, []);
 
   const handle = useCallback(async (raw: string, id: number) => {
     const text = raw.trim().slice(0, 300);
@@ -1024,11 +1038,15 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // any other question goes to Barta, which answers from reviewed sources (routeSpoken, tested in voice-meaning).
     // "সুস্থতাকে বলো …", "go to Bujhi and …": the named module's feature runs, or Barta gets her question (not just an open).
     if (action.type === "open" || action.type === "unknown" || action.type === "help") action = moduleRequest(answer) ?? action;
+    // Exact commands run as said. Everything else is the decision step's to place; the rules' own guess is only for when
+    // that step is off, unreachable or unsure.
     if (action.type === "unknown") action = routeSpoken(answer, pathname);
+    let guess: VoiceAction | null = null;
+    if (needsDecision(action, answer)) { guess = action; if (mayDecide(text)) action = { type: "unknown", text }; }
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
-    if (action.type === "text_size" || action.type === "quiet_mode" || action.type === "unknown") {
+    if (action.type === "text_size" || action.type === "quiet_mode" || guess?.type === "unknown") {
       const changes = proposeAccessPatch(answer, readLocalPreferences());
-      if (changes.length >= 2 || (action.type === "unknown" && changes.length === 1)) {
+      if (changes.length >= 2 || (guess?.type === "unknown" && changes.length === 1)) {
         const ask = { en: "Here is a preview. Keep the changes you want, then apply.", bn: "আগে দেখে নিন। যেগুলো চান রেখে প্রয়োগ করুন।" };
         previewAccessChanges(changes);
         setPending({ type: "settings", changes, chosen: changes.map((change) => change.key), say: ask });
@@ -1040,14 +1058,15 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       }
     }
     let fromModel = false;
-    // The model sees only unclear, non-private commands, and only when she has turned it on.
-    if (action.type === "unknown" && settings.ai && !privatePaths.test(pathname) && !privateWords.test(text) && navigator.onLine) {
+    const early = earlyDecision.current;
+    earlyDecision.current = null;
+    if (action.type === "unknown" && mayDecide(text)) {
       setBusy(true);
       const controller = new AbortController();
       intentRequest.current = controller;
       try {
-        const response = await fetch("/api/ai/voice-intent", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transcript: text }) });
-        const data = (await response.json().catch(() => null)) as { call?: { name: string; args: Record<string, unknown> }; reason?: string; source?: string } | null;
+        // Already asked during her closing pause when the words are the same.
+        const data = await (early?.text === text ? early.reply : askDecision(text, controller.signal));
         if (session.current !== id || startPath !== window.location.pathname) { afterTurn(); return; } // stale: newer session or another page
         const call = data?.call;
         if (data?.reason === "urgent") action = { type: "urgent" };
@@ -1060,7 +1079,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         // "What can I say" is caught by the rules; the model's help is its "no command here", so Barta gets the words.
         if (action.type === "help") action = { type: "unknown", text };
         // The model asking her to choose is a real clarify, never a silent Barta dump.
-        if (call?.name === "clarify" && action.type === "unknown") {
+        if (call?.name === "clarify" && action.type === "unknown" && guess?.type === "unknown") {
           const options = ((call.args.optionKeys as ModuleId[] | undefined) ?? ["barta", "poth", "shonket"]).filter((m) => m !== "home");
           const ask = { en: "I want to do the right thing. Which one did you mean?", bn: "ঠিক কাজটাই করতে চাই। কোনটা বোঝাতে চেয়েছেন?" };
           setPending({ type: "clarify", options: options.length ? options : ["barta", "poth", "shonket"], say: ask });
@@ -1075,6 +1094,14 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       }
     }
     if (session.current !== id) { afterTurn(); return; }
+    if (action.type === "unknown" && guess) action = guess;
+    // Diary words stay on her device; when they are neither an entry nor a question, she chooses. They are never put in Barta.
+    if (action.type === "unknown" && privateWords.test(text) && !isQuestion(text)) {
+      const plan = planVoiceAction(action, { pathname });
+      execute(plan); dispatch({ e: "done", id }); afterTurn(); return;
+    }
+    // Words for her diary are read back and saved after her yes, not left as a draft to press save on.
+    if (action.type === "write" && action.module === "shusthota" && (roleForPath(pathname) === "mother" || await signedIn())) action = { type: "save_diary", text: action.text };
     // Still no command: Barta gets her words and answers from reviewed sources, or says it cannot. PROHOR Voice never answers.
     if (action.type === "unknown") action = questionAction(answer, pathname);
     bartaTalk.current = action.type === "ask_barta";
@@ -1092,7 +1119,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, pathname, pauseWake, say, setPending, settings.ai, w]);
+  }, [afterTurn, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, mayDecide, pathname, pauseWake, say, setPending, w]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id); };
@@ -1173,9 +1200,32 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       let lastHeard = "";
       // A complete command, or yes / no to a waiting card: she need not wait out the long pause, nor for Whisper.
       const instant = (text: string) => !isSecret(pendingNow.current) && (instantCommand(text) || (asksForAnswer(pendingNow.current) && (isYes(text) || isNo(text))));
+      // Her closing pause is used, not wasted: after a second of quiet her words so far are written down and placed.
+      // If she speaks again that work is dropped. Nothing runs before her turn really ends.
+      let early: Promise<string | null> | null = null;
+      let earlyTimer = 0;
+      let stopping = false;
+      earlyDecision.current = null;
+      const speechLanguage = () => listensInEnglish(pendingNow.current) || !bn ? "en" as const : "bn" as const;
+      const mayWrite = (text: string) => !instant(text) && !privateWords.test(text) && !privatePaths.test(pathNow.current);
+      const finished = (written: string | null, browser: string) => saidDone(turnText({ whisper: written, browser, carry }, (text) => parseVoiceCommand(text).type !== "unknown")).text;
+      const forget = () => { window.clearTimeout(earlyTimer); early = null; earlyDecision.current = null; };
+      const startEarly = (heardNow: string) => {
+        if (session.current !== id || isSecret(pendingNow.current) || !mayWrite(heardNow)) return;
+        const work = recording ? recording.then((clip) => clip?.peek() ?? null).then((clip) => clip ? transcribeTurn(clip, speechLanguage()) : null) : Promise.resolve(null);
+        if (recording) early = work;
+        void work.then((written) => {
+          const text = finished(written, heardNow).trim().slice(0, 300);
+          // Dropped meanwhile, answering a card, or already understood by the rules: no decision is needed.
+          if (session.current !== id || (recording && early !== work) || lastHeard !== heardNow || pendingNow.current) return;
+          if (!text || !mayDecide(text) || isUrgent(text) || !needsDecision(moduleRequest(text) ?? routeSpoken(text, pathNow.current), text)) return;
+          earlyDecision.current = { text, reply: askDecision(text).catch(() => null) };
+        });
+      };
       const waitForSilence = (text: string) => {
         window.clearTimeout(quiet);
-        quiet = window.setTimeout(() => { if (session.current === id) { try { rec.stop(); } catch { /* ended */ } } }, !settingsNow.current.longPause && instant(text) ? WAKE_TIMING.clearSilenceMs : tapSilenceMs(settingsNow.current.longPause));
+        if (!stopping) { forget(); earlyTimer = window.setTimeout(() => startEarly(text), EARLY_MS); }
+        quiet = window.setTimeout(() => { if (session.current === id) { stopping = true; try { rec.stop(); } catch { /* ended */ } } }, !settingsNow.current.longPause && instant(text) ? WAKE_TIMING.clearSilenceMs : tapSilenceMs(settingsNow.current.longPause));
       };
       rec.onstart = () => { if (session.current === id) { dispatch({ e: "granted", id }); setStatus(w({ en: "Listening", bn: "শুনছি" })); } };
       rec.onresult = (event) => {
@@ -1189,7 +1239,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         }
         const heardNow = `${finalText}${interim}`;
         setCaption(heardNow); // provisional, replaced in place; nothing runs from it
-        if (saidDone(heardNow).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } }
+        if (saidDone(heardNow).done) { window.clearTimeout(quiet); if (heardNow !== lastHeard) forget(); try { rec.stop(); } catch { /* ended */ } }
         else if (heardNow !== lastHeard) waitForSilence(heardNow); // unchanged interim repeats must not push the end of her turn back
         lastHeard = heardNow;
       };
@@ -1200,6 +1250,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
             : { en: "I could not hear that. Try again or type.", bn: "শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" });
       rec.onend = async () => {
         window.clearTimeout(quiet);
+        window.clearTimeout(earlyTimer);
         if (session.current !== id) { void recording?.then((clip) => clip?.cancel()); return; }
         window.clearTimeout(timer.current);
         recognition.current = null;
@@ -1208,11 +1259,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         // Whisper writes the finished turn; the live words are kept if it is off, busy or heard nothing.
         const clip = words && recording ? (await recording)?.stop() ?? null : null;
         if (turnRecording.current === recording) turnRecording.current = null;
-        if (clip && !instant(words) && !privateWords.test(words) && !privatePaths.test(pathNow.current)) {
+        if (clip && mayWrite(words)) {
           setStatus(w({ en: "Writing down what you said…", bn: "আপনার কথা লিখছি…" }));
-          const written = await transcribeTurn(clip, listensInEnglish(pendingNow.current) || !bn ? "en" : "bn");
+          const written = await (early ?? transcribeTurn(clip, speechLanguage()));
           if (session.current !== id) return;
-          words = saidDone(turnText({ whisper: written, browser: words, carry }, (text) => parseVoiceCommand(text).type !== "unknown")).text;
+          words = finished(written, words);
         }
         if (!words) { fail({ en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }); return; }
         dispatch({ e: "end_speech", id });
@@ -1268,7 +1319,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     } catch {
       fail({ en: "The microphone could not start. You can type instead.", bn: "মাইক চালু হয়নি। চাইলে লিখে দিন।" });
     }
-  }, [afterTurn, bn, cancelPreview, claimTabs, handle, setPending, stopListening, stopSpeech, stopWake, w]);
+  }, [afterTurn, bn, cancelPreview, claimTabs, handle, mayDecide, setPending, stopListening, stopSpeech, stopWake, w]);
 
   useEffect(() => { listenRef.current = (carry?: string) => void startListening(carry); }, [startListening]);
 
@@ -1755,7 +1806,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
             <label><input type="checkbox" checked={settings.speak} onChange={(event) => setSetting({ speak: event.currentTarget.checked })} />{w({ en: "Speak short replies (never in quiet mode)", bn: "ছোট উত্তর শুনিয়ে বলুন (শান্ত মোডে নয়)" })}</label>
             <label><input type="checkbox" checked={settings.slow} onChange={(event) => setSetting({ slow: event.currentTarget.checked })} />{w({ en: "Slow voice", bn: "ধীর কণ্ঠ" })}</label>
             <label><input type="checkbox" checked={settings.longPause} onChange={(event) => setSetting({ longPause: event.currentTarget.checked })} />{w({ en: "Give me more time to finish speaking", bn: "কথা শেষ করতে আমাকে আরও সময় দিন" })}</label>
-            <label><input type="checkbox" checked={settings.ai} onChange={(event) => setSetting({ ai: event.currentTarget.checked })} />{w({ en: "Help me with unclear requests (your words go online; diary words never do)", bn: "অস্পষ্ট কথা বুঝতে সাহায্য করো (কথা অনলাইনে যায়; ডায়েরির কথা কখনো নয়)" })}</label>
+            <label><input type="checkbox" checked={settings.ai} onChange={(event) => setSetting({ ai: event.currentTarget.checked, aiChosen: true })} />{w({ en: "Help me with unclear requests (your words go online; diary words never do)", bn: "অস্পষ্ট কথা বুঝতে সাহায্য করো (কথা অনলাইনে যায়; ডায়েরির কথা কখনো নয়)" })}</label>
             {whisperShown && <label><input type="checkbox" checked={whisperYes} onChange={(event) => setWhisper(event.currentTarget.checked)} />{w(WHISPER_SETTING)}</label>}
             {settings.wake
               ? <div className="prohor-voice-row">
@@ -1820,6 +1871,15 @@ const CLOUD_WAKE_NOTICE: Words = {
   en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR listens online: while this page is open and in front, the sound of the room is sent online so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
   bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর অনলাইনে শুনবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ অনলাইনে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",
 };
+
+const signedIn = () => fetch("/api/me").then((response) => response.ok, () => false);
+
+type Decision = { call?: { name: string; args: Record<string, unknown> }; reason?: string; source?: string } | null;
+/** Which one thing she wants (/api/ai/voice-intent). It only names an action; nothing runs from here. */
+async function askDecision(text: string, signal?: AbortSignal): Promise<Decision> {
+  const response = await fetch("/api/ai/voice-intent", { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transcript: text }) });
+  return (await response.json().catch(() => null)) as Decision;
+}
 
 /** Barta's reviewed danger rules (bleeding, fits, crisis): these always open help. */
 function isUrgent(said: string) {

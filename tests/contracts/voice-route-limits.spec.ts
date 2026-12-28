@@ -123,7 +123,7 @@ test("auto language lets Whisper detect it; the page can ask whether Whisper is 
 const both = { OPENAI_API_KEY: "synthetic-openai", OPENROUTER_API_KEY: "synthetic-openrouter", GEMINI_API_KEY: "synthetic-gemini" };
 const whisperReply = (text: string) => Response.json({ text });
 
-test("OpenRouter chosen: Whisper large v3 through OpenRouter, with its key and her language", async () => {
+test("OpenRouter chosen: speech-to-text through OpenRouter, with its key and her language", async () => {
   const seen: { url: string; model: unknown; language: unknown; auth: string | null }[] = [];
   const h = transcribeWith({ OPENROUTER_API_KEY: "synthetic-openrouter", PROHOR_STT_PROVIDER: "openrouter" }, (url, init) => {
     const form = init.body as FormData;
@@ -131,8 +131,8 @@ test("OpenRouter chosen: Whisper large v3 through OpenRouter, with its key and h
     return whisperReply("বার্তা খোলো");
   });
   const response = await h.post(clipRequest("bn"));
-  expect(await response.json()).toMatchObject({ text: "বার্তা খোলো", model: "openai/whisper-large-v3-turbo" });
-  expect(seen).toEqual([{ url: "https://openrouter.ai/api/v1/audio/transcriptions", model: "openai/whisper-large-v3-turbo", language: "bn", auth: "Bearer synthetic-openrouter" }]);
+  expect(await response.json()).toMatchObject({ text: "বার্তা খোলো", model: "openai/gpt-4o-mini-transcribe" });
+  expect(seen).toEqual([{ url: "https://openrouter.ai/api/v1/audio/transcriptions", model: "openai/gpt-4o-mini-transcribe", language: "bn", auth: "Bearer synthetic-openrouter" }]);
 });
 
 test("the provider setting lists the services in order; each busy one passes to the next, ending with Gemini", async () => {
@@ -174,8 +174,8 @@ test("voice-intent answers 429 with clarify before any model call", async () => 
   const h = harness("src/app/api/ai/voice-intent/route.ts", {
     "@/features/barta/safety-gate": { getBartaSafetyResponse: () => undefined },
     "@/features/voice/voice-commands": { parseVoiceCommand: () => ({ type: "unknown" }) },
-    "@/features/voice/voice-intent": { VOICE_SYSTEM_INSTRUCTION: "", clarifyCall: { name: "clarify", args: {} },
-      validateVoiceToolCall: () => ({ name: "clarify", args: {} }), voiceTools: [{ functionDeclarations: [] }] },
+    "@/features/voice/voice-intent": { DECISION_INSTRUCTION: "", DECISIONS: {}, clarifyCall: { name: "clarify", args: {} },
+      decisionCall: () => ({ name: "clarify", args: {} }) },
   }, {});
   const response = await h.post(new Request("http://localhost/api/ai/voice-intent", { method: "POST",
     headers: { origin: "http://localhost", "content-type": "application/json" }, body: JSON.stringify({ transcript: "open poth" }) }));
@@ -229,8 +229,8 @@ test("a danger phrase still opens help when the voice limit is used up", async (
   const h = harness("src/app/api/ai/voice-intent/route.ts", {
     "@/features/barta/safety-gate": { getBartaSafetyResponse: () => ({ status: "abstained", reason: "urgent_care" }) },
     "@/features/voice/voice-commands": { parseVoiceCommand: () => ({ type: "unknown" }) },
-    "@/features/voice/voice-intent": { VOICE_SYSTEM_INSTRUCTION: "", clarifyCall: { name: "clarify", args: {} },
-      validateVoiceToolCall: () => ({ name: "clarify", args: {} }), voiceTools: [{ functionDeclarations: [] }] },
+    "@/features/voice/voice-intent": { DECISION_INSTRUCTION: "", DECISIONS: {}, clarifyCall: { name: "clarify", args: {} },
+      decisionCall: () => ({ name: "clarify", args: {} }) },
   }, {});
   const response = await h.post(new Request("http://localhost/api/ai/voice-intent", { method: "POST",
     headers: { origin: "http://localhost", "content-type": "application/json" }, body: JSON.stringify({ transcript: "heavy bleeding" }) }));
@@ -311,4 +311,41 @@ test("read-back audio without Azure is an honest 503 and never uses bundled or l
   const h = readBack({ config: { provider: "bundled", key: "synthetic-signing-key-that-is-long-enough" } });
   expect((await h.post(readBackBody())).status).toBe(503);
   expect(h.fetchCalls()).toBe(0);
+});
+
+// The decision step: one fixed-choice question to OpenRouter's Decisions API; her words are the only text sent.
+const intentRoute = (provider: Provider, env: Record<string, string> = { OPENROUTER_API_KEY: "synthetic-openrouter" }) => harness("src/app/api/ai/voice-intent/route.ts", {
+  "@/features/barta/safety-gate": { getBartaSafetyResponse: () => undefined },
+  "@/features/voice/voice-commands": { parseVoiceCommand: () => ({ type: "unknown" }) },
+  "@/features/voice/voice-intent": { DECISIONS: { ask_barta: "a", urgent: "b", unclear: "c" }, DECISION_INSTRUCTION: "pick", clarifyCall: { name: "clarify", args: {} },
+    decisionCall: (choice: string, said: string) => ({ name: choice, args: { text: said } }) },
+}, env, { retryAfter: 0, provider });
+const askIntent = (transcript = "pete betha") => new Request("http://localhost/api/ai/voice-intent", { method: "POST",
+  headers: { origin: "http://localhost", "content-type": "application/json" }, body: JSON.stringify({ transcript }) });
+const decision = (choice: string, probabilities: Record<string, number>) => Response.json({ answers: { intent: { type: "choice", choice, confidence: probabilities[choice], probabilities } } });
+
+test("voice-intent asks the decision model with her words and the fixed choices", async () => {
+  let sent: { url: string; auth: string | null; body: { model: string; state: string; questions: { intent: { type: string; criteria: object } } } } | undefined;
+  const h = intentRoute((url, init) => { sent = { url, auth: new Headers(init.headers).get("authorization"), body: JSON.parse(String(init.body)) }; return decision("ask_barta", { ask_barta: 0.9, urgent: 0.02 }); });
+  const response = await h.post(askIntent());
+  expect(await response.json()).toEqual({ call: { name: "ask_barta", args: { text: "pete betha" } }, source: "model" });
+  expect(sent?.url).toBe("https://openrouter.ai/api/v1/decisions"); expect(sent?.auth).toBe("Bearer synthetic-openrouter");
+  expect(sent?.body).toMatchObject({ model: "google/gemini-decision-2", state: "pete betha", questions: { intent: { type: "choice", criteria: { ask_barta: "a", urgent: "b", unclear: "c" } } } });
+  expect(h.fetchCalls()).toBe(1);
+});
+
+test("even a small chance of danger opens help; a weak guess asks her instead", async () => {
+  const danger = await (await intentRoute(() => decision("ask_barta", { ask_barta: 0.67, urgent: 0.15 })).post(askIntent())).json();
+  expect(danger).toMatchObject({ call: { name: "show_help" }, reason: "urgent" });
+  const weak = await (await intentRoute(() => decision("ask_barta", { ask_barta: 0.3, urgent: 0.01 })).post(askIntent())).json();
+  expect(weak.call.name).toBe("clarify");
+});
+
+test("one failed decision is tried again; two failures or no key answer clarify", async () => {
+  let calls = 0;
+  const flaky = await (await intentRoute(() => ++calls === 1 ? new Response("{}", { status: 503 }) : decision("ask_barta", { ask_barta: 0.9 })).post(askIntent())).json();
+  expect(flaky).toMatchObject({ call: { name: "ask_barta" }, source: "model" }); expect(calls).toBe(2);
+  expect(await (await intentRoute(() => new Response("{}", { status: 402 })).post(askIntent())).json()).toMatchObject({ call: { name: "clarify" }, source: "fallback", reason: "model-402" });
+  const off = intentRoute(() => new Response("{}"), {});
+  expect(await (await off.post(askIntent())).json()).toMatchObject({ source: "fallback", reason: "model-off" }); expect(off.fetchCalls()).toBe(0);
 });

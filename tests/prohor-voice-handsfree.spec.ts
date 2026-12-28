@@ -10,9 +10,10 @@ async function setup(page: Page, opts: { availability?: string; deny?: boolean; 
   // The server's Whisper is off here: these tests are about turns, not transcription (the Whisper tests turn it on).
   await page.route("**/api/ai/transcribe", (route) => route.request().method() === "GET" ? route.fulfill({ json: { whisper: false, via: null } }) : route.fallback());
   await page.addInitScript((o) => {
+    sessionStorage.setItem("prohor-voice-mic-consent", "yes"); // she already agreed to the microphone notice
     if (!sessionStorage.getItem("hf-init")) {
       localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 }));
-      localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, wake: o.wake === true }));
+      localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, aiChosen: true, wake: o.wake === true }));
       sessionStorage.setItem("hf-init", "1");
     }
     type Res = { transcript: string; isFinal: boolean };
@@ -63,7 +64,7 @@ test("first visit: the orb renders, explains hands-free, and only then starts on
   await expect(fab).toHaveAccessibleName("Talk to PROHOR");
   await expect(fab.locator(".prohor-orb")).toBeVisible();
   expect(await recCount(page)).toBe(0); // no microphone before she chooses
-  await page.evaluate(() => { localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false })); });
+  await page.evaluate(() => { localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, aiChosen: true })); });
   await page.reload();
   await fab.click(); // tap-to-talk still works and opens the card
   await page.evaluate(() => (window as unknown as { __active: { finish(): void } }).__active?.finish());

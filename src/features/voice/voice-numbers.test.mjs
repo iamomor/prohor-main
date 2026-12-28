@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadTs } from "./load-ts.mjs";
 
-const { parseSpokenNumber, parseMeasurement, findNumbers } = await loadTs(new URL("./voice-numbers.ts", import.meta.url));
+const { parseSpokenNumber, parseMeasurement, findNumbers, parseWater, parsePregnancyAge } = await loadTs(new URL("./voice-numbers.ts", import.meta.url));
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test("spoken Bangla and English numbers, Bangla and Latin digits", () => {
@@ -33,4 +33,19 @@ test("measurements from what she says", () => {
 test("questions, missing numbers and half a blood pressure are not measurements", () => {
   for (const s of ["আমার হিমোগ্লোবিন কেমন?", "what is a normal blood pressure", "হিমোগ্লোবিন", "BP 120", "ওজন কত হওয়া উচিত"])
     assert.equal(parseMeasurement(s), null, s);
+});
+
+test("water she drank, in millilitres; an amount without a unit is never guessed", () => {
+  for (const [said, want] of [["ajke ami 500ml pani khelam", 500], ["আজকে আমি ৫০০ মিলি পানি খেলাম", 500], ["আমি পাঁচশো মিলি পানি খেলাম", 500],
+    ["দুই গ্লাস পানি খেয়েছি", 500], ["pani khaisi 2 glass", 500], ["এক লিটার পানি খাইছি", 1000], ["আধা লিটার পানি শেষ করলাম", 500],
+    ["দেড় লিটার পানি খেলাম", 1500], ["i drank 300 ml of water", 300], ["আধা ঘণ্টা আগে ২৫০ মিলি পানি খেলাম", 250],
+    ["পানি খেয়েছি ৫০০", null], ["অনেক পানি খেয়েছি", null], ["৯০ লিটার পানি", null]])
+    assert.equal(parseWater(said), want, said);
+});
+
+test("how far along she is: months or weeks she said, else null", () => {
+  for (const [said, want] of [["amar 7 mash cholche", { unit: "month", value: 7 }], ["আমার সাত মাস চলছে", { unit: "month", value: 7 }],
+    ["আমি ২৮ সপ্তাহের গর্ভবতী", { unit: "week", value: 28 }], ["i am five months pregnant", { unit: "month", value: 5 }], ["ami 32 week pregnant", { unit: "week", value: 32 }],
+    ["আমার সাড়ে সাত মাস চলছে", null], ["৬ মাস ২ সপ্তাহ", null], ["১২ মাস চলছে", null], ["৫০ সপ্তাহ", null], ["আমি গর্ভবতী", null]])
+    assert.deepEqual(plain(parsePregnancyAge(said)), want, said);
 });
