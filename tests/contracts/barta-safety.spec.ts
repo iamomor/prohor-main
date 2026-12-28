@@ -60,8 +60,8 @@ test("general education can continue to retrieval", () => {
 
 test("an amount of water she drank is not waters breaking; anything more in the sentence is still checked", () => {
   const urgent = (question: string) => (getBartaSafetyResponse(question, "en") as { reason?: string } | undefined)?.reason === "urgent_care";
-  for (const said of ["i drank 300 ml of water just now", "I drank two glasses of water", "i drank 500ml water"]) expect(urgent(said), said).toBe(false);
-  for (const said of ["I drank water and my waters broke", "my waters broke", "I drank a glass of water and I am bleeding heavily", "water is leaking"]) expect(urgent(said), said).toBe(true);
+  for (const said of ["i drank 300 ml of water just now", "I drank two glasses of water", "i drank 500ml water", "can you add half a litre of water for me", "log 500 ml water today"]) expect(urgent(said), said).toBe(false);
+  for (const said of ["I drank water and my waters broke", "my waters broke", "I drank a glass of water and I am bleeding heavily", "water is leaking", "can you add that my water broke", "log a litre of water leaking"]) expect(urgent(said), said).toBe(true);
 });
 
 test("a normal blood pressure reading on its own is not an emergency; a high one or any symptom still is checked", () => {

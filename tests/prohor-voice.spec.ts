@@ -15,7 +15,7 @@ async function setup(page: Page) {
     sessionStorage.setItem("prohor-voice-mic-consent", "yes"); // she already agreed to the microphone notice
     if (!sessionStorage.getItem("voice-test-init")) {
       localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 }));
-      localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false }));
+      localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, aiChosen: true }));
       sessionStorage.setItem("voice-test-init", "1");
     }
     type Rec = { onstart?: () => void; onresult?: (e: unknown) => void; onend?: () => void; onerror?: (e: unknown) => void };
@@ -610,4 +610,60 @@ test("her closing pause is used: her words are placed before the turn ends, once
   await expect(panel(page).getByText(/Add 500 ml of water/u)).toHaveCount(0);
   await expect(panel(page).getByText(/Add 500 ml of water/u).first()).toBeVisible({ timeout: 10_000 });
   expect(asked).toEqual(["ajke ami 500ml pani khelam"]); expect(saved).toEqual([]);
+});
+
+test("words for her diary: read back, saved to her diary after her yes, never sent to the decision step or to Barta", async ({ page }) => {
+  const { asked } = await deciding(page, { name: "ask_barta", args: { text: "wrong" } });
+  const barta = bartaQuestions(page);
+  const entries: { text?: string }[] = [];
+  await page.route("**/api/diary", (route) => { if (route.request().method() === "POST") entries.push(route.request().postDataJSON()); return route.fulfill({ status: 201, json: { saved: true } }); });
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "এই প্রহর তুমি কি আজকে আমার ডায়েরিতে লিখে দিতে পারবা যে আমি আজকে খুব ভালো আছি");
+  await expect(panel(page).getByText(/Save this in your private diary/u).first()).toBeVisible();
+  expect(entries).toEqual([]);
+  await run(page, "হ্যাঁ");
+  await expect.poll(() => entries.length).toBe(1);
+  expect(entries[0].text).toBe("আমি আজকে খুব ভালো আছি".normalize("NFKC"));
+  expect(asked).toEqual([]); expect(barta).toEqual([]);
+});
+
+test("a request asked politely is decided, not dropped into Barta; the rules' guess is only the fallback", async ({ page }) => {
+  const { asked } = await deciding(page, { name: "log_water", args: { ml: 500 } });
+  const barta = bartaQuestions(page);
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "আমি ৫০০ মিলি পানি খেলাম লিখে দাও");
+  await expect(panel(page).getByText(/Add 500 ml of water/u).first()).toBeVisible();
+  expect(asked).toHaveLength(1); expect(barta).toEqual([]);
+});
+
+test("a browser that saved the old default (decision step off) uses the decision step; her own switch-off is kept", async ({ page }) => {
+  const { asked } = await deciding(page, { name: "log_water", args: { ml: 500 } });
+  await page.addInitScript(() => { if (!sessionStorage.getItem("old")) { sessionStorage.setItem("old", "1"); localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, wakeOffer: false })); } else if (sessionStorage.getItem("old") === "2") localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: false, aiChosen: true })); });
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "ajke ami 500ml pani khelam");
+  await expect(panel(page).getByText(/Add 500 ml of water/u).first()).toBeVisible();
+  expect(asked).toHaveLength(1);
+  await page.evaluate(() => sessionStorage.setItem("old", "2"));
+  await page.reload();
+  await openTyped(page);
+  await run(page, "ajke ami 500ml pani khelam");
+  await page.waitForTimeout(1_500);
+  expect(asked).toHaveLength(1);
+});
+
+test("her diary words are shown to check, but never sent to the online voice", async ({ page }) => {
+  await deciding(page, { name: "clarify", args: {} });
+  // No voice on the device, as for Bangla on most laptops: the reply is made online.
+  await page.addInitScript(() => { localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: true, slow: false, ai: true })); speechSynthesis.getVoices = () => []; });
+  const spoken: string[] = [];
+  await page.route("**/api/ai/barta-audio", (route) => { spoken.push(route.request().postData() ?? ""); return route.fulfill({ status: 503, json: {} }); });
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "write in my diary that I feel wonderful today");
+  await expect(panel(page).getByText(/private diary: "I feel wonderful today"/u).first()).toBeVisible();
+  await expect.poll(() => spoken.some((body) => /private diary/u.test(body))).toBe(true);
+  expect(spoken.join(" ")).not.toContain("wonderful");
 });

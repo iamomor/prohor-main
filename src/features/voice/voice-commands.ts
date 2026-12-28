@@ -97,7 +97,7 @@ const findModule = (text: string): { module: ModuleId; rest: string } | undefine
   return best && { module: best.module, rest: best.rest };
 };
 
-const WAKE = new RegExp(nf("^(?:(?:hey|hay|hi|hello|helo|ok|okay|হে|হেই|হাই|হ্যালো|হেলো|ওকে)[,\\s]*)?(?:pro\\s?h[oa]r|pra\\s?h[oa]r|proho|porhor|প্রহর|প্রোহর)[,!।.\\s]*(?:(?:কথা বলো|কথা বলুন|শোনো|শুনছো|শুনছেন|শুনুন|listen)(?![\\p{L}\\p{M}])[,!।.\\s]*)?"), "iu");
+const WAKE = new RegExp(nf("^(?:(?:hey|hay|hi|hello|helo|ok|okay|হে|হেই|এই|হাই|হ্যালো|হেলো|ওকে)[,\\s]*)?(?:pro\\s?h[oa]r|pra\\s?h[oa]r|proho|porhor|প্রহর|প্রোহর)[,!।.\\s]*(?:(?:কথা বলো|কথা বলুন|শোনো|শুনছো|শুনছেন|শুনুন|listen)(?![\\p{L}\\p{M}])[,!।.\\s]*)?"), "iu");
 /** A plain greeting gets the page's help, never a clarification or a model call. */
 const GREETING = /^(?:hello|hi|hey|good (?:morning|afternoon|evening)|assalamu ?alaikum|salam|হ্যালো|হাই|নমস্কার|আসসালামু আলাইকুম|সালাম|শুভ সকাল)$/iu;
 const has = (text: string, words: string[]) =>
@@ -171,11 +171,15 @@ const NOTE_WORD = new RegExp(nf(String.raw`নোট|লিখে রাখ|অ�
 const MOOD_BAD = new RegExp(nf(String.raw`মন(?:টা)? (?:ভালো নেই|ভালো না|খারাপ)|মন খারাপ লাগছে|feeling (?:sad|low|down)|i feel (?:sad|low|down)`), "iu");
 const MOOD_GOOD = new RegExp(nf(String.raw`মন(?:টা)? ভালো(?: লাগছে| আছে)?|ভালো লাগছে আজ|feeling (?:good|happy|better)`), "iu");
 const DOCTOR_MESSAGE = new RegExp(nf(String.raw`(?:ডাক্তার|doctor|সেবাদাতা)\S*\s*(?:কে|এর কাছে)?\s*(?:জিজ্ঞেস|জিজ্ঞাসা|বলতে|জানাতে|message|মেসেজ)\S*\s*(?:করতে)?\s*(?:চাই|চাচ্ছি|চাইছি)?`), "iu");
+/** "আমার ডাক্তারকে জানাও যে …": the order to PROHOR; what follows is the message. */
+export const TELL_DOCTOR = new RegExp(nf(String.raw`^(?:(?:আমার|my|amar)\s+)?(?:ডাক্তার|doctor|daktar)\S*\s+(?:(?:ম্যাডাম\S*|আপা\S*|সাহেব\S*|স্যার\S*|একটু)\s+)*(?:বলো|বলেন|বলুন|বলে দাও|জানাও|জানান|জানিয়ে দাও|জিজ্ঞেস করো|bolo|bole dao|janao|janiye dao)(?:\s+(?:যে|je))?(?=\s|$)|^(?:tell|ask|message)\s+(?:my\s+|the\s+)?doctor\s*(?:(?:that|to say)(?=\s))?`), "iu");
 const DOCTOR_TALK = new RegExp(nf(String.raw`(?:ডাক্তার|doctor)\S*\s*(?:সাথে|সঙ্গে|with)\s*(?:কথা বলতে|talk|speak)\s*(?:চাই|চাচ্ছি|চাইছি)`), "iu");
 
 /** Activity / mood / diary / doctor-message by meaning; null when none of these is what she said. */
 function noteAction(lower: string, said: string): VoiceAction | null {
   if (DOCTOR_TALK.test(lower)) return { type: "message_doctor", text: null };
+  const told = said.match(TELL_DOCTOR);
+  if (told) return { type: "message_doctor", text: said.slice(told[0].length).trim() || null };
   const dm = lower.match(DOCTOR_MESSAGE);
   if (dm && /(?:জিজ্ঞেস|বলতে|জানাতে|message|মেসেজ)/iu.test(lower)) {
     const rest = said.slice((dm.index ?? 0) + dm[0].length).replace(/^[\s,;:।]+/u, "").trim();
@@ -187,8 +191,46 @@ function noteAction(lower: string, said: string): VoiceAction | null {
   return null;
 }
 
+/** Every spelling speech-to-text gives "diary", in either form of য়; never "ডায়রিয়া" (diarrhoea). */
+const DIARY = "(?:diary|journal|(?<![a-z])da(?:y|i|ye|yi)e?ri(?![a-z]*[ay]a)|ডা(?:\\u09DF|\\u09AF\\u09BC|ই)[েোা]?র[িী](?!\\u09DF|\\u09AF))";
+
+const CAN_YOU: [RegExp, string][] = ([
+  ["দিতে", "দাও"], ["রাখতে", "রাখো"], ["জানাতে", "জানাও"], ["করতে", "করো"], ["বলতে", "বলো"], ["খুলতে", "খোলো"], ["দেখাতে", "দেখাও"], ["পাঠাতে", "পাঠাও"],
+  ["dite", "dao"], ["rakhte", "rakho"], ["janate", "janao"], ["korte", "koro"], ["bolte", "bolo"], ["khulte", "kholo"], ["dekhate", "dekhao"], ["pathate", "pathao"],
+] as const).map(([verb, order]) => [new RegExp(nf(`(^|\\s)${verb}\\s+(?:পারবা|পারবে|পারবেন|পারবি|পারো|পারেন|parba|parbe|parben|paro|paren)(?:\\s+(?:কি|ki))?(?:\\s+(?:যে|je))?(?=[\\s,?।]|$)`), "iu"), `$1${nf(order)}`]);
+const YOU = new RegExp(nf("(^|\\s)(?:তুমি|আপনি|তুই|tumi|apni)(?:\\s+(?:কি|ki))?(?=\\s)"), "iu");
+/** "তুমি কি … লিখে দিতে পারবা যে …" asks PROHOR to do it: read as "… লিখে দাও …". "আমি কি খেতে পারব" stays a question. */
+export function asRequest(said: string): string {
+  const english = said.replace(/^\s*(?:(?:can|could|would|will) you(?: please)?|please)\s+(?=(?:write|note|add|save|log|record|put|open|find|book|send)\s)/iu, "");
+  if (english !== said) return english.replace(/[?？]\s*$/u, "");
+  const order = YOU.test(said) ? CAN_YOU.find(([pattern]) => pattern.test(said)) : undefined;
+  return order ? said.replace(YOU, "$1").replace(order[0], order[1]).replace(/\s+/g, " ").replace(/[?？]\s*$/u, "").trim() : said;
+}
+
+const DIARY_VERB = String.raw`(?:লিখ|লেখ|রাখ|যোগ|যুক্ত|অ্যাড|এড|অ্যাড|সেভ|নোট|তুলে|likh|lekh|rakh|jog|add|save|note|write|put)[\p{L}\p{M}]*`;
+const DIARY_HELPER = String.raw`(?:দাও|দেও|দিন|দেন|দিও|রাখো|রাখুন|রাখেন|রাখ|রাখতে|করো|করেন|করুন|কর|করে|হবে|চাই|চাচ্ছি|পারো|তো|প্লিজ|যে|dao|den|din|rakho|rakhen|koro|koren|kore|hobe|chai|je|that)`;
+const DIARY_ASIDE = String.raw`(?:এ|তে|টাতে|একটু|আজকে|আজ|এটা|কথাটা|te|e|ektu|eta|please)`;
+/** The order itself, either way round: "ডায়েরিতে … লিখে রাখো যে", "লিখে রাখো আমার ডায়েরিতে". */
+const DIARY_ORDER = new RegExp(nf(String.raw`(?:^|\s)(?:${DIARY}[\p{L}\p{M}]*(?:\s+${DIARY_ASIDE})*[\s,]+${DIARY_VERB}(?:\s+${DIARY_HELPER})*|${DIARY_VERB}(?:\s+(?:${DIARY_HELPER}|this|down))*\s+(?:(?:আমার|in|to|into|on|my|the|amar)\s+)*${DIARY}[\p{L}\p{M}]*(?:\s+(?:te|e|that|যে))*)(?=[\s,:।.]|$)`), "iu");
+/** Words around the order that are not her entry. */
+const BEFORE_DIARY = new RegExp(nf(String.raw`(?:(?:^|[\s,]+)(?:এটা|এইটা|এই কথাটা|এই কথা|কথাটা|আমার|আমাকে|একটু|প্লিজ|eta|amar|ektu|in|to|into|on|my|the|please))+$`), "iu");
+const ONLY_ASKING = new RegExp(nf(String.raw`^(?:(?:আমি|আমার|আজকে|আজ|এখন|একটু|প্লিজ|ami|amar|ajke|aj|ektu|i|want|would|like|need|to|please)(?:[\s,]+|$))*$`), "iu");
+
+const DIARY_REFUSED = new RegExp(nf(String.raw`${DIARY_VERB}(?:\s+(?:করো|কোরো|koro))?\s+(?:না|na)$`), "iu");
+/** Diary words are found here, on her device, so they need no model: the entry, "" when she has not said it yet, or null. */
+function diaryEntry(said: string): string | null {
+  const text = asRequest(said).replace(/[।.!]+$/u, "").trim();
+  const order = DIARY_ORDER.exec(text);
+  if (!order || isQuestion(text.slice(0, order.index + order[0].length)) || /(?:don'?t|do not|never)\s/iu.test(text.slice(0, order.index + 8))) return null;
+  const after = text.slice(order.index + order[0].length).replace(/^[\s,:।.]+/u, "").trim();
+  const before = text.slice(0, order.index).replace(BEFORE_DIARY, "").trim();
+  if (after) return ONLY_ASKING.test(before) ? after : `${before} ${after}`;
+  return ONLY_ASKING.test(before) ? "" : before;
+}
+
 export const parseVoiceCommand = (raw: string): VoiceAction => {
-  const original = nf(raw).replace(/\s+/g, " ").trim();
+  const spoken = nf(raw).replace(/\s+/g, " ").trim();
+  const original = asRequest(spoken.replace(WAKE, "")) === spoken.replace(WAKE, "") ? spoken : asRequest(spoken.replace(WAKE, ""));
   // Dictated words keep her punctuation and digit script; commands match on a normalised copy.
   const withoutWake = original.replace(WAKE, "").replace(/[।?!.,;:]+$/u, "").trim();
   const text = asciiDigits(withoutWake).replace(/[,;:!?।]+/gu, " ").replace(/\s+/g, " ").trim();
@@ -199,6 +241,10 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   if (has(lower, URGENT) || EMERGENCY_NUMBER.test(lower)) return { type: "urgent" };
   // Seen before the wake words are stripped: "হেই প্রহর চালু করো" names the feature itself.
   if (HANDS_FREE.test(original)) return { type: "hands_free" };
+
+  if (PRIVATE_WORDS.test(lower) && DIARY_REFUSED.test(lower)) return { type: "unknown", text };
+  const entry = diaryEntry(withoutWake);
+  if (entry !== null) return entry ? { type: "write", text: stripQuotes(entry), module: "shusthota" } : { type: "open", module: "shusthota" };
 
   // "write in my diary I feel calm": the target comes first.
   const lead = withoutWake.match(/^(?:write|type|note)\s+(?:in|on|into|to)\s+(.+)$/iu);
@@ -293,7 +339,7 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
 
 /** Words spoken on these pages, or about the diary, never go to a model and are never sent for her. */
 export const PRIVATE_PATHS = /^\/app\/(?:wellbeing|shusthota)(?:\/|$)/u;
-export const PRIVATE_WORDS = /diary|ডায়েরি|journal/iu;
+export const PRIVATE_WORDS = new RegExp(DIARY, "iu");
 
 /** A question is asked of Barta at once; on a private page, or about her diary, it stays a draft she sends herself. */
 export const questionAction = (question: string, pathname: string): VoiceAction =>
@@ -301,9 +347,10 @@ export const questionAction = (question: string, pathname: string): VoiceAction 
     ? { type: "write", text: question, module: "barta" }
     : { type: "ask_barta", text: question };
 
-/** A question goes to Barta's reviewed answers as a draft she sends herself, never to a model first. */
+/** A question is Barta's to answer, unless the decision model places it elsewhere; "can you … for me" is not a question.
+ * It goes to Barta's reviewed answers as a draft she sends herself, never to a model first. */
 export const isQuestion = (raw: string) => {
-  const text = nf(raw).trim().toLowerCase();
+  const text = asRequest(nf(raw)).trim().toLowerCase();
   return /[?？]$/u.test(text)
     || /^(?:what|how|why|when|where|which|who|is|are|can|could|should|do|does|will|may)\s/u.test(text)
     || /(?:^|\s)(?:কি|কী|কেন|কিভাবে|কীভাবে|কখন|কবে|কোথায়|কোন|কত|কিনা|উচিত)(?=\s|$|[?।])/u.test(text)
@@ -500,6 +547,19 @@ export function routeSpoken(said: string, pathname: string): VoiceAction {
   if (asked || (has(nf(said).toLowerCase(), SEARCH) && offTopicSearch(said))) return questionAction(said, pathname);
   return action;
 }
+
+/**
+ * The rules only decide exact commands. A question, an untargeted "write this", a hospital named in passing or a long
+ * sentence that merely mentions a page is the decision model's to place; the rules' guess is used when it cannot answer.
+ */
+export function needsDecision(action: VoiceAction, said: string): boolean {
+  if (action.type === "unknown" || action.type === "ask_barta") return true;
+  if (action.type === "write") return action.module === undefined || (action.module === "barta" && findModule(nf(said).toLowerCase())?.module !== "barta");
+  if (action.type === "search_poth") return !WHERE.test(said) && !has(nf(said).toLowerCase(), SEARCH) && !LOOKING.test(nf(said));
+  if (action.type === "open") return nf(said).replace(WAKE, "").trim().split(/\s+/u).length > 5;
+  return false;
+}
+const LOOKING = new RegExp(nf(String.raw`খুঁজ|খোঁজ|দেখা|চাই|লাগবে|দরকার|find|show|need|want|khuj|dekha|chai|lagbe`), "iu");
 
 const INSTANT = new Set<VoiceAction["type"]>(["urgent", "open", "back", "stop", "repeat", "slower", "read_aloud", "text_size", "help", "quiet_mode", "calm", "family_plan", "sign_in", "hands_free", "read_record", "request_status"]);
 /** A complete command that saves and sends nothing: it runs from the live words, without waiting for Whisper. */

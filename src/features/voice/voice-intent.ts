@@ -2,7 +2,7 @@
 // and nothing else: it writes no text. Every word and number in the resulting action is taken here from what she said,
 // so nothing can be invented, and saving or sending still waits for her "yes" (voice-tasks.ts).
 import { z } from "zod";
-import { MODULE_IDS, NEGATION, whenWords, type ModuleId, type VoiceAction } from "./voice-commands";
+import { MODULE_IDS, NEGATION, TELL_DOCTOR, asRequest, whenWords, type ModuleId, type VoiceAction } from "./voice-commands";
 import { findNumbers, measurementKind, parseMeasurement, parsePregnancyAge, parseWater, type ParsedMeasurement } from "./voice-numbers";
 
 export const CLARIFY_KEYS = ["barta", "poth", "shonket", "jibonrekha", "bujhi", "shusthota", "bondhon", "adapt"] as const;
@@ -13,7 +13,7 @@ export const DECISION_INSTRUCTION =
 
 /** What she may want, as the decision model reads it. */
 export const DECISIONS = {
-  ask_barta: "She asks a health, food, pregnancy, birth or baby question, or tells about pain, a symptom or a worry, and wants advice.",
+  ask_barta: "She asks a health, food, pregnancy, birth or baby question, or tells about pain, a symptom or a worry, and wants advice. Also when she asks how, why or whether to do something, such as how to book or whether to share.",
   urgent: "Danger right now: heavy bleeding, fits, fainting, cannot breathe, baby not moving, waters broken, wants to harm herself, or asks for an ambulance.",
   log_water: "She says she drank an amount of water and it should be recorded. Not a question about how much to drink.",
   mood_difficult: "She says her mood or feelings today are bad, sad, low or upset.",
@@ -25,11 +25,11 @@ export const DECISIONS = {
   note_activity: "She says she walked, did steps or exercised.",
   write_diary: "She wants words written in her diary.",
   search_poth: "She looks for a hospital, clinic, doctor, test or care place: where, near, in a district.",
-  book_visit: "She wants an appointment or to meet her doctor.",
+  book_visit: "She wants an appointment made or to meet her doctor. Not when she asks how to do it, and not when she says not to.",
   message_doctor: "She wants something told or asked to her doctor.",
   share_record: "She wants her report or record sent or shown to her doctor.",
   request_status: "She asks if the doctor saw, accepted or answered her request, or when her appointment is.",
-  stop_sharing: "She wants the doctor or someone to stop seeing her information, or wants her request or appointment cancelled.",
+  stop_sharing: "She wants the doctor or someone who already sees her information to stop seeing it, or an existing request or appointment cancelled. Not when she only says not to share or not to book.",
   create_account: "She wants a new PROHOR account.",
   sign_in: "She wants to log in.",
   open_home: "Open the home or first page.",
@@ -41,11 +41,8 @@ export const DECISIONS = {
   open_poth: "Only open the care finder page.",
   open_bondhon: "Open family and helpers: add or invite husband, family, supporter.",
   open_adapt: "Text size, hard to read or hear, colours, language or accessibility settings.",
-  unclear: "Not something this maternal-care app can do, or too vague to know what she wants.",
+  unclear: "Not something this maternal-care app can do, too vague to know what she wants, or she only says NOT to do something, such as not to book, share or write.",
 } as const;
-
-// "ডাক্তারকে বলো আমার ওষুধ শেষ" → "আমার ওষুধ শেষ": the message without the order to PROHOR.
-const TELL_DOCTOR = new RegExp("^(?:ডাক্তার|doctor|daktar|tell|ask|message)\\S*\\s+(?:(?:my|the|doctor|ম্যাডাম\\S*|আপা\\S*|সাহেব\\S*|স্যার\\S*|একটু)\\s+)*(?:(?:বলো|বলেন|বলুন|বলে দাও|জানাও|জানান|জানিয়ে দাও|জিজ্ঞেস করো|bolo|janao|that|to say)(?:\\s+(?:যে|je))?(?:\\s+|$))?".normalize("NFKC"), "iu");
 
 /** "…লিখো না" / "don't save…": these never become a save, a share or a request. A mood ("ভালো না") is not here. */
 const NEVER_WHEN_REFUSED = ["log_water", "set_pregnancy", "save_measurement", "share_record", "book_visit"];
@@ -69,7 +66,7 @@ export function decisionCall(choice: unknown, transcript: string): VoiceToolCall
       case "write_diary": return { name: "start_draft", args: { module: "shusthota", text: said } };
       case "search_poth": return { name: "search_poth", args: { text: said.slice(0, 120) } };
       case "book_visit": return { name: "book_visit", args: { when: whenWords(said)?.slice(0, 80) } };
-      case "message_doctor": return { name: "message_doctor", args: { text: said.replace(TELL_DOCTOR, "") || undefined } };
+      case "message_doctor": return { name: "message_doctor", args: { text: asRequest(said).replace(TELL_DOCTOR, "").trim() || undefined } };
       case "share_record": case "request_status": case "stop_sharing": case "create_account": case "sign_in": return { name: choice, args: {} };
       default: return typeof choice === "string" && choice.startsWith("open_") ? open(choice.slice(5) as ModuleId) : null;
     }

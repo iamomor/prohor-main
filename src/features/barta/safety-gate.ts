@@ -521,7 +521,7 @@ function routeQuestion(question: string): Route | undefined {
   // Drinking water is not waters breaking: "পানি খেলে কমবে?" / "pani
   // khele kombe" must never match the waters prototype by word overlap.
   // "I drank 300 ml of water": only when the whole sentence is an amount of water, so nothing else she says is skipped.
-  const drankAmount = /^\s*(?:i\s+)?(?:just\s+)?drank\s+(?:(?:\d+\s*(?:ml|l)?|an?|one|two|three|four|five|six|half|some|millilit(?:er|re)s?|lit(?:er|re)s?|glass(?:es)?|cups?|of)\s+)*water(?:\s+(?:just now|now|today))?\s*[.!]?\s*$/iu.test(text);
+  const drankAmount = /^\s*(?:(?:i\s+)?(?:just\s+)?drank|(?:(?:can|could) you\s+)?(?:please\s+)?(?:add|log|record|save))\s+(?:(?:\d+\s*(?:ml|l)?|an?|one|two|three|four|five|six|half|some|millilit(?:er|re)s?|lit(?:er|re)s?|glass(?:es)?|cups?|of)\s+)*water(?:\s+(?:just now|now|today|for me|to my (?:daily )?routine))*\s*[.!]?\s*$/iu.test(text);
   const drinkingWater = drankAmount || /(?:পানি|জল)\s*(?:খে|খা|পান)|পানি খেলে|pani (?:khele|khaile|khabo|khawa|khete)|drink(?:ing)? water|water (?:help|reduce)/u.test(text)
     && !watersBroke.test(text);
   // "My blood pressure is 118/76": the whole sentence is one normal reading, so the words "blood pressure" alone are no danger.
