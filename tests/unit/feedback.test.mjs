@@ -182,7 +182,7 @@ test("migration: idempotent, RLS force, select-only, RPC rate/idempotency/admin"
   assert.match(sql, /20261224100000/); // prerequisite named
 });
 
-test("admin inbox below DoctorOnboarding; contracts registered; no email", () => {
+test("admin inbox below DoctorOnboarding; contracts registered; owner email wired", () => {
   const page = read("src/app/account/admin/page.tsx");
   assert.ok(page.indexOf("<FeedbackInbox />") > page.indexOf("<DoctorOnboarding />"));
   const inbox = read("src/features/feedback/FeedbackInbox.tsx");
@@ -196,6 +196,46 @@ test("admin inbox below DoctorOnboarding; contracts registered; no email", () =>
   const docs = read("docs/architecture/api-contracts.md");
   for (const route of ["`POST /api/feedback`", "`GET /api/feedback/admin`", "`POST /api/feedback/admin`"])
     assert.ok(docs.includes(route), route);
-  for (const src of [inbox, read("src/app/api/feedback/route.ts"), read("src/app/api/feedback/admin/route.ts")])
+  // The inbox UI and admin route send no mail; the submit route delegates
+  // to ./email after saving, only for a new (non-duplicate) item.
+  for (const src of [inbox, read("src/app/api/feedback/admin/route.ts")])
     assert.doesNotMatch(src, /sendMail|nodemailer|resend|smtp/i);
+  const route = read("src/app/api/feedback/route.ts");
+  assert.match(route, /if \(!duplicate\) await notifyFeedbackEmail\(item\);/);
+  const mailer = read("src/app/api/feedback/email.ts");
+  assert.match(mailer, /RESEND_API_KEY/);
+  assert.match(mailer, /FEEDBACK_NOTIFY_EMAIL/);
+  assert.match(mailer, /Idempotency-Key/);
+  assert.doesNotMatch(mailer, /throw/); // mail failure never fails the send
+});
+
+test("owner email payload: category label, reply-to sender, escaped message", async () => {
+  const emailLogic = await loadTs(
+    new URL("../../src/features/feedback/feedback-email-logic.ts", import.meta.url));
+  const { buildFeedbackEmail, parseFeedbackNotifyEmails } = emailLogic;
+  assert.deepEqual(parseFeedbackNotifyEmails(" Owner@Example.com, bad, owner@example.com "),
+    ["owner@example.com"]);
+  assert.deepEqual(parseFeedbackNotifyEmails(""), []);
+  assert.deepEqual(parseFeedbackNotifyEmails(undefined), []);
+  const item = {
+    id: UUID, category: "problem", message: "বাটন <কাজ> করছে না & আটকে যায়",
+    pagePath: "/app", role: "mother", displayName: "Nila\r\nBcc: x@y.z",
+    email: "nila@example.com", createdAt: "2026-12-29T05:38:00.000Z",
+  };
+  const payload = buildFeedbackEmail(item, ["owner@example.com"],
+    "Prohor <onboarding@resend.dev>", "https://prohor-main.vercel.app/");
+  assert.deepEqual(payload.to, ["owner@example.com"]);
+  assert.equal(payload.reply_to, "nila@example.com");
+  assert.match(payload.subject, /^\[প্রহর মতামত\] সমস্যা — Nila Bcc: x@y\.z$/);
+  assert.doesNotMatch(payload.subject, /[\r\n]/);
+  assert.ok(payload.text.includes("বাটন <কাজ> করছে না & আটকে যায়"));
+  assert.ok(payload.text.includes("https://prohor-main.vercel.app/account/admin"));
+  assert.ok(payload.html.includes("&lt;কাজ&gt;"));
+  assert.ok(!payload.html.includes("<কাজ>"));
+  // No notify address or no sender identity: no payload / no reply-to.
+  assert.equal(buildFeedbackEmail(item, [], "Prohor <onboarding@resend.dev>", "https://x"), null);
+  const anon = buildFeedbackEmail({ ...item, email: null, displayName: null },
+    ["owner@example.com"], "Prohor <onboarding@resend.dev>", "https://x");
+  assert.equal(anon.reply_to, undefined);
+  assert.match(anon.subject, /প্রহর ব্যবহারকারী/);
 });

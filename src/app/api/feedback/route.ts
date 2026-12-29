@@ -7,6 +7,7 @@ import {
   parseFeedbackItem,
 } from "@/features/feedback/feedback-logic";
 import { feedbackBody, feedbackFail, feedbackRespond, feedbackRpcFailure, feedbackSession } from "./server";
+import { notifyFeedbackEmail } from "./email";
 
 /** Strict shape: no identity fields are accepted from the client. The RPC
  * derives the sender, role snapshot and rate limit from auth.uid(). */
@@ -37,6 +38,9 @@ export async function POST(request: Request) {
   const item = parseFeedbackItem(row);
   if (!item) return feedbackFail("unavailable", 503, "Feedback is unavailable. Try again.");
   const duplicate = row?.duplicate === true;
+  // The row is saved; email the owner a copy of each new item. A duplicate
+  // retry already emailed once, and a mail failure never fails the send.
+  if (!duplicate) await notifyFeedbackEmail(item);
   return feedbackRespond(
     { data: { item, duplicate }, requestId: crypto.randomUUID() },
     duplicate ? 200 : 201,

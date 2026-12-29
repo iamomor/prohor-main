@@ -11,7 +11,8 @@ import { isAdminEmail } from "../doctor-onboarding/logic";
  * identity from the cookie-bound client, same-origin writes, bounded JSON,
  * honest codes. Authorization itself lives in the database RPCs (auth.uid()
  * identity, prohor_admins for the inbox); ADMIN_EMAILS only marks the owner
- * for the bootstrap notice. No email is sent by any feedback route. */
+ * for the bootstrap notice. After a new item is saved, the submit route
+ * emails the owner a copy via ./email; the inbox routes send no email. */
 export type FeedbackSession = { db: SupabaseClient; profile: OwnProfile; adminViaEnv: boolean };
 
 export function feedbackRespond(body: unknown, status: number) {
