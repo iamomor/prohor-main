@@ -17,7 +17,7 @@ export async function updateSession(request: NextRequest) {
     // Refresh can set account cookies on public pages too. Keep those responses
     // out of shared caches, including requests made during an Auth/config outage.
     const carriesSession = request.cookies.getAll().some(({ name }) => name.startsWith("sb-")) || response.cookies.getAll().length > 0;
-    if (carriesSession || privateRoute || ["/sign-in", "/sign-up"].includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname.startsWith("/api/auth/")) {
+    if (carriesSession || privateRoute || ["/sign-in", "/sign-up", "/forgot-password", "/reset-password"].includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname.startsWith("/api/auth/")) {
       result.headers.set("Cache-Control", "private, no-store");
       result.headers.set("Referrer-Policy", "no-referrer");
     }

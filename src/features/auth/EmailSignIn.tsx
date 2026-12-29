@@ -463,6 +463,16 @@ export function EmailSignIn({
                         bn: "প্রহর অ্যাকাউন্টের জন্য তৈরি করা পাসওয়ার্ড ব্যবহার করুন।",
                       })}
                 </p>
+                {!signup && (
+                  <p className="auth-field-hint">
+                    <Link
+                      href={`/forgot-password?next=${encodeURIComponent(safeNext)}`}
+                      className="auth-link"
+                    >
+                      {t({ en: "Forgot your password?", bn: "পাসওয়ার্ড ভুলে গেছেন?" })}
+                    </Link>
+                  </p>
+                )}
               </div>
 
               {signup && (

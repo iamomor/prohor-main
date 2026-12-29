@@ -22,21 +22,31 @@ export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type");
   const next = safeAuthReturnPath(request.nextUrl.searchParams.get("next") ??
     request.cookies.get("prohor-auth-next")?.value ?? null);
-  if (code || (token_hash && (type === "signup" || type === "email" || type === "magiclink" || type === "email_change"))) {
+  if (code || (token_hash && (type === "signup" || type === "email" || type === "magiclink" || type === "email_change" || type === "recovery"))) {
     try {
       const client = await createServerSupabase();
       if (client) {
         const { error } = code ? await client.auth.exchangeCodeForSession(code) :
-          await client.auth.verifyOtp({ token_hash: token_hash!, type: type as "signup" | "email" | "magiclink" | "email_change" });
+          await client.auth.verifyOtp({ token_hash: token_hash!, type: type as "signup" | "email" | "magiclink" | "email_change" | "recovery" });
         if (!error) {
           const identity = await readIdentity(client);
-          if (identity.status === 200) return redirect(origin, authDestination(next, identity.profile.role, identity.profile.onboarded));
+          if (identity.status === 200) {
+            // A recovery link lands on the reset form for every role,
+            // including member accounts authDestination would send elsewhere.
+            if (next === "/reset-password" || next.startsWith("/reset-password?"))
+              return redirect(origin, next);
+            return redirect(origin, authDestination(next, identity.profile.role, identity.profile.onboarded));
+          }
           return redirect(origin, "/sign-in?error=profile-unavailable");
         }
       }
     } catch {
       // Do not expose authorization codes, session details or provider errors.
     }
+  }
+  if (next === "/reset-password" || next.startsWith("/reset-password?")) {
+    const after = new URL(next, origin).searchParams.get("after") ?? "/app";
+    return redirect(origin, `/forgot-password?error=link-expired&next=${encodeURIComponent(after)}`);
   }
   return redirect(origin, `/sign-in?error=link-expired&next=${encodeURIComponent(next)}`);
 }

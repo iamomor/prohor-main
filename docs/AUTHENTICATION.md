@@ -24,6 +24,14 @@ saying it is unavailable. Other feature modules are unchanged.
    fields, native validation, password-manager/paste support, pending/error states,
    keyboard focus on responses, Bangla/English copy, and existing preferences.
 2. The form posts to `/auth/sign-up`, `/auth/sign-in` or `/auth/email-link`.
+   Forgot password (`/forgot-password`, linked from sign-in) posts to
+   `/auth/password-reset`, which mails a Supabase recovery link returning
+   through `/auth/callback` to `/reset-password`; that form posts the new
+   password to `/auth/update-password` under the recovery session. The
+   reset request answers identically whether or not the email is
+   registered. Recovery email delivery needs custom SMTP in Supabase:
+   the built-in service only mails organization team addresses and is
+   capped at 2 messages/hour.
    These route handlers validate a bounded JSON body and an exact configured
    Origin. Unknown fields (including roles and user IDs) are rejected. Passwords
    are never trimmed, logged, returned, or persisted outside Supabase Auth.
@@ -231,9 +239,11 @@ already copied access JWTs may remain valid until their configured expiry, and
 other signed-in devices are not signed out by local-scope sign-out.
 
 Rate limiting/email abuse controls remain Supabase/deployment configuration; there
-is no in-memory rate limiter presented as distributed protection. Password recovery,
-MFA, credential approval, consent-based records and account deletion are future
-work. No claim of clinical validation or accessibility certification is made.
+is no in-memory rate limiter presented as distributed protection. MFA, credential approval, consent-based records and account deletion are future
+work. Password recovery is implemented (see Architecture), but real
+recovery-email delivery to mothers still needs custom SMTP configured
+in Supabase, and the phone provider is disabled there, so phone sign-in
+cannot send codes until an SMS provider is configured. No claim of clinical validation or accessibility certification is made.
 
 ## File inventory for Step 11
 

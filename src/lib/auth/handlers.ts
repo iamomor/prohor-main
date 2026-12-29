@@ -2,14 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { jsonNoStore } from "../api-response";
 import { safeAuthReturnPath } from "../routes";
 import { authDestination, readIdentity } from "./access";
-import { boundedJson, emailLinkSchema, sameOriginPost, signInSchema, signUpSchema, siteOrigin } from "./validation";
+import { boundedJson, emailLinkSchema, passwordUpdateSchema, sameOriginPost, signInSchema, signUpSchema, siteOrigin } from "./validation";
 import { authCookieOptions } from "./cookies";
 import { saveSignupJourney } from "./signup-journey-server";
 import { currentUserSchema } from "../contracts/platform";
 import { contractVersion } from "../contracts/common";
 import type { ApiResponse } from "../contracts/api";
 
-export type AuthAction = "sign-in" | "sign-up" | "email-link" | "sign-out";
+export type AuthAction = "sign-in" | "sign-up" | "email-link" | "password-reset" | "update-password" | "sign-out";
 export type AuthDependencies = { createClient: () => Promise<SupabaseClient | null>; siteUrl: string | undefined };
 
 function emailRateLimited(error: { code?: string; status?: number } | null) {
@@ -51,7 +51,10 @@ export async function handleAuthPost(request: Request, action: AuthAction, depen
     if (!request.headers.get("content-type")?.startsWith("application/json")) return jsonNoStore({ code: "invalid-input" }, 400);
     let input: unknown;
     try { input = await boundedJson(request); } catch { return jsonNoStore({ code: "invalid-input" }, 400); }
-    const schema = action === "sign-up" ? signUpSchema : action === "email-link" ? emailLinkSchema : signInSchema;
+    const schema = action === "sign-up" ? signUpSchema
+      : action === "email-link" || action === "password-reset" ? emailLinkSchema
+      : action === "update-password" ? passwordUpdateSchema
+      : signInSchema;
     const parsed = schema.safeParse(input);
     if (!parsed.success) return jsonNoStore({ code: "invalid-input" }, 400);
     const client = await dependencies.createClient();
@@ -63,11 +66,36 @@ export async function handleAuthPost(request: Request, action: AuthAction, depen
     const next = safeAuthReturnPath(parsed.data.next ?? "/app");
     const callback = new URL("/auth/callback", origin);
     if (action === "email-link") {
-      const { error } = await client.auth.signInWithOtp({ email: parsed.data.email,
+      const { error } = await client.auth.signInWithOtp({ email: (parsed.data as { email: string }).email,
         options: { shouldCreateUser: false, emailRedirectTo: callback.href } });
       if (emailRateLimited(error)) return jsonNoStore({ code: "email-rate-limited" }, 429);
       if (error && !["otp_disabled", "user_not_found", "signups_not_allowed"].includes(error.code ?? "")) return jsonNoStore({ code: "authentication-failed" }, 400);
       return checkEmail(next, origin);
+    }
+    if (action === "password-reset") {
+      // Forgot password: mail a recovery link that returns through the same
+      // callback as every other email link, landing on /reset-password.
+      // The answer is identical whether or not the address has an account,
+      // so this endpoint never reveals which emails are registered.
+      const { error } = await client.auth.resetPasswordForEmail((parsed.data as { email: string }).email,
+        { redirectTo: callback.href });
+      if (emailRateLimited(error)) return jsonNoStore({ code: "email-rate-limited" }, 429);
+      return checkEmail(`/reset-password?after=${encodeURIComponent(next)}`, origin);
+    }
+    if (action === "update-password") {
+      // Reached from the recovery link (or any signed-in session): the
+      // session cookie is the proof, the new password is never logged.
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError || !userData.user) return jsonNoStore({ code: "session-required" }, 401);
+      const { error } = await client.auth.updateUser({ password: (parsed.data as { password: string }).password });
+      if (error) return jsonNoStore({
+        code: error.code === "same_password" ? "same-password"
+          : error.code === "weak_password" ? "weak-password"
+          : "password-update-failed",
+      }, 400);
+      const identity = await readIdentity(client);
+      if (identity.status !== 200) return jsonNoStore({ code: "profile-unavailable" }, identity.status);
+      return jsonNoStore({ redirectTo: authDestination(next, identity.profile.role, identity.profile.onboarded) }, 200);
     }
     const credentials = parsed.data as { email: string; password: string };
     if (action === "sign-up") {

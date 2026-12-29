@@ -20,6 +20,8 @@ function fixture({ role = "mother", expired = false, missing = false, foreign = 
       signUp: async (args: unknown) => { record("signUp", args); return { data: { session: confirmation ? null : {} }, error: rateLimited ? { code: "over_email_send_rate_limit", status: 429 } : duplicate ? { code: "user_already_exists" } : null }; },
       signInWithPassword: async (args: unknown) => { record("signIn", args); return { error: unconfirmedSignIn ? { code: "email_not_confirmed" } : invalid ? { code: "invalid_credentials", message: "sensitive provider error" } : null }; },
       signInWithOtp: async (args: unknown) => { record("otp", args); return { error: rateLimited ? { code: "email_send_rate_limited" } : null }; },
+      resetPasswordForEmail: async (email: unknown, args: unknown) => { record("resetPassword", { email, args }); return { error: rateLimited ? { code: "over_email_send_rate_limit", status: 429 } : null }; },
+      updateUser: async (args: unknown) => { record("updateUser", args); return { error: invalid ? { code: "same_password" } : null }; },
       signOut: async (args: unknown) => { record("signOut", args); return { error: signoutFailure ? {} : null }; },
     },
     rpc: async (name: string) => {
@@ -172,7 +174,7 @@ test("provider endpoint denies mothers and permits DB-assigned providers directl
 });
 
 test("CSRF rejects cross-site and absent origins before touching Auth, including sign-out", async () => {
-  for (const action of ["sign-in", "sign-up", "email-link", "sign-out"] as const) {
+  for (const action of ["sign-in", "sign-up", "email-link", "password-reset", "update-password", "sign-out"] as const) {
     for (const origin of ["https://external.invalid", ""]) {
       const setup = fixture();
       expect((await post(action, credentials, setup, origin)).status).toBe(403);
@@ -197,6 +199,38 @@ test("passwordless sign-in never creates an account implicitly", async () => {
   });
   expect(response.status).toBe(200);
   expect(setup.calls[0]).toMatchObject({ method: "otp", args: { options: { shouldCreateUser: false } } });
+});
+
+test("forgot password mails a recovery link and never reveals registered emails", async () => {
+  const setup = fixture();
+  const response = await post("password-reset", { email: credentials.email, next: "/account/admin" }, setup);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ code: "check-email" });
+  expect(setup.calls[0]).toMatchObject({ method: "resetPassword",
+    args: { email: credentials.email, args: { redirectTo: "http://localhost:3000/auth/callback" } } });
+  const cookie = response.headers.get("set-cookie") ?? "";
+  expect(cookie).toContain("prohor-auth-next=");
+  expect(decodeURIComponent(cookie)).toContain("/reset-password?after=%2Faccount%2Fadmin");
+  const limited = await post("password-reset", { email: credentials.email }, fixture({ rateLimited: true }));
+  expect(limited.status).toBe(429);
+});
+
+test("reset password requires a recovery session and returns a safe destination", async () => {
+  const setup = fixture();
+  const response = await post("update-password",
+    { password: "New-synthetic-passphrase-456!", next: "/account/admin" }, setup);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ redirectTo: "/account/admin" });
+  expect(setup.calls.some((call) => call.method === "updateUser")).toBe(true);
+  const expired = await post("update-password",
+    { password: "New-synthetic-passphrase-456!" }, fixture({ expired: true }));
+  expect(expired.status).toBe(401);
+  const same = await post("update-password",
+    { password: "New-synthetic-passphrase-456!" }, fixture({ invalid: true }));
+  expect(same.status).toBe(400);
+  expect(await same.json()).toMatchObject({ code: "same-password" });
+  const short = await post("update-password", { password: "short" }, fixture());
+  expect(short.status).toBe(400);
 });
 
 test("workspace boundaries and return paths cannot elevate a user's role", () => {
