@@ -116,7 +116,7 @@ export async function POST(request: Request) {
     if (action.action === "onboard" || action.action === "switch") {
       const account = accountAccessSchema.parse(result.data);
       if (account.userId !== identity.profile.user_id) return respond({ code: "unconfirmed" }, 503);
-      return respond({ account, redirectTo: authDestination("/", account.activeRole) });
+      return respond({ account, redirectTo: authDestination("/", account.activeRole, account.onboarded, identity.profile.isAdmin) });
     }
     return respond({ code: "saved" });
   } catch { return respond({ code: "unconfirmed" }, 503); }

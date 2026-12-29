@@ -12,6 +12,8 @@ export async function requireWorkspace(role: WorkspaceRole) {
   const identity = await currentIdentity();
   if (identity.status === 401) redirect(signInPath(role === "mother" ? "/app" : role === "supporter" ? "/supporter" : "/provider"));
   if (identity.status === 503) redirect("/sign-in?error=profile-unavailable");
+  // Admin accounts never enter a care workspace (mother/provider/supporter).
+  if (identity.profile.isAdmin) redirect("/account/admin");
   if (identity.profile.role !== role) redirect(`/account?notice=${role}`);
   return identity.profile;
 }

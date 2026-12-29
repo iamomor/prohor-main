@@ -20,13 +20,17 @@ import {
   FolderOpen,
   HandHeart,
   House,
+  Inbox,
+  LayoutDashboard,
   LifeBuoy,
   MapPin,
   Menu,
   MessageCircle,
   Phone,
+  Settings,
   ShieldCheck,
   Sprout,
+  UserCheck,
   UserRound,
   Users,
   X,
@@ -50,8 +54,9 @@ import { motherhoodStageBadgeText, useMotherhoodStage } from "@/features/jibonre
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
 
 const NAV_ICONS: Record<string, LucideIcon> = {
-  Accessibility, Activity, FolderOpen, HandHeart, House, MapPin,
-  MessageCircle, ShieldCheck, Sprout, UserRound, Users,
+  Accessibility, Activity, FolderOpen, HandHeart, House, Inbox,
+  LayoutDashboard, MapPin, MessageCircle, Settings, ShieldCheck, Sprout,
+  UserCheck, UserRound, Users,
 };
 
 /** Pending dot inside a sidebar link: a click on a slow page must visibly
@@ -453,14 +458,16 @@ export function AuthShell({
                 )}
                 <span className="side-user-card-sub side-user-card-role">
                   {userEmail?.trim() ? `${t(roleLabel ?? shellRoleLabel(nav))} · ` : ""}
-                  {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
+                  {nav === "admin"
+                    ? t({ en: "Admin panel", bn: "অ্যাডমিন প্যানেল" })
+                    : t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
                   {multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}
                 </span>
               </span>
             </Link>
             <SignOutButton variant="icon" className="side-user-card-signout" />
           </div>
-          <SendFeedbackButton />
+          {nav !== "admin" && <SendFeedbackButton />}
         </div>
       </div>
       </>

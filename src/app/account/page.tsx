@@ -14,6 +14,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const profile = await requireAccount();
   const { notice, membership, doctorInvite } = await searchParams;
   const plan = demoPlan(membership);
+  // Admin is a platform role, not a care role: no mother onboarding, no
+  // care workspace — the admin panel is the whole account.
+  if (profile.isAdmin) redirect("/account/admin");
   if (profile.role === "mother") {
     const params = new URLSearchParams();
     if (typeof notice === "string") params.set("notice", notice);

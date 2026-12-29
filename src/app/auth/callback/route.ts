@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
             // including member accounts authDestination would send elsewhere.
             if (next === "/reset-password" || next.startsWith("/reset-password?"))
               return redirect(origin, next);
-            return redirect(origin, authDestination(next, identity.profile.role, identity.profile.onboarded));
+            return redirect(origin, authDestination(next, identity.profile.role, identity.profile.onboarded, identity.profile.isAdmin));
           }
           return redirect(origin, "/sign-in?error=profile-unavailable");
         }
