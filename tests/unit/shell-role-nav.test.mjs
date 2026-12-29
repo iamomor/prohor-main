@@ -186,7 +186,7 @@ test("mother nav surfaces stage needs by reorder only (S3 Poth first, S4 warning
 
 test("admin sidebar: admin panel only, no care destinations", () => {
   assert.deepEqual(hrefs("admin"), ["/account/admin#overview", "/account/admin#users",
-    "/account/admin#approvals", "/account/admin#feedback", "/account/admin#system"]);
+    "/account/admin#approvals", "/account/admin#business", "/account/admin#feedback", "/account/admin#system"]);
   for (const href of [...MOTHER_ONLY, "/provider", "/provider/bondhon", "/supporter", "/account", "/account/poth", "/account/safety"])
     assert.ok(!hrefs("admin").includes(href), href);
   assert.equal(SHELL_NAV.admin.home, "/account/admin");
