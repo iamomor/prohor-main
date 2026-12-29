@@ -385,6 +385,7 @@ export function AuthShell({
       return (
         <Link
           href={item.href}
+          prefetch
           aria-current={current ? "page" : undefined}
           onClick={onNavigate ? () => onNavigate(item.href) : undefined}
           className={`${jibonrekha ? "jr-shell-nav-link" : ""} flex w-full min-h-11 items-center gap-3 rounded-field px-3 text-[0.95rem] transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${
@@ -695,6 +696,7 @@ export function AuthShell({
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-field px-0.5 text-xs font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${active ? "bg-pro-surface text-pro-primary" : "text-pro-muted hover:text-pro-text"}`}
                     >
