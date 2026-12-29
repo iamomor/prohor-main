@@ -5,7 +5,11 @@ import { demoPlan, membershipAccountPath } from "../membership/catalog";
 
 export type { WorkspaceRole } from "../contracts/account";
 export type OwnProfile = { user_id: string; display_name: string; role: ActiveRole; roles?: WorkspaceRole[]; onboarded?: boolean; providerKinds?: NonNullable<AccountAccess["provider"]>["kinds"];
-  email?: string; pendingEmail?: string | null };
+  email?: string; pendingEmail?: string | null;
+  /** Platform admin (public.prohor_admins) — separate from every care role.
+   * An admin account lives only in the admin panel: it never enters a
+   * mother/provider/supporter workspace and never sees health records. */
+  isAdmin?: boolean };
 export type IdentityResult = { status: 200; profile: OwnProfile } | { status: 401 } |
   { status: 503; reason?: "profile_missing" };
 
@@ -28,15 +32,30 @@ export async function readIdentity(client: SupabaseClient | null): Promise<Ident
         !["mother", "provider", "supporter", "member"].includes(profile.role) || typeof profile.display_name !== "string") return { status: 503 };
     // Preserve existing deployed mother/provider accounts before the forward migration.
     if (accessError?.code === "PGRST202" && ["mother", "provider"].includes(profile.role))
-      return { status: 200, profile: { ...(profile as OwnProfile), email: data.user.email, pendingEmail: data.user.new_email ?? null } };
+      return { status: 200, profile: { ...(profile as OwnProfile), email: data.user.email, pendingEmail: data.user.new_email ?? null} };
     const parsed = accountAccessSchema.safeParse(access);
     if (accessError || !parsed.success || parsed.data.userId !== data.user.id) return { status: 503 };
     return { status: 200, profile: { user_id: data.user.id, display_name: parsed.data.displayName,
       email: data.user.email, pendingEmail: data.user.new_email ?? null,
       role: parsed.data.activeRole, onboarded: parsed.data.onboarded,
       providerKinds: parsed.data.provider?.status === "approved" ? parsed.data.provider.kinds : undefined,
-      roles: parsed.data.roles.filter(r => r.status === "approved").map(r => r.role) } };
+      roles: parsed.data.roles.filter(r => r.status === "approved").map(r => r.role)} };
   } catch { return { status: 503 }; }
+}
+
+/**
+ * Platform-admin check, deliberately separate from readIdentity: only
+ * sign-in destinations and workspace guards need it, so ordinary API
+ * identity reads stay exactly as before. Self-read RLS on prohor_admins;
+ * a missing row/table is simply "not admin", never an identity failure.
+ */
+export async function readIsAdmin(client: SupabaseClient | null, userId: string): Promise<boolean> {
+  if (!client) return false;
+  try {
+    const { data, error } = await client.from("prohor_admins")
+      .select("user_id").eq("user_id", userId).maybeSingle();
+    return !error && Boolean(data);
+  } catch { return false; }
 }
 
 export function workspaceRole(pathname: string): WorkspaceRole | null {
@@ -46,8 +65,16 @@ export function workspaceRole(pathname: string): WorkspaceRole | null {
   return null;
 }
 
-export function authDestination(value: string | null, role: ActiveRole, onboarded = true): string {
+export function authDestination(value: string | null, role: ActiveRole, onboarded = true, isAdmin = false): string {
   const path = safeAuthReturnPath(value);
+  // Admin is not a care role: an admin account always lands in the admin
+  // panel, never in a mother/provider/supporter workspace. The recovery
+  // form stays reachable so an admin can still reset their password.
+  if (isAdmin) {
+    if (path === "/reset-password" || path.startsWith("/reset-password?")) return path;
+    if (path === "/account/admin" || path.startsWith("/account/admin#") || path.startsWith("/account/admin?")) return path;
+    return "/account/admin";
+  }
   if (path === "/doctor-invite") return path;
   const destination = new URL(path, "https://prohor.invalid");
   const { pathname } = destination;

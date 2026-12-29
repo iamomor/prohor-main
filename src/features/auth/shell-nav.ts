@@ -10,7 +10,7 @@
  */
 import type { MotherhoodStage } from "@/features/jibonrekha/motherhood-stage";
 
-export type ShellRole = "mother" | "provider" | "supporter" | "member";
+export type ShellRole = "mother" | "provider" | "supporter" | "member" | "admin";
 
 export type ShellNavItem = {
   href: string;
@@ -92,6 +92,7 @@ export function shellRoleLabel(
   if (role === "provider") return providerKindLabel(kinds);
   if (role === "mother") return { en: "Mother", bn: "মা" };
   if (role === "supporter") return { en: "Supporter", bn: "সহায়ক" };
+  if (role === "admin") return { en: "Admin", bn: "অ্যাডমিন" };
   return { en: "Member", bn: "সদস্য" };
 }
 
@@ -187,6 +188,33 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
       pothItem,
       { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
+    ],
+  },  // Platform admin: the admin panel is the whole workspace. No care
+  // modules, no mother/provider/supporter destinations — an admin account
+  // manages the platform (users, approvals, feedback, system) and never
+  // enters a care workspace or sees a mother's health records.
+  admin: {
+    home: "/account/admin",
+    accountHref: "/account/admin",
+    urgentHref: "/safety",
+    sections: [
+      {
+        en: "Admin panel",
+        bn: "অ্যাডমিন প্যানেল",
+        items: [
+          { href: "/account/admin#overview", en: "Overview", bn: "সংক্ষিপ্ত বিবরণ", icon: "LayoutDashboard" },
+          { href: "/account/admin#users", en: "Users", bn: "ব্যবহারকারী", icon: "Users" },
+          { href: "/account/admin#approvals", en: "Doctor & CHW approvals", bn: "ডাক্তার ও স্বাস্থ্যকর্মী অনুমোদন", icon: "UserCheck" },
+          { href: "/account/admin#feedback", en: "User feedback", bn: "ব্যবহারকারীর মতামত", icon: "Inbox" },
+          { href: "/account/admin#system", en: "System status", bn: "সিস্টেমের অবস্থা", icon: "Settings" },
+        ],
+      },
+    ],
+    mobile: [
+      { href: "/account/admin#overview", en: "Overview", bn: "বিবরণ", icon: "LayoutDashboard" },
+      { href: "/account/admin#users", en: "Users", bn: "ব্যবহারকারী", icon: "Users" },
+      { href: "/account/admin#feedback", en: "Feedback", bn: "মতামত", icon: "Inbox" },
+      { href: "/account/admin#system", en: "System", bn: "সিস্টেম", icon: "Settings" },
     ],
   },
 };

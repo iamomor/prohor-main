@@ -10,7 +10,7 @@ import { NextRequest } from "next/server";
 
 const id = "d2000000-0000-4000-8000-000000000001";
 function fixture({ role = "mother", expired = false, missing = false, foreign = false,
-  duplicate = false, invalid = false, rateLimited = false, unconfirmedSignIn = false,
+  duplicate = false, invalid = false, rateLimited = false, unconfirmedSignIn = false, admin = false,
   signoutFailure = false, confirmation = true, unverified = false } = {}) {
   const calls: Array<{ method: string; args: unknown }> = [];
   const record = (method: string, args: unknown) => { calls.push({ method, args }); };
@@ -41,7 +41,9 @@ function fixture({ role = "mother", expired = false, missing = false, foreign = 
         record("select", columns);
         return { eq: (column: string, value: string) => {
           record("eq", { column, value });
-          return { maybeSingle: async () => ({ error: null, data: missing ? null :
+          return { maybeSingle: async () => ({ error: null, data: table === "prohor_admins"
+            ? (admin ? { user_id: id } : null)
+            : missing ? null :
             { user_id: foreign ? "other-user" : id, display_name: "Synthetic Ayesha", role } }) };
         } };
       } };
@@ -242,6 +244,24 @@ test("workspace boundaries and return paths cannot elevate a user's role", () =>
   expect(authDestination("/app", "provider")).toBe("/provider");
   expect(authDestination("/auth/sign-out", "mother")).toBe("/app");
   expect(authDestination("/features?language=bn", "mother")).toBe("/features?language=bn");
+});
+
+test("admin accounts land in the admin panel, never a care workspace", async () => {
+  // Destination rules: admin overrides every care destination.
+  expect(authDestination("/app", "mother", true, true)).toBe("/account/admin");
+  expect(authDestination("/provider", "provider", true, true)).toBe("/account/admin");
+  expect(authDestination("/account", "member", false, true)).toBe("/account/admin");
+  expect(authDestination("/account/admin#users", "mother", true, true)).toBe("/account/admin#users");
+  expect(authDestination("/reset-password?after=%2Faccount%2Fadmin", "mother", true, true))
+    .toBe("/reset-password?after=%2Faccount%2Fadmin");
+  // Non-admin destinations are unchanged.
+  expect(authDestination("/app", "mother", true, false)).toBe("/app");
+  // Sign-in as a registered admin redirects to the panel.
+  const response = await post("sign-in", signInCredentials, fixture({ admin: true }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ redirectTo: "/account/admin" });
+  const mother = await post("sign-in", signInCredentials, fixture());
+  expect(await mother.json()).toMatchObject({ redirectTo: "/app" });
 });
 
 test("cookie policy is HttpOnly, SameSite Lax and scoped to the host root", () => {

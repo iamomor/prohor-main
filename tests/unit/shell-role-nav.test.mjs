@@ -48,7 +48,7 @@ test("every role has mobile bottom nav within its own destinations", () => {
 test("layouts pass role nav into the shell (sidebar + logout for all roles)", () => {
   assert.match(read("src/app/provider/layout.tsx"), /<AuthShell nav="provider" userName=/);
   assert.match(read("src/app/supporter/layout.tsx"), /<AuthShell nav="supporter" userName=/);
-  assert.match(read("src/app/account/layout.tsx"), /<AuthShell nav=\{profile\.role\} userName=/);
+  assert.match(read("src/app/account/layout.tsx"), /<AuthShell nav=\{profile\.isAdmin \? "admin" : profile\.role\} userName=/);
   assert.match(read("src/app/app/layout.tsx"), /<AuthShell nav="mother" userName=/);
 });
 
@@ -182,4 +182,21 @@ test("mother nav surfaces stage needs by reorder only (S3 Poth first, S4 warning
   // Other roles never get stage nav.
   for (const role of ["provider", "supporter", "member"])
     assert.equal(shellNavForStage(role, "birth_preparation"), SHELL_NAV[role]);
+});
+
+test("admin sidebar: admin panel only, no care destinations", () => {
+  assert.deepEqual(hrefs("admin"), ["/account/admin#overview", "/account/admin#users",
+    "/account/admin#approvals", "/account/admin#feedback", "/account/admin#system"]);
+  for (const href of [...MOTHER_ONLY, "/provider", "/provider/bondhon", "/supporter", "/account", "/account/poth", "/account/safety"])
+    assert.ok(!hrefs("admin").includes(href), href);
+  assert.equal(SHELL_NAV.admin.home, "/account/admin");
+  assert.equal(SHELL_NAV.admin.accountHref, "/account/admin");
+  for (const item of SHELL_NAV.admin.mobile)
+    assert.ok(hrefs("admin").includes(item.href), item.href);
+  // No care role gets an admin destination.
+  for (const role of ["mother", "provider", "supporter", "member"])
+    for (const href of hrefs(role)) assert.ok(!href.startsWith("/account/admin"), `${role} ${href}`);
+  // Admin workspaces stay guarded: care layouts redirect admins to the panel.
+  assert.match(read("src/lib/auth/require-workspace.ts"), /if \(await currentIsAdmin\(identity\.profile\.user_id\)\) redirect\("\/account\/admin"\)/);
+  assert.match(read("src/app/account/page.tsx"), /if \(profile\.isAdmin\) redirect\("\/account\/admin"\)/);
 });
