@@ -7,6 +7,7 @@ export const signInSchema = z.strictObject({ email, password: z.string().min(1).
 export const signUpSchema = z.strictObject({ email, password: z.string().min(12).max(128), next,
   profile: onboardingSchema });
 export const emailLinkSchema = z.strictObject({ email, next });
+export const passwordUpdateSchema = z.strictObject({ password: z.string().min(12).max(128), next });
 
 export function siteOrigin(value: string | undefined): string | null {
   // Dev convenience only: a teammate's missing NEXT_PUBLIC_SITE_URL must not block local saves. Production stays fail-closed.
