@@ -44,7 +44,7 @@ function errorCode(body: Record<string, unknown>): string {
   return typeof error?.code === "string" ? error.code : "";
 }
 
-export function DoctorOnboarding() {
+export function DoctorOnboarding({ adminOnly = false }: { adminOnly?: boolean } = {}) {
   const { language } = useLanguage();
   const t = useCallback((en: string, bn: string) => (language === "bn" ? bn : en), [language]);
   const uid = useId();
@@ -203,7 +203,7 @@ export function DoctorOnboarding() {
     <section className={styles.panel} aria-busy="true">
       {/* Neutral until role/application state is known: never flash
           "Join as a doctor" at someone already approved/pending. */}
-      <h2>{t("Doctor application", "ডাক্তার আবেদন")}</h2>
+      <h2>{adminOnly ? t("Doctor & CHW approvals", "ডাক্তার ও স্বাস্থ্যকর্মী অনুমোদন") : t("Doctor application", "ডাক্তার আবেদন")}</h2>
       <p role="status" className={styles.meta}>{t("Checking your application status…", "আপনার আবেদনের অবস্থা যাচাই হচ্ছে…")}</p>
     </section>
   );
@@ -237,8 +237,10 @@ export function DoctorOnboarding() {
 
   return (
     <section className={styles.panel} aria-labelledby={`${uid}-title`}>
-      <h2 id={`${uid}-title`}>{t("Join as a doctor", "ডাক্তার হিসেবে যোগ দিন")}</h2>
-      <div className={styles.notice} role="status">
+      <h2 id={`${uid}-title`}>{adminOnly
+        ? t("Doctor & CHW approvals", "ডাক্তার ও স্বাস্থ্যকর্মী অনুমোদন")
+        : t("Join as a doctor", "ডাক্তার হিসেবে যোগ দিন")}</h2>
+      {!adminOnly && <div className={styles.notice} role="status">
         <strong>{copy.title}</strong>
         <p>{copy.body}</p>
         {status === "pending" && application?.appliedAt &&
@@ -247,9 +249,9 @@ export function DoctorOnboarding() {
           <p>{t("Reason: ", "কারণ: ")}{application.rejectionReason}</p>}
         {chwOnly && <p>{t("This account already has a health-worker application. Applying below adds a doctor application for review.",
           "এই অ্যাকাউন্টে ইতিমধ্যে স্বাস্থ্যকর্মীর আবেদন আছে। নিচে আবেদন করলে যাচাইয়ের জন্য ডাক্তার আবেদন যোগ হবে।")}</p>}
-      </div>
+      </div>}
       {message && <p role="status" className={styles.notice}>{message}</p>}
-      {status === "approved" && (<>
+      {!adminOnly && status === "approved" && (<>
         <p className={styles.meta}>{t(
           "Mothers choosing a doctor in Bondhon see your name only — your qualification is not shown to them yet, because the recipient list carries no qualification field. Approved details cannot be updated or withdrawn from this page yet; contact the PROHOR team to correct your details or stop receiving requests.",
           "বন্ধনে ডাক্তার বাছার সময় মায়েরা শুধু আপনার নাম দেখেন — আপনার যোগ্যতা এখনো তাঁদের দেখানো হয় না, কারণ প্রাপক তালিকায় যোগ্যতার কোনো ক্ষেত্র নেই। অনুমোদিত তথ্য এই পাতা থেকে এখনো হালনাগাদ বা প্রত্যাহার করা যায় না; তথ্য ঠিক করতে বা অনুরোধ পাওয়া বন্ধ করতে প্রহর টিমের সঙ্গে যোগাযোগ করুন।")}</p>
@@ -259,7 +261,7 @@ export function DoctorOnboarding() {
         </div>
       </>)}
 
-      {canApply(status) && (
+      {!adminOnly && canApply(status) && (
         <form className={styles.values} onSubmit={submit} noValidate>
           {fieldOrder.map(({ key, en, bn, autoComplete, rows, hintEn, hintBn }) => (
             <div className={styles.field} key={key}>
@@ -300,8 +302,8 @@ export function DoctorOnboarding() {
 
       {(isAdmin || adminViaEnv) && (
         <div className={styles.values}>
-          <h3>{t("Doctor approval queue (admin)", "ডাক্তার অনুমোদনের তালিকা (অ্যাডমিন)")}</h3>
-          <div className={styles.actions}><Link className="pro-btn pro-btn-secondary" href="/account/admin">{t("Open admin page", "অ্যাডমিন পাতা খুলুন")}</Link></div>
+          {!adminOnly && <h3>{t("Doctor approval queue (admin)", "ডাক্তার অনুমোদনের তালিকা (অ্যাডমিন)")}</h3>}
+          {!adminOnly && <div className={styles.actions}><Link className="pro-btn pro-btn-secondary" href="/account/admin">{t("Open admin page", "অ্যাডমিন পাতা খুলুন")}</Link></div>}
           {!isAdmin && (
             <p role="alert" className={styles.error}>{t(
               "Your email is in ADMIN_EMAILS, but this account is not registered in prohor_admins yet, so the queue stays locked. Run the one insert shown at the top of migration 20261224100000, then reload this page.",

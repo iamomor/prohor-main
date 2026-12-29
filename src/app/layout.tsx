@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { homepagePreferenceBootstrap } from "@/components/marketing/preference-bootstrap";
 import { PreferenceRuntime } from "@/features/adapt/components/PreferenceRuntime";
-import { ProhorVoice } from "@/features/voice/ProhorVoice";
+import { LazyProhorVoice } from "@/features/voice/LazyProhorVoice";
 import { VoiceStartLink } from "@/features/voice/VoiceStartLink";
 
 export const metadata: Metadata = {
@@ -43,8 +43,14 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
+        {/* Same families/weights as before, but fetched in parallel with
+            the page CSS instead of serialized behind a CSS @import. */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&family=Roboto+Slab:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap"
+        />
       </head>
-      <body suppressHydrationWarning><script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} /><PreferenceRuntime /><VoiceStartLink />{children}<ProhorVoice /></body>
+      <body suppressHydrationWarning><script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} /><PreferenceRuntime /><VoiceStartLink />{children}<LazyProhorVoice /></body>
     </html>
   );
 }

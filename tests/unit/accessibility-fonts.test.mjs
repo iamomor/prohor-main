@@ -72,9 +72,16 @@ test("font stacks never reference undefined variables", () => {
 });
 
 test("chosen fonts are actually loaded", () => {
+  // Fonts load via a parallel <link> in the root layout, not a
+  // serialized CSS @import in globals.css (performance fix).
+  const layout = fs.readFileSync(
+    new URL("../../src/app/layout.tsx", import.meta.url),
+    "utf8",
+  );
   for (const family of ["Manrope", "Hind+Siliguri", "Rubik", "Noto+Sans+Bengali", "Noto+Serif+Bengali", "Roboto+Slab"]) {
-    assert.ok(globals.includes(family), `${family} missing from the font import`);
+    assert.ok(layout.includes(family), `${family} missing from the font stylesheet link`);
   }
+  assert.doesNotMatch(globals, /@import url\('https:\/\/fonts\.googleapis\.com/);
 });
 
 test("global rules route body and form controls through the token", () => {

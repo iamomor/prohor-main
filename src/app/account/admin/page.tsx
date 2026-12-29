@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireAccount } from "@/lib/auth/require-workspace";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/app/api/doctor-onboarding/logic";
-import { AdminOverviewCards, AdminUsers } from "@/features/admin/AdminPanel";
+import { AdminBusinessSection, AdminOverviewCards, AdminUsers } from "@/features/admin/AdminPanel";
 import { DoctorOnboarding } from "@/features/bondhon/DoctorOnboarding";
 import { FeedbackInbox } from "@/features/feedback/FeedbackInbox";
 import styles from "@/features/bondhon/bondhon.module.css";
@@ -17,6 +17,10 @@ const overviewSchema = z.object({
   healthWorkers: z.number(), supporters: z.number(),
   pendingProviders: z.number(), feedbackNew: z.number(),
   feedbackTotal: z.number(), admins: z.number(),
+});
+const businessSchema = z.object({
+  demoByPlan: z.record(z.string(), z.number()),
+  demoActive: z.number(), demoEnded: z.number(),
 });
 const usersSchema = z.array(z.object({
   userId: z.string(), displayName: z.string(), email: z.string().nullable(),
@@ -53,15 +57,17 @@ export default async function AdminPage() {
   }
 
   const db = isAdmin ? await createServerSupabase() : null;
-  const [overviewResult, usersResult] = db
+  const [overviewResult, usersResult, businessResult] = db
     ? await Promise.all([
         db.rpc("prohor_admin_overview"),
         db.rpc("prohor_admin_users", { p_limit: 200 }),
+        db.rpc("prohor_admin_business"),
       ])
-    : [null, null];
+    : [null, null, null];
   const overview = overviewSchema.safeParse(overviewResult?.data);
   const users = usersSchema.safeParse(usersResult?.data);
   const panelDataReady = overview.success && users.success;
+  const business = businessSchema.safeParse(businessResult?.data);
 
   const commit = process.env.VERCEL_GIT_COMMIT_SHA;
   const version = commit && /^[0-9a-f]{40}$/.test(commit) ? commit : "unknown (local)";
@@ -93,8 +99,15 @@ export default async function AdminPage() {
         </section>
       )}
 
+      {isAdmin && (
+        <section className={styles.panel} id="business" aria-labelledby="admin-business-title">
+          <h2 id="admin-business-title">ব্যবসার মডেল · Business model</h2>
+          <AdminBusinessSection business={business.success ? business.data : null} />
+        </section>
+      )}
+
       <div id="approvals">
-        <DoctorOnboarding />
+        <DoctorOnboarding adminOnly />
       </div>
       <div id="feedback">
         <FeedbackInbox />

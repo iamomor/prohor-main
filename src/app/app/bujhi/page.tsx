@@ -33,8 +33,12 @@ async function createPregnancy(form: FormData) {
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ recordError?: string }> }) {
   const profile = await requireWorkspace("mother");
   const db = await createServerSupabase();
-  const availability = db ? await db.from("bujhi_document_reviews").select("id").limit(1) : null;
-  const draft = isDemoAccount(profile.user_id) ? await loadModuleDraft(profile.user_id, "bujhi") : null;
+  const [availability, draft, result] = await Promise.all([
+    db ? db.from("bujhi_document_reviews").select("id").limit(1) : Promise.resolve(null),
+    isDemoAccount(profile.user_id) ? loadModuleDraft(profile.user_id, "bujhi") : Promise.resolve(null),
+    db ? db.from("pregnancy_records").select("id, label, owner_user_id")
+      .eq("owner_user_id", profile.user_id).order("created_at") : Promise.resolve(null),
+  ]);
   if (!availability || availability.error) return <BujhiTasks motherRecords>
 
 
@@ -44,9 +48,6 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
       <AccountReportReview pregnancies={[]} savingAvailable={false} />
     </div>
   </BujhiTasks>;
-  const result = db ? await db.from("pregnancy_records").select("id, label, owner_user_id")
-    .eq("owner_user_id", profile.user_id).order("created_at") : null;
-
   if (result?.error || !result) return <BujhiTasks motherRecords><div id="report-review" tabIndex={-1} className="mx-auto max-w-6xl p-6"><h2 className="text-2xl">রিপোর্ট যাচাই</h2><p role="alert">Pregnancy records could not be loaded. Saving is unavailable; local explanation remains available.</p><AccountReportReview pregnancies={[]} savingAvailable={false} /></div></BujhiTasks>;
   if (result.data.length) return <BujhiTasks motherRecords hasSample={draft?.module === "bujhi"}><div id="report-review" tabIndex={-1}><AccountReportReview sampleDraft={draft?.module === "bujhi" ? draft.payload : undefined} pregnancies={result.data.map((item) => ({ id: item.id, label: item.label }))} /></div></BujhiTasks>;
   const { recordError } = await searchParams;

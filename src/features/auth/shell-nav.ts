@@ -205,6 +205,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
           { href: "/account/admin#overview", en: "Overview", bn: "সংক্ষিপ্ত বিবরণ", icon: "LayoutDashboard" },
           { href: "/account/admin#users", en: "Users", bn: "ব্যবহারকারী", icon: "Users" },
           { href: "/account/admin#approvals", en: "Doctor & CHW approvals", bn: "ডাক্তার ও স্বাস্থ্যকর্মী অনুমোদন", icon: "UserCheck" },
+          { href: "/account/admin#business", en: "Business model", bn: "ব্যবসার মডেল", icon: "Settings" },
           { href: "/account/admin#feedback", en: "User feedback", bn: "ব্যবহারকারীর মতামত", icon: "Inbox" },
           { href: "/account/admin#system", en: "System status", bn: "সিস্টেমের অবস্থা", icon: "Settings" },
         ],

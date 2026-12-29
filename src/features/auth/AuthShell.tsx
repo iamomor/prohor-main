@@ -9,7 +9,8 @@ import {
   readLocalPreferences,
 } from "@/lib/access-preferences";
 import "@/styles/app-module.css";
-import "@/features/jibonrekha/studio/prototype-layout.css";
+/* Jibonrekha prototype CSS loads with AccountRecords on that route only;
+   importing it here shipped ~72 KB of CSS on every signed-in page. */
 import {
   Accessibility,
   Activity,

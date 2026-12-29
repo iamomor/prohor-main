@@ -21,6 +21,6 @@ const nextConfig: NextConfig = {
     // Bound static-generation workers on developer machines with limited memory.
 
     // staleTimes keeps visited dynamic pages in the client router cache so moving between modules is instant.
-    experimental: { cpus: 2, staleTimes: { dynamic: 60, static: 300 } },
+    experimental: { cpus: 2, staleTimes: { dynamic: 60, static: 300 }, optimizePackageImports: ["lucide-react"] },
 };
 export default nextConfig;
