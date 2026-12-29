@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuthReturnPath } from "@/lib/routes";
-import { authDestination, readIdentity } from "@/lib/auth/access";
+import { authDestination, readIdentity, readIsAdmin } from "@/lib/auth/access";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/auth/validation";
 import { jsonNoStore } from "@/lib/api-response";
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
             // including member accounts authDestination would send elsewhere.
             if (next === "/reset-password" || next.startsWith("/reset-password?"))
               return redirect(origin, next);
-            return redirect(origin, authDestination(next, identity.profile.role, identity.profile.onboarded, identity.profile.isAdmin));
+            return redirect(origin, authDestination(next, identity.profile.role, identity.profile.onboarded, await readIsAdmin(client, identity.profile.user_id)));
           }
           return redirect(origin, "/sign-in?error=profile-unavailable");
         }

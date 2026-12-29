@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { jsonNoStore } from "../api-response";
 import { safeAuthReturnPath } from "../routes";
-import { authDestination, readIdentity } from "./access";
+import { authDestination, readIdentity, readIsAdmin } from "./access";
 import { boundedJson, emailLinkSchema, passwordUpdateSchema, sameOriginPost, signInSchema, signUpSchema, siteOrigin } from "./validation";
 import { authCookieOptions } from "./cookies";
 import { saveSignupJourney } from "./signup-journey-server";
@@ -95,7 +95,7 @@ export async function handleAuthPost(request: Request, action: AuthAction, depen
       }, 400);
       const identity = await readIdentity(client);
       if (identity.status !== 200) return jsonNoStore({ code: "profile-unavailable" }, identity.status);
-      return jsonNoStore({ redirectTo: authDestination(next, identity.profile.role, identity.profile.onboarded, identity.profile.isAdmin) }, 200);
+      return jsonNoStore({ redirectTo: authDestination(next, identity.profile.role, identity.profile.onboarded, await readIsAdmin(client, identity.profile.user_id)) }, 200);
     }
     const credentials = parsed.data as { email: string; password: string };
     if (action === "sign-up") {
@@ -125,7 +125,7 @@ export async function handleAuthPost(request: Request, action: AuthAction, depen
     }
     const identity = await readIdentity(client);
     if (identity.status !== 200) return jsonNoStore({ code: "profile-unavailable" }, identity.status);
-    return jsonNoStore({ redirectTo: authDestination(next, identity.profile.role, identity.profile.onboarded, identity.profile.isAdmin) }, 200);
+    return jsonNoStore({ redirectTo: authDestination(next, identity.profile.role, identity.profile.onboarded, await readIsAdmin(client, identity.profile.user_id)) }, 200);
   } catch { return jsonNoStore({ code: "unavailable" }, 503); }
 }
 

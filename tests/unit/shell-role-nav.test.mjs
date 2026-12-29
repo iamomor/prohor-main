@@ -197,6 +197,6 @@ test("admin sidebar: admin panel only, no care destinations", () => {
   for (const role of ["mother", "provider", "supporter", "member"])
     for (const href of hrefs(role)) assert.ok(!href.startsWith("/account/admin"), `${role} ${href}`);
   // Admin workspaces stay guarded: care layouts redirect admins to the panel.
-  assert.match(read("src/lib/auth/require-workspace.ts"), /if \(identity\.profile\.isAdmin\) redirect\("\/account\/admin"\)/);
+  assert.match(read("src/lib/auth/require-workspace.ts"), /if \(await currentIsAdmin\(identity\.profile\.user_id\)\) redirect\("\/account\/admin"\)/);
   assert.match(read("src/app/account/page.tsx"), /if \(profile\.isAdmin\) redirect\("\/account\/admin"\)/);
 });

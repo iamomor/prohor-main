@@ -3,7 +3,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { accountAccessSchema, accountActionSchema, supporterConnectionSchema } from "@/lib/contracts/account";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
-import { authDestination, readIdentity } from "@/lib/auth/access";
+import { authDestination, readIdentity, readIsAdmin } from "@/lib/auth/access";
 import { saveSignupJourney } from "@/lib/auth/signup-journey-server";
 
 function respond(body: unknown, status = 200) {
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
     if (action.action === "onboard" || action.action === "switch") {
       const account = accountAccessSchema.parse(result.data);
       if (account.userId !== identity.profile.user_id) return respond({ code: "unconfirmed" }, 503);
-      return respond({ account, redirectTo: authDestination("/", account.activeRole, account.onboarded, identity.profile.isAdmin) });
+      return respond({ account, redirectTo: authDestination("/", account.activeRole, account.onboarded, await readIsAdmin(client, identity.profile.user_id)) });
     }
     return respond({ code: "saved" });
   } catch { return respond({ code: "unconfirmed" }, 503); }
