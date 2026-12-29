@@ -15,5 +15,8 @@
       "path": "/api/reminders/dispatch",
       "schedule": "0 2 * * *"
     }
+  ],
+  "regions": [
+    "hnd1"
   ]
 }
